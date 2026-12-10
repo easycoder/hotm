@@ -267,7 +267,7 @@ def test_another_user_cannot_delete_your_pin(client):
     login(client, owner)
     pin = client.post(
         "/pins",
-        json={"latitude": 1, "longitude": 1, "zoom": 4, "title": "Dave's pin"},
+        json={"latitude": 1, "longitude": 1, "zoom": 4, "title": "Dave's pin", "tags": ["test"]},
     ).json()
     client.post("/auth/logout")
 
@@ -282,7 +282,7 @@ def test_admin_author_is_not_named(client):
     login(client, email)
     pin = client.post(
         "/pins",
-        json={"latitude": 3, "longitude": 3, "zoom": 4, "title": "A staff pin"},
+        json={"latitude": 3, "longitude": 3, "zoom": 4, "title": "A staff pin", "tags": ["test"]},
     ).json()
     assert pin["author"] == "Test Person"
 
@@ -326,6 +326,7 @@ def test_markdown_story_is_sanitised(client):
             "zoom": 4,
             "title": "Sanitise me",
             "story": '<img src=x onerror="alert(1)"> **safe**',
+            "tags": ["test"],
         },
     ).json()
     html = pin["story_html"]
@@ -393,6 +394,7 @@ def test_new_story_is_stored_as_a_json_envelope(client):
             "latitude": 4, "longitude": 4, "zoom": 4,
             "title": "A sectioned pin",
             "story": "First paragraph.\n\nSecond paragraph.",
+            "tags": ["test"],
         },
     ).json()
     assert len(pin["rows"]) == 1
@@ -410,7 +412,7 @@ def test_new_story_is_stored_as_a_json_envelope(client):
 
     empty = client.post(
         "/pins",
-        json={"latitude": 4, "longitude": 4, "zoom": 4, "title": "An empty pin"},
+        json={"latitude": 4, "longitude": 4, "zoom": 4, "title": "An empty pin", "tags": ["test"]},
     ).json()
     with db.connect() as conn:
         blank = conn.execute(
@@ -531,7 +533,7 @@ def test_pin_records_its_language(client):
         "/pins",
         json={
             "lang": "fr", "latitude": 6, "longitude": 6, "zoom": 4,
-            "title": "Une épingle",
+            "title": "Une épingle", "tags": ["test"],
         },
     ).json()
     assert pin["lang"] == "fr"
@@ -539,7 +541,107 @@ def test_pin_records_its_language(client):
 
     default = client.post(
         "/pins",
-        json={"latitude": 6, "longitude": 6, "zoom": 4, "title": "A default pin"},
+        json={"latitude": 6, "longitude": 6, "zoom": 4, "title": "A default pin", "tags": ["test"]},
     ).json()
     assert default["lang"] == "en"
+
+def test_user_language_is_recorded_and_changeable(client):
+    client.post("/auth/logout")
+    email = "lang-user@example.test"
+    response = client.post("/auth/register", json={
+        "email": email,
+        "name": "Lang User",
+        "password": "correct horse battery",
+        "lang": "fr",
+    })
+    assert response.status_code == 200
+    token = last_token("verify")
+    assert client.post("/auth/verify", json={"token": token}).status_code == 200
+    assert client.get("/auth/me").json()["lang"] == "fr"
+
+    changed = client.post("/auth/lang", json={"lang": "de"})
+    assert changed.status_code == 200
+    assert changed.json()["lang"] == "de"
+    assert client.get("/auth/me").json()["lang"] == "de"
+
+    # A registration without a language gets the default.
+    client.post("/auth/logout")
+    response = client.post("/auth/register", json={
+        "email": "lang-default@example.test",
+        "name": "Default User",
+        "password": "correct horse battery",
+    })
+    assert response.status_code == 200
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT lang FROM users WHERE email = ?", ("lang-default@example.test",)
+        ).fetchone()
+    assert row["lang"] == "en"
+
+    # Only a signed-in user can change it.
+    client.post("/auth/logout")
+    assert client.post("/auth/lang", json={"lang": "it"}).status_code == 401
+
+def test_pins_need_one_to_five_tags(client):
+    email = "tag-limits@example.test"
+    register(client, email)
+    login(client, email)
+    base = {"latitude": 7, "longitude": 7, "zoom": 4, "title": "Tag limits"}
+    assert client.post("/pins", json=base).status_code == 400
+    assert client.post("/pins", json={**base, "tags": []}).status_code == 400
+    assert client.post("/pins", json={**base, "tags": ["a", "b", "c", "d", "e", "f"]}).status_code == 400
+
+    created = client.post("/pins", json={**base, "tags": ["a", "b", "c", "d", "e"]})
+    assert created.status_code == 201
+    assert created.json()["tags"] == ["a", "b", "c", "d", "e"]
+    assert client.post(
+        f"/pins/{created.json()['id']}/update", json={"tags": []}
+    ).status_code == 400
+
+
+def test_tag_filter_matches_any(client):
+    email = "tag-filter@example.test"
+    register(client, email)
+    login(client, email)
+    first = client.post("/pins", json={
+        "latitude": 8, "longitude": 8, "zoom": 4,
+        "title": "Alpha pin", "tags": ["filter-alpha"],
+    }).json()
+    second = client.post("/pins", json={
+        "latitude": 8, "longitude": 8, "zoom": 4,
+        "title": "Beta pin", "tags": ["filter-beta"],
+    }).json()
+
+    params = {"north": 9, "south": 7, "west": 7, "east": 9, "zoom": 4, "limit": 100}
+    alpha = client.get("/pins", params={**params, "tags": "filter-alpha"}).json()["pins"]
+    assert {pin["id"] for pin in alpha} == {first["id"]}
+    both = client.get("/pins", params={**params, "tags": "filter-alpha,filter-beta"}).json()["pins"]
+    assert {pin["id"] for pin in both} == {first["id"], second["id"]}
+
+
+def test_tag_backfill_gives_country_and_story(client):
+    with db.connect() as conn:
+        owner = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        country = conn.execute(
+            "INSERT INTO pins (user_id, latitude, longitude, zoom, title, story)"
+            " VALUES (?, 9, 9, 4, 'France 🇫🇷', 'A country')",
+            (owner,),
+        ).lastrowid
+        other = conn.execute(
+            "INSERT INTO pins (user_id, latitude, longitude, zoom, title, story)"
+            " VALUES (?, 9, 9, 4, 'Something else', 'A story')",
+            (owner,),
+        ).lastrowid
+        conn.commit()
+        db._tag_pins(conn)
+        def tags(pin_id):
+            return {row["name"] for row in conn.execute(
+                "SELECT t.name FROM tags t JOIN pin_tags pt ON pt.tag_id = t.id"
+                " WHERE pt.pin_id = ?", (pin_id,)
+            )}
+        # 'France 🇫🇷' is a title from the country seed: the canonical tag.
+        assert tags(country) == {"country"}
+        assert tags(other) == {"story"}
+        conn.execute("DELETE FROM pins WHERE id IN (?, ?)", (country, other))
+        conn.commit()
 

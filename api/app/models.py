@@ -1,7 +1,7 @@
 """Response shapes for the public API."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class PinSummary(BaseModel):
@@ -55,12 +55,18 @@ class UserOut(BaseModel):
     email: str
     name: str
     email_verified: bool
+    lang: str = "en"
 
 
 class RegisterIn(BaseModel):
     email: str
     name: str
     password: str
+    lang: str = "en"
+
+
+class LangIn(BaseModel):
+    lang: str
 
 
 class LoginIn(BaseModel):
@@ -92,6 +98,13 @@ class PinCreate(BaseModel):
     private: bool = False
     tags: list[str] = Field(default_factory=list)
 
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _tags_from_text(cls, value):
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
 
 class PinUpdate(BaseModel):
     latitude: float | None = None
@@ -102,6 +115,13 @@ class PinUpdate(BaseModel):
     story_format: str | None = None
     private: bool | None = None
     tags: list[str] | None = None
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _tags_from_text(cls, value):
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
 
 
 class Ok(BaseModel):

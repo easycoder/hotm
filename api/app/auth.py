@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Request
 from . import security
 from .deps import DB, CurrentUser, User
 from .mailer import MailError, send_reset, send_verification
-from .models import EmailIn, LoginIn, Ok, RegisterIn, ResetIn, TokenIn, UserOut
+from .models import EmailIn, LangIn, LoginIn, Ok, RegisterIn, ResetIn, TokenIn, UserOut
 
 router = APIRouter()
 
@@ -39,7 +39,13 @@ def _out(row: sqlite3.Row) -> UserOut:
         email=row["email"],
         name=row["name"],
         email_verified=bool(row["email_verified"]),
+        lang=row["lang"],
     )
+
+
+def _lang(value: str | None) -> str:
+    lang = (value or "en").strip().lower()[:16]
+    return lang or "en"
 
 
 def _user_by_email(conn: sqlite3.Connection, email: str) -> sqlite3.Row | None:
@@ -67,6 +73,7 @@ def register(
             status_code=400, detail="The password must be 8 to 200 characters"
         )
 
+    lang = _lang(payload.lang)
     existing = _user_by_email(conn, email)
     if existing and existing["email_verified"] and existing["password_hash"]:
         raise HTTPException(status_code=409, detail="That email is already registered")
@@ -77,13 +84,15 @@ def register(
         # account can sign in.
         user_id = existing["id"]
         conn.execute(
-            "UPDATE users SET name = ?, password_hash = ?, email_verified = 0 WHERE id = ?",
-            (name, security.hash_password(payload.password), user_id),
+            "UPDATE users SET name = ?, password_hash = ?, email_verified = 0, lang = ?"
+            " WHERE id = ?",
+            (name, security.hash_password(payload.password), lang, user_id),
         )
     else:
         cursor = conn.execute(
-            "INSERT INTO users (email, name, password_hash, email_verified) VALUES (?, ?, ?, 0)",
-            (email, name, security.hash_password(payload.password)),
+            "INSERT INTO users (email, name, password_hash, email_verified, lang)"
+            " VALUES (?, ?, ?, 0, ?)",
+            (email, name, security.hash_password(payload.password), lang),
         )
         user_id = cursor.lastrowid
 
@@ -158,6 +167,16 @@ def me(user: CurrentUser) -> UserOut:
     if user is None:
         raise HTTPException(status_code=401, detail="Not signed in")
     return _out(user)
+
+
+@router.post("/lang", response_model=UserOut)
+def set_lang(payload: LangIn, user: User, conn: DB) -> UserOut:
+    """Store the language the signed-in reader chose in the interface."""
+    lang = _lang(payload.lang)
+    conn.execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user["id"]))
+    conn.commit()
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return _out(row)
 
 
 @router.post("/forgot", response_model=Ok)

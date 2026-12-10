@@ -11,6 +11,7 @@
  *     set the position of Marker to Position
  *     on click Map / on move Map / on zoom Map / on click Marker
  *     the edges of Map / the zoom of Map / the title of Marker
+ *     mark my location on Map
  *
  * Leaflet and its CSS must be on the page before this file. The plugin does
  * not fetch them: a public site should serve its own copy, not depend on a
@@ -72,7 +73,7 @@ const AllSpeak_OSM = {
 			mapRecord.map.invalidateSize();
 			mapRecord.map.setView(
 				[parseFloat(mapRecord.latitude), parseFloat(mapRecord.longitude)],
-				parseInt(mapRecord.zoom, 10)
+				parseFloat(mapRecord.zoom)
 			);
 			return;
 		}
@@ -86,13 +87,18 @@ const AllSpeak_OSM = {
 			zoomControl: true,
 			minZoom: mapRecord.minzoom || 2,
 			maxZoom: mapRecord.maxzoom || 19,
-			worldCopyJump: true
+			worldCopyJump: true,
+			// Fractional levels: the wheel settles on multiples of a tenth
+			// instead of jumping a whole level per notch, and a wheel notch
+			// moves about half a level rather than one.
+			zoomSnap: 0.1,
+			wheelPxPerZoomLevel: 180
 		});
 		mapRecord.map = map;
 		mapRecord.markers = [];
 		map.setView(
 			[parseFloat(mapRecord.latitude), parseFloat(mapRecord.longitude)],
-			parseInt(mapRecord.zoom, 10)
+			parseFloat(mapRecord.zoom)
 		);
 		AllSpeak_OSM.applyTiles(mapRecord);
 
@@ -191,6 +197,65 @@ const AllSpeak_OSM = {
 					program.run(symbolRecord.onClick);
 				}, 1);
 			});
+			return command.pc + 1;
+		}
+	},
+
+	Mark: {
+		compile: compiler => {
+			const lino = compiler.getLino();
+			if (!compiler.nextIsWord(`my`)) {
+				return false;
+			}
+			if (!compiler.nextIsWord(`location`)) {
+				return false;
+			}
+			if (!compiler.nextIsWord(`on`)) {
+				return false;
+			}
+			if (!compiler.nextIsSymbol()) {
+				return false;
+			}
+			const symbolRecord = compiler.getSymbolRecord();
+			if (symbolRecord.keyword !== `osm`) {
+				return false;
+			}
+			compiler.next();
+			compiler.addCommand({
+				domain: `osm`, keyword: `mark`, lino, name: symbolRecord.name
+			});
+			return true;
+		},
+
+		run: program => {
+			const command = program[program.pc];
+			const mapRecord = program.getSymbolRecord(command.name);
+			if (typeof navigator === `undefined` || !navigator.geolocation || !mapRecord.map) {
+				return command.pc + 1;
+			}
+			navigator.geolocation.getCurrentPosition(
+				position => {
+					const lat = position.coords.latitude;
+					const lng = position.coords.longitude;
+					if (mapRecord.locationMarker) {
+						mapRecord.locationMarker.setLatLng([lat, lng]);
+						return;
+					}
+					const marker = L.marker([lat, lng], {
+						icon: AllSpeak_OSM.pinIcon(`#e03131`),
+						interactive: false
+					}).addTo(mapRecord.map);
+					const element = marker.getElement();
+					if (element) {
+						element.classList.add(`hotm-location`);
+					}
+					mapRecord.locationMarker = marker;
+				},
+				() => {
+					// No permission or no fix: there is simply no pin.
+				},
+				{ enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+			);
 			return command.pc + 1;
 		}
 	},
@@ -432,7 +497,7 @@ const AllSpeak_OSM = {
 			if (mapRecord.map) {
 				mapRecord.map.setView(
 					[parseFloat(mapRecord.latitude), parseFloat(mapRecord.longitude)],
-					parseInt(mapRecord.zoom, 10)
+					parseFloat(mapRecord.zoom)
 				);
 			}
 			return command.pc + 1;
@@ -455,6 +520,8 @@ const AllSpeak_OSM = {
 			return AllSpeak_OSM.Set;
 		case `show`:
 			return AllSpeak_OSM.Show;
+		case `mark`:
+			return AllSpeak_OSM.Mark;
 		case `update`:
 			return AllSpeak_OSM.Update;
 		default:

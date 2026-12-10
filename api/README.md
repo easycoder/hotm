@@ -95,13 +95,41 @@ cd api
 never needs network access for this. The import is idempotent: a country whose
 title already exists is skipped.
 
+## Tags
+
+Every pin carries one to five tags; `POST /pins` and the update routes reject a
+pin with none or with more than five. Tags are lower-cased and trimmed, and a
+tag is at most 40 characters.
+
+`GET /pins?tags=a,b` returns the pins carrying **any** of the listed tags. The
+UI's filter bar lists every tag in use (`GET /tags`), keeps the selection in
+browser storage under `hotm.tags`, and sends it with each scan.
+
+Country pins are tagged `country`, by the importer and by the startup backfill.
+A pin with no tags gets `story`; the archive's ordinary pins were given a
+one-off `street` tag so the first filter could find them. Two archive pins
+already held five tags, so their last tag was dropped to stay within the cap
+(the original tags remain in `seed/legacy.json`).
+
 ## Languages
 
 `pins.lang` records the language the owner wrote in (BCP 47). `POST /pins`
 accepts `lang` and defaults to `en`; the browser sends the language chosen in
-the banner. The UI's own strings live in `ui/strings.json`, one entry per key
-for each offered language (en, fr, de, it, es, pt); adding a language is a
-matter of adding a block there and an option in the layout.
+the banner.
+
+`users.lang` records the reader's own language, for messages and future
+features. It defaults to `en`, is set from the chosen language at registration,
+and can be changed while signed in with `POST /auth/lang`. It is returned by
+`/auth/me` and by login. Existing accounts were migrated as `en`.
+
+When the page opens signed in, the account's language wins over the browser's
+stored choice: the interface stores it and reloads once if they differ. The
+same happens after a login, so the language follows the account rather than
+the device. A signed-out visitor keeps the browser's choice.
+
+The UI's own strings live in `ui/strings.json`, one entry per key for each
+offered language (en, fr, de, it, es, pt); adding a language is a matter of
+adding a block there and an option in the layout.
 
 This first step localises the interface and records the pin's language. It does
 not translate pin content: titles and stories remain as the owner wrote them,
@@ -147,6 +175,7 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /auth/verify` — consume a verification token and sign that browser in, unless it already has a session.
 - `POST /auth/resend` — send another verification link.
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
+- `POST /auth/lang` — the signed-in reader's language (`{"lang": "fr"}`).
 - `POST /auth/forgot`, `POST /auth/reset` — one-hour reset links.
 
 The browser runtime's `rest` vocabulary is GET and POST only, so update and

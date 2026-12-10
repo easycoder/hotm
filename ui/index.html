@@ -51,7 +51,7 @@
             runtime.src = 'https://allspeak.ai/dist/allspeak.js?v=' + Date.now();
             runtime.onload = function () {
                 var plugin = document.createElement('script');
-                plugin.src = 'js/osm.js?v=1';
+                plugin.src = 'js/osm.js?v=3';
                 plugin.onload = function () { AllSpeak_Startup(); };
                 plugin.onerror = function () {
                     document.body.innerHTML =

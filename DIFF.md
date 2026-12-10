@@ -1,10 +1,9 @@
 # Change
 
-**Deploy and reload. The banner has a language selector, and the duplicated account control is gone.**
+**Deploy and reload. Pins carry tags you can filter by, and the archive's ordinary pins are grouped under `street`.**
 
-- The banner shows EN/FR/DE/IT/ES/PT. Changing it stores `hotm.lang` and reloads; all fixed UI text comes from `ui/strings.json` (58 strings per language).
-- The account area appeared twice because `$AccountBar` was defined at the layout root and referenced from inside the banner, so Webson rendered it at both places. It is now defined inside `$BannerItems`; there is one bar and one button.
-- New pins record `pins.lang` from the selected language; existing pins keep the default `en`.
-- `ui/sw.js` is `hotm-shell-v5` and caches `strings.json`.
-- Tests: 26 pass. The browser check covered EN/FR/DE, the signed-in bar and a pin created in French.
-- The translations are a first pass and need native review; pin content and the country pins' fact labels are not translated yet.
+- One to five tags per pin: the API rejects none or more than five. Untagged legacy rows get `story`; country pins get `country`; every non-country pin gets a one-off `street` tag.
+- Two archive pins already held five tags, so the backfill dropped their last tag to stay within the cap: "medieval" from *Parco Valentino and Borgo Medievale*, "san nicolo" from *Bajardo San Nicolò church*. The originals remain in `seed/legacy.json`.
+- `GET /pins?tags=a,b` matches any of the tags (OR). The UI has a filter bar (All plus every tag in use), stores the selection in `hotm.tags`, and sends it on every scan until All is pressed.
+- New pins prompt for tags (default `story`); the editor has a Tags field and refuses to save it empty.
+- Tests: 30 pass.

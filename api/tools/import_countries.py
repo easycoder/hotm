@@ -19,6 +19,15 @@ from app import db  # noqa: E402
 from app import story as story_lib  # noqa: E402
 
 
+def tag_country(conn, pin_id: int) -> None:
+    conn.execute("INSERT OR IGNORE INTO tags (name) VALUES ('country')")
+    tag_id = conn.execute("SELECT id FROM tags WHERE name = 'country'").fetchone()["id"]
+    conn.execute(
+        "INSERT OR IGNORE INTO pin_tags (pin_id, tag_id) VALUES (?, ?)",
+        (pin_id, tag_id),
+    )
+
+
 def main() -> int:
     data = json.loads((ROOT / "seed" / "countries.json").read_text(encoding="utf-8"))
     added = skipped = 0
@@ -35,12 +44,13 @@ def main() -> int:
 
         for country in data["countries"]:
             exists = conn.execute(
-                "SELECT 1 FROM pins WHERE title = ?", (country["title"],)
+                "SELECT id FROM pins WHERE title = ?", (country["title"],)
             ).fetchone()
             if exists:
+                tag_country(conn, exists["id"])
                 skipped += 1
                 continue
-            conn.execute(
+            cursor = conn.execute(
                 """
                 INSERT INTO pins
                     (user_id, latitude, longitude, zoom, title, story,
@@ -56,6 +66,7 @@ def main() -> int:
                     story_lib.wrap(country["rows"]),
                 ),
             )
+            tag_country(conn, cursor.lastrowid)
             added += 1
         conn.commit()
 

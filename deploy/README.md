@@ -283,7 +283,7 @@ the Hetzner API rather than `localhost`.
 - **Pin selection** uses `HOTM_PIN_LIMIT` (default 40) and
   `HOTM_ZOOM_WINDOW` (default 0: ignore lower zooms). The UI also reads `limit`
   from `config.json`; keep the two in step.
-- **The PWA shell** is `ui/sw.js`, cached under `hotm-shell-v5`. When the shell
+- **The PWA shell** is `ui/sw.js`, cached under `hotm-shell-v7`. When the shell
   changes, bump that constant so installed clients discard the old copy. The
   Apache rules keep `sw.js` and `manifest.webmanifest` uncached. The AllSpeak
   runtime (`allspeak.ai/dist/allspeak.js`) is cached cross-origin so the shell

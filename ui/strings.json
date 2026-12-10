@@ -57,7 +57,11 @@
   "verifiedSignedIn": "Your email is verified. You are signed in.",
   "verifiedStillA": "Your email is verified. This browser is still signed in as ",
   "verifiedStillB": ". Sign out to switch accounts.",
-  "enterResetEmail": "Enter the email address you registered with."
+  "enterResetEmail": "Enter the email address you registered with.",
+  "all": "All",
+  "tagsLabel": "Tags (comma separated)",
+  "tagsPrompt": "Tags for your pin",
+  "tagsRequired": "Add at least one tag."
  },
  "fr": {
   "login": "Se connecter",
@@ -117,7 +121,11 @@
   "verifiedSignedIn": "Votre e-mail est vérifié. Vous êtes connecté.",
   "verifiedStillA": "Votre e-mail est vérifié. Ce navigateur est toujours connecté en tant que ",
   "verifiedStillB": ". Déconnectez-vous pour changer de compte.",
-  "enterResetEmail": "Saisissez l'adresse e-mail utilisée pour votre compte."
+  "enterResetEmail": "Saisissez l'adresse e-mail utilisée pour votre compte.",
+  "all": "Toutes",
+  "tagsLabel": "Étiquettes (séparées par des virgules)",
+  "tagsPrompt": "Étiquettes de votre épingle",
+  "tagsRequired": "Ajoutez au moins une étiquette."
  },
  "de": {
   "login": "Anmelden",
@@ -177,7 +185,11 @@
   "verifiedSignedIn": "Ihre E-Mail ist bestätigt. Sie sind angemeldet.",
   "verifiedStillA": "Ihre E-Mail ist bestätigt. Dieser Browser ist weiterhin angemeldet als ",
   "verifiedStillB": ". Melden Sie sich ab, um das Konto zu wechseln.",
-  "enterResetEmail": "Geben Sie die E-Mail-Adresse Ihres Kontos ein."
+  "enterResetEmail": "Geben Sie die E-Mail-Adresse Ihres Kontos ein.",
+  "all": "Alle",
+  "tagsLabel": "Schlagwörter (durch Kommas getrennt)",
+  "tagsPrompt": "Schlagwörter für Ihre Markierung",
+  "tagsRequired": "Fügen Sie mindestens ein Schlagwort hinzu."
  },
  "it": {
   "login": "Accedi",
@@ -237,7 +249,11 @@
   "verifiedSignedIn": "La tua email è verificata. Hai effettuato l'accesso.",
   "verifiedStillA": "La tua email è verificata. Questo browser è ancora connesso come ",
   "verifiedStillB": ". Esci per cambiare account.",
-  "enterResetEmail": "Inserisci l'indirizzo email usato per l'account."
+  "enterResetEmail": "Inserisci l'indirizzo email usato per l'account.",
+  "all": "Tutti",
+  "tagsLabel": "Tag (separati da virgole)",
+  "tagsPrompt": "Tag del segnaposto",
+  "tagsRequired": "Aggiungi almeno un tag."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -297,7 +313,11 @@
   "verifiedSignedIn": "Tu correo está verificado. Has iniciado sesión.",
   "verifiedStillA": "Tu correo está verificado. Este navegador sigue conectado como ",
   "verifiedStillB": ". Cierra sesión para cambiar de cuenta.",
-  "enterResetEmail": "Introduce el correo con el que te registraste."
+  "enterResetEmail": "Introduce el correo con el que te registraste.",
+  "all": "Todas",
+  "tagsLabel": "Etiquetas (separadas por comas)",
+  "tagsPrompt": "Etiquetas de tu marcador",
+  "tagsRequired": "Añade al menos una etiqueta."
  },
  "pt": {
   "login": "Entrar",
@@ -357,6 +377,10 @@
   "verifiedSignedIn": "O seu e-mail está verificado. Entrou.",
   "verifiedStillA": "O seu e-mail está verificado. Este navegador continua com a sessão de ",
   "verifiedStillB": ". Saia para mudar de conta.",
-  "enterResetEmail": "Introduza o e-mail com que se registou."
+  "enterResetEmail": "Introduza o e-mail com que se registou.",
+  "all": "Todas",
+  "tagsLabel": "Etiquetas (separadas por vírgulas)",
+  "tagsPrompt": "Etiquetas do seu marcador",
+  "tagsRequired": "Adicione pelo menos uma etiqueta."
  }
 }

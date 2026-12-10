@@ -32,6 +32,8 @@ def init_db() -> None:
         if conn.execute("SELECT count(*) FROM pins").fetchone()[0] == 0:
             seed_legacy(conn)
         seed_private(conn)
+        _tag_pins(conn)
+        _tag_street_once(conn)
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -50,6 +52,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(
             "ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0"
         )
+    if "lang" not in columns:
+        conn.execute("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
     pin_columns = {row["name"] for row in conn.execute("PRAGMA table_info(pins)")}
     if "lang" not in pin_columns:
         conn.execute("ALTER TABLE pins ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
@@ -75,6 +79,80 @@ def _convert_stories(conn: sqlite3.Connection) -> None:
             "UPDATE pins SET story = ?, story_format = 'markdown' WHERE id = ?",
             (story_lib.wrap(rows), row["id"]),
         )
+
+
+def _add_tag(conn: sqlite3.Connection, pin_id: int, name: str) -> None:
+    conn.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", (name,))
+    tag_id = conn.execute("SELECT id FROM tags WHERE name = ?", (name,)).fetchone()["id"]
+    conn.execute(
+        "INSERT OR IGNORE INTO pin_tags (pin_id, tag_id) VALUES (?, ?)",
+        (pin_id, tag_id),
+    )
+
+
+def _tag_pins(conn: sqlite3.Connection) -> None:
+    """Give every pin a tag, and country pins the canonical `country` tag.
+
+    A pin with no tags can never match a tag filter, which makes it effectively
+    private. Country pins are recognised by title from the country seed; any
+    other untagged pin falls back to `story`. Idempotent.
+    """
+    seed = Path(__file__).resolve().parent.parent / "seed" / "countries.json"
+    if seed.exists():
+        data = json.loads(seed.read_text(encoding="utf-8"))
+        for country in data.get("countries", []):
+            row = conn.execute(
+                "SELECT id FROM pins WHERE title = ?", (country["title"],)
+            ).fetchone()
+            if row:
+                _add_tag(conn, row["id"], "country")
+    rows = conn.execute(
+        "SELECT p.id FROM pins p WHERE NOT EXISTS"
+        " (SELECT 1 FROM pin_tags pt WHERE pt.pin_id = p.id)"
+    ).fetchall()
+    for row in rows:
+        _add_tag(conn, row["id"], "story")
+
+
+def _tag_street_once(conn: sqlite3.Connection) -> None:
+    """Give every non-country pin the broad `street` tag, once.
+
+    This is a one-off grouping so the first filters can find the archive's
+    ordinary pins. A pin already holding five tags loses its most recently
+    added one, keeping the cap; the tag is reported by the importer, not here.
+    The `meta` marker stops future pins being tagged automatically.
+    """
+    if conn.execute(
+        "SELECT 1 FROM meta WHERE key = 'tags_street_v1'"
+    ).fetchone():
+        return
+    rows = conn.execute(
+        """
+        SELECT p.id FROM pins p
+         WHERE NOT EXISTS (
+               SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+                WHERE pt.pin_id = p.id AND t.name = 'country')
+        """
+    ).fetchall()
+    for row in rows:
+        count = conn.execute(
+            "SELECT count(*) FROM pin_tags WHERE pin_id = ?", (row["id"],)
+        ).fetchone()[0]
+        if count >= 5:
+            last = conn.execute(
+                "SELECT tag_id FROM pin_tags WHERE pin_id = ?"
+                " ORDER BY rowid DESC LIMIT 1",
+                (row["id"],),
+            ).fetchone()
+            if last:
+                conn.execute(
+                    "DELETE FROM pin_tags WHERE pin_id = ? AND tag_id = ?",
+                    (row["id"], last["tag_id"]),
+                )
+        _add_tag(conn, row["id"], "street")
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('tags_street_v1', datetime('now'))"
+    )
 
 
 def _iso(timestamp: int | None) -> str:

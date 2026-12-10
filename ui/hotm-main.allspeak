@@ -7,6 +7,9 @@
 
     div Body
     div Page
+    div FilterChips
+    button FilterAll
+    button FilterChip
     div MapPanel
     div MapDiv
     div StoryPanel
@@ -16,6 +19,9 @@
     div StoryText
     div StoryActions
     div EditForm
+    div EditTagsRow
+    label EditTagsLabel
+    input EditTags
     div EditPrivateRow
     label EditPrivateLabel
     input EditTitle
@@ -61,6 +67,18 @@
     variable Strings
     variable Lang
     variable T
+    variable UserLang
+    variable FilterTags
+    variable FilterCount
+    variable FilterIndex
+    variable TagRow
+    variable TagName
+    variable TagWanted
+    variable SelectedTags
+    variable SendTags
+    variable TagEnd
+    variable PinTags
+    variable TagText
     variable Prompt
     variable Default
     variable Api
@@ -79,6 +97,11 @@
     variable Latitude
     variable Longitude
     variable Zoom
+    variable ZoomLevel
+    variable ZoomTenths
+    variable ZoomWhole
+    variable ZoomPart
+    variable ZoomText
     variable Coordinate
     variable Dot
     variable Padded
@@ -119,7 +142,7 @@
     variable Password2
     variable AuthNotice
     variable StoryHTML
-!! @hash d51df2a9
+!! @hash cbea6c17
 !! @verified 2543ad51
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
@@ -133,6 +156,8 @@
     attach ZoomLabel to `zoom-label`
     attach PositionLabel to `position-label`
     attach LangSelect to `lang-select`
+    attach FilterAll to `filter-all`
+    attach FilterChips to `filter-chips`
     attach StoryPanel to `story-panel`
     attach StoryHeader to `story-header`
     attach StoryBody to `story-body`
@@ -161,7 +186,7 @@
     attach AuthSendReset to `auth-send-reset`
     attach AuthResetSubmit to `auth-reset-submit`
     attach AuthClose to `auth-close`
-!! @hash 6b65cbbe
+!! @hash 6da564d9
 !! @verified ec1795d6
 !!!
 !! Read the API address from the deployment's own `config.json`.
@@ -196,9 +221,37 @@
     set the default of LangSelect to Lang
 !! @hash 742b5e44
 !!!
+!! Build the tag filter from the tags in use.
+!!
+!! The selection is a comma-delimited string — `,a,b,` — so it can be compared, stored and sent as the `tags` query without parsing. It starts empty (every pin) and persists until the reader presses All.
+    put `,` into SelectedTags
+    get SelectedTags from storage as `hotm.tags`
+    if SelectedTags is empty put `,` into SelectedTags
+    set Success
+    rest get FilterTags from Api cat `/tags` on failure clear Success
+    if Success
+    begin
+        put the json count of FilterTags into FilterCount
+        set the elements of FilterChip to FilterCount
+        put 0 into FilterIndex
+        while FilterIndex is less than FilterCount
+        begin
+            index FilterChip to FilterIndex
+            put element FilterIndex of FilterTags into TagRow
+            put property `name` of TagRow into TagName
+            create FilterChip in FilterChips
+            set the content of FilterChip to TagName
+            set property `tag` of FilterChip to TagName
+            gosub StyleTagChip
+            add 1 to FilterIndex
+        end
+    end
+    gosub StyleAllFilter
+!! @hash b0095e36
+!!!
 !! Create the map and put it above the story panel.
 !!
-!! The view starts where the reader left it: the centre and the zoom are read from browser storage, falling back to Europe at zoom 4 on a first visit. `show` is what makes Leaflet measure and draw the map.
+!! The view starts where the reader left it: the centre and the zoom are read from browser storage, falling back to Europe at zoom 4 on a first visit. `show` is what makes Leaflet measure and draw the map. The red location pin appears only if the browser grants a position. The wheel settles on tenths of a level, so a gesture can stop between whole levels.
     create MapDiv in MapPanel
     set the style of MapDiv to `width:100%;height:100%`
     create Map in MapDiv
@@ -216,13 +269,14 @@
     set the zoom of Map to Zoom
     set the type of Map to `roadmap`
     show Map
+    mark my location on Map
     gosub ShowMapReadouts
 
     create MoreButton in MapPanel
     set attribute `id` of MoreButton to `more-button`
     set the style of MoreButton to `display:none;position:absolute;bottom:1em;left:50%;transform:translateX(-50%);z-index:1000;padding:0.4em 0.8em;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.25)`
     set the content of MoreButton to property `morePins` of T
-!! @hash 7aec5160
+!! @hash d07086a3
 !! @verified cf99554e
 !!!
 !! Build the story panel's read, edit and delete controls.
@@ -256,6 +310,15 @@
     create EditStory in EditForm
     set attribute `id` of EditStory to `edit-story`
     set the style of EditStory to `width:100%;box-sizing:border-box;min-height:12em;padding:0.5em;font-family:inherit;font-size:100%`
+    create EditTagsRow in EditForm
+    set the style of EditTagsRow to `display:flex;flex-direction:column;margin:0.6em 0`
+    create EditTagsLabel in EditTagsRow
+    set attribute `id` of EditTagsLabel to `edit-tags-label`
+    set the content of EditTagsLabel to property `tagsLabel` of T
+    create EditTags in EditTagsRow
+    set attribute `id` of EditTags to `edit-tags`
+    set the style of EditTags to `width:100%;box-sizing:border-box;padding:0.4em;font-size:100%`
+
     create EditPrivateRow in EditForm
     set the style of EditPrivateRow to `display:flex;align-items:center;gap:0.4em;margin:0.6em 0`
     create EditPrivate in EditPrivateRow
@@ -269,13 +332,14 @@
     create CancelButton in EditForm
     set attribute `id` of CancelButton to `edit-cancel`
     set the content of CancelButton to property `cancel` of T
-!! @hash ce746a58
+!! @hash 8b3f8854
 !! @verified 1047cbc0
 !!!
 !! Put the account and sign-in words into the chosen language.
 !!
 !! These elements come from the layout with English defaults; this is where they take the chosen language. The dynamic titles and messages are replaced again whenever the overlay changes mode.
     set the content of AccountButton to property `login` of T
+    set the content of FilterAll to property `all` of T
     set the content of AuthTitle to property `signInTitle` of T
     set the content of AuthEmailLabel to property `email` of T
     set the content of AuthNameLabel to property `name` of T
@@ -288,7 +352,7 @@
     set the content of AuthClose to property `close` of T
     set the content of AuthSwitch to property `createAccountLink` of T
     set the content of AuthForgotLink to property `forgotPassword` of T
-!! @hash c3852c8e
+!! @hash 0504564a
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -314,9 +378,11 @@
     on click SaveButton go to SavePin
     on click CancelButton go to CancelEdit
     on click MoreButton go to ShufflePins
+    on click FilterAll go to ClearTags
+    on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 5f7f3965
+!! @hash 09a5247e
 !! @verified 20492b6d
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
@@ -335,10 +401,12 @@ AuthCheck:
         set the content of AccountName to Name
         set the style `display` of AccountName to `inline`
         set the content of AccountButton to property `logout` of T
+        put property `lang` of Me into UserLang
+        gosub AdoptAccountLanguage
     end
     fork to ScanPins
     stop
-!! @hash 3b22f591
+!! @hash 3fcdffa7
 !! @verified 60298432
 !!!
 !! Notice a sign-in that happened in the verification tab.
@@ -355,9 +423,11 @@ ResumeCheck:
     set the style `display` of AccountName to `inline`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
+    put property `lang` of Me into UserLang
+    gosub AdoptAccountLanguage
     go to QueueScan
     stop
-!! @hash c868cd7d
+!! @hash a47b5912
 !!!
 !! Switch the interface language and reload.
 !!
@@ -366,9 +436,78 @@ ChangeLanguage:
     put the selected item of LangSelect into Lang
     put lowercase Lang into Lang
     put Lang into storage as `hotm.lang`
+    if LoggedIn
+    begin
+        set Success
+        put `` into Payload
+        set property `lang` of Payload to Lang
+        rest post Payload to Api cat `/auth/lang` on failure clear Success
+    end
     location `.`
     stop
-!! @hash 44fac025
+!! @hash 91f12559
+!!!
+!! Use the account's language when it differs from this browser's.
+!!
+!! A signed-out visitor keeps the stored choice, but an account's own language wins. Changing it means storing the new code and reloading once; on the next load the two are equal, so there is no loop.
+AdoptAccountLanguage:
+    if UserLang is empty return
+    if UserLang is Lang return
+    put UserLang into storage as `hotm.lang`
+    location `.`
+    stop
+!! @hash 1ec8274b
+!!!
+!! Toggle one tag chip in the filter bar.
+!!
+!! The chip's tag and the selected string are compared as `,tag,` so a tag cannot match part of another. Every change is stored and the pins are rescanned.
+ToggleTag:
+    put property `tag` of FilterChip into TagName
+    put `,` cat TagName cat `,` into TagWanted
+    if SelectedTags includes TagWanted
+        replace TagWanted with `,` in SelectedTags
+    else
+        put SelectedTags cat TagName cat `,` into SelectedTags
+    put SelectedTags into storage as `hotm.tags`
+    gosub StyleTagChip
+    gosub StyleAllFilter
+    go to QueueScan
+    stop
+!! @hash 09bfa72c
+!!!
+!! Clear every tag filter.
+ClearTags:
+    put `,` into SelectedTags
+    put SelectedTags into storage as `hotm.tags`
+    put 0 into FilterIndex
+    while FilterIndex is less than FilterCount
+    begin
+        index FilterChip to FilterIndex
+        put property `tag` of FilterChip into TagName
+        gosub StyleTagChip
+        add 1 to FilterIndex
+    end
+    gosub StyleAllFilter
+    go to QueueScan
+    stop
+!! @hash 17bf66f9
+!!!
+!! Paint one tag chip for its selected state.
+StyleTagChip:
+    set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
+    put `,` cat TagName cat `,` into TagWanted
+    if SelectedTags includes TagWanted
+        set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
+    return
+!! @hash 8c657178
+!!!
+!! Paint the All chip; it is dark only when no tag is selected.
+StyleAllFilter:
+    set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
+    if SelectedTags is `,`
+        set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
+    return
+!! @hash d6133026
 !!!
 !! Update the banner and remember the zoom whenever the map settles.
 !!
@@ -389,16 +528,28 @@ MapMoved:
 !! Five decimal places is about a metre, which is as precise as a story pin needs. The coordinates arrive as strings, so they are padded and sliced rather than converted to numbers.
 ShowMapReadouts:
     put the zoom of Map into Zoom
+    gosub FormatZoom
     put the latitude of Map into Latitude
     gosub FormatCoordinate with Latitude
     put Formatted into Latitude
     put the longitude of Map into Longitude
     gosub FormatCoordinate with Longitude
     put Formatted into Longitude
-    set the content of ZoomLabel to property `zoom` of T cat ` ` cat Zoom
+    set the content of ZoomLabel to property `zoom` of T cat ` ` cat ZoomText
     set the content of PositionLabel to Latitude cat `, ` cat Longitude
     return
-!! @hash 044001f7
+!! @hash 53520ec8
+!!!
+!! Show the map's zoom to one decimal place.
+!!
+!! Leaflet reports a float such as 4.300000000000001; `scale` rounds it to tenths before the label is built, so the readout stays at the promised single decimal.
+FormatZoom:
+    put Zoom scale 10 into ZoomTenths
+    divide ZoomTenths by 10 giving ZoomWhole
+    put ZoomTenths modulo 10 into ZoomPart
+    put ZoomWhole cat `.` cat ZoomPart into ZoomText
+    return
+!! @hash 4cad471c
 !!!
 !! Put the pin's title above the story, with the author only when there is one.
 !!
@@ -603,6 +754,8 @@ DoLogin:
     set the style `display` of AccountName to `inline`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
+    put property `lang` of User into UserLang
+    gosub AdoptAccountLanguage
     go to QueueScan
     stop
 
@@ -621,7 +774,7 @@ DoLogout:
     clear Selected
     go to QueueScan
     stop
-!! @hash fb70fa5c
+!! @hash 07cb4c6c
 !! @verified cac10358
 !!!
 !! Register a new account, or claim a legacy one with the same email.
@@ -651,6 +804,7 @@ DoRegister:
     set property `email` of Payload to Email
     set property `name` of Payload to Name
     set property `password` of Payload to Password
+    set property `lang` of Payload to Lang
     set Success
     rest post Payload to Api cat `/auth/register` on failure clear Success
     if not Success
@@ -741,7 +895,7 @@ DoVerify:
         put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
     go to SetAuthMode
     stop
-!! @hash 9f97bed3
+!! @hash a61c68d2
 !! @verified dc6df56e
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
@@ -795,6 +949,17 @@ StartEdit:
         set attribute `checked` of EditPrivate
     else
         remove attribute `checked` of EditPrivate
+    put `` into TagText
+    put property `tags` of Pin into PinTags
+    put the json count of PinTags into Count
+    put 0 into Index
+    while Index is less than Count
+    begin
+        if TagText is not empty put TagText cat `, ` into TagText
+        put TagText cat element Index of PinTags into TagText
+        add 1 to Index
+    end
+    set the content of EditTags to TagText
     set the style `display` of StoryText to `none`
     set the style `display` of StoryActions to `none`
     set the style `display` of EditForm to `block`
@@ -810,10 +975,17 @@ SavePin:
     put the content of EditTitle into Title
     put the content of EditStory into Story
     put attribute `checked` of EditPrivate into Private
+    put the content of EditTags into TagText
+    if TagText is empty
+    begin
+        set the content of StoryTitle to property `tagsRequired` of T
+        stop
+    end
     put `` into Payload
     set property `title` of Payload to Title
     set property `story` of Payload to Story
     set property `private` of Payload to Private
+    set property `tags` of Payload to TagText
     set Success
     rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
     if not Success
@@ -859,12 +1031,12 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash f0f1937f
+!! @hash 88bfa140
 !! @verified 12d5cfe5
 !!!
 !! Create a pin where the reader clicked.
 !!
-!! A signed-out click opens the account panel rather than creating a pin. A signed-in click asks for a title, creates the pin in Markdown mode, and opens the editor so the story can be written straight away.
+!! A signed-out click opens the account panel rather than creating a pin. A signed-in click asks for a title, creates the pin in Markdown mode, and opens the editor so the story can be written straight away. The fractional map zoom is rounded up to the pin's own level, so a pin placed at 4.4 belongs to level 5 and is visible at once.
 NewPin:
     if not LoggedIn
     begin
@@ -875,17 +1047,24 @@ NewPin:
     put property `latitude` of Position into Latitude
     put property `longitude` of Position into Longitude
     put the zoom of Map into Zoom
+    put Zoom scale 10 into ZoomTenths
+    add 9 to ZoomTenths
+    divide ZoomTenths by 10 giving ZoomLevel
     put property `titlePrompt` of T into Prompt
     put property `titleDefault` of T into Default
     put prompt Prompt with Default into Title
     if Title is empty stop
+    put property `tagsPrompt` of T into Prompt
+    put prompt Prompt with `story` into TagText
+    if TagText is empty put `story` into TagText
     put `` into Payload
     set property `lang` of Payload to Lang
     set property `latitude` of Payload to Latitude
     set property `longitude` of Payload to Longitude
-    set property `zoom` of Payload to Zoom
+    set property `zoom` of Payload to ZoomLevel
     set property `title` of Payload to Title
     set property `story` of Payload to ``
+    set property `tags` of Payload to TagText
     set Success
     rest post Payload to Api cat `/pins` giving Pin on failure clear Success
     if not Success
@@ -906,14 +1085,14 @@ NewPin:
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash 58f8bdd7
+!! @hash d84359ec
 !! @verified c428cebe
 !!!
 !! Wait for the map to settle, then fetch the pins in view.
 !!
 !! Every move resets `Counter`; the loop waits until it has counted down, so a drag produces one request rather than one per animation frame. `Scanning` stops a second scan starting while this one is still in flight.
 !!
-!! The viewport is clamped to the world before it is sent: at the lowest zoom a wide screen sees past ±180° of longitude, and the API rejects that with a 422.
+!! The viewport is clamped to the world before it is sent: at the lowest zoom a wide screen sees past ±180° of longitude, and the API rejects that with a 422. The map's zoom may be fractional; the request uses the next whole level, so a pin at level 5 is gone once the view passes 5.
 ScanPins:
     put 4 into Counter
     if not Scanning
@@ -926,6 +1105,9 @@ ScanPins:
         end
         put the edges of Map into Edges
         put the zoom of Map into Zoom
+        put Zoom scale 10 into ZoomTenths
+        add 9 to ZoomTenths
+        divide ZoomTenths by 10 giving ZoomLevel
         put property `north` of Edges into North
         gosub ClampCoordinate with North and -90 and 90
         put Clamped into North
@@ -942,7 +1124,14 @@ ScanPins:
         put Url cat `&south=` cat South into Url
         put Url cat `&east=` cat East into Url
         put Url cat `&west=` cat West into Url
-        put Url cat `&zoom=` cat Zoom cat `&limit=` cat Limit into Url
+        put Url cat `&zoom=` cat ZoomLevel cat `&limit=` cat Limit into Url
+        if SelectedTags is not `,`
+        begin
+            put the length of SelectedTags into TagEnd
+            take 1 from TagEnd
+            put from 1 to TagEnd of SelectedTags into SendTags
+            put Url cat `&tags=` cat SendTags into Url
+        end
         if Seed is not empty put Url cat `&seed=` cat Seed into Url
         set the style `display` of MoreButton to `none`
         rest get Results from Url or
@@ -1002,6 +1191,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash 62480032
+!! @hash ff2c62db
 !! @verified d422d668
 !!!

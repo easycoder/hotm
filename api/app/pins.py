@@ -161,8 +161,8 @@ def _clean_tags(tags: list[str]) -> list[str]:
         value = tag.strip().lower()
         if value and value not in cleaned:
             cleaned.append(value)
-    if len(cleaned) > 10:
-        raise HTTPException(status_code=400, detail="At most 10 tags are allowed")
+    if len(cleaned) > 5:
+        raise HTTPException(status_code=400, detail="At most 5 tags are allowed")
     if any(len(tag) > 40 for tag in cleaned):
         raise HTTPException(status_code=400, detail="A tag must be 40 characters or fewer")
     return cleaned
@@ -267,6 +267,7 @@ def list_pins(
     zoom: int | None = Query(None, ge=0, le=22),
     limit: int = Query(settings.pin_limit, ge=1, le=100),
     seed: str | None = Query(None, min_length=1, max_length=64),
+    tags: str | None = Query(None, max_length=500),
 ) -> PinPage:
     """Pins for a viewport, filled level by level from the current zoom upward.
 
@@ -309,6 +310,17 @@ def list_pins(
     if zoom is not None:
         where.append("p.zoom >= ?")
         params.append(max(0, zoom - settings.zoom_window))
+    if tags:
+        wanted = list(dict.fromkeys(
+            tag.strip().lower() for tag in tags.split(",") if tag.strip()
+        ))
+        if wanted:
+            marks = ",".join("?" for _ in wanted)
+            where.append(
+                "EXISTS (SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id"
+                f" WHERE pt.pin_id = p.id AND t.name IN ({marks}))"
+            )
+            params.extend(wanted)
 
     rows = conn.execute(
         f"{PIN_SELECT} WHERE {' AND '.join(where)}", params
@@ -367,6 +379,9 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
         payload.latitude, payload.longitude, payload.zoom,
         payload.title, payload.story, payload.story_format,
     )
+    tags = _clean_tags(payload.tags)
+    if not tags:
+        raise HTTPException(status_code=400, detail="At least one tag is required")
     stored = story_lib.wrap(
         story_lib.rows_of(payload.story, payload.story_format)
     )
@@ -385,7 +400,7 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
         ),
     )
     pin_id = cursor.lastrowid
-    _set_tags(conn, pin_id, payload.tags)
+    _set_tags(conn, pin_id, tags)
     conn.commit()
     return detail(_fetch(conn, pin_id), user["id"])
 
@@ -402,6 +417,10 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
     story_format = data.get("story_format", "markdown")
     story = data.get("story", row["story"])
     _validate_pin(latitude, longitude, zoom, title, story, story_format)
+    if "tags" in data:
+        data["tags"] = _clean_tags(data["tags"])
+        if not data["tags"]:
+            raise HTTPException(status_code=400, detail="At least one tag is required")
 
     if "story" in data:
         story = story_lib.wrap(story_lib.rows_of(story, story_format))
@@ -419,7 +438,7 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
         ),
     )
     if "tags" in data:
-        _set_tags(conn, pin_id, data["tags"] or [])
+        _set_tags(conn, pin_id, data["tags"])
     conn.commit()
     return detail(_fetch(conn, pin_id), user["id"])
 
