@@ -26,9 +26,15 @@ class StoryItem(BaseModel):
 class StoryRow(BaseModel):
     format: str
     markdown: str | None = None
+    text: str | None = None
+    src: str | None = None
+    alt: str | None = None
+    layout: str | None = None
+    width: int | None = None
+    # The version-2 shapes are still accepted so an old client or a stored
+    # envelope can be read without a conversion step of its own.
     label: str | None = None
     value: str | None = None
-    text: str | None = None
     url: str | None = None
     items: list[StoryItem] | None = None
 
@@ -42,6 +48,13 @@ class PinDetail(PinSummary):
 class TagCount(BaseModel):
     name: str
     count: int
+
+
+class MediaOut(BaseModel):
+    id: int
+    url: str
+    width: int | None = None
+    height: int | None = None
 
 
 class Health(BaseModel):
@@ -95,6 +108,7 @@ class PinCreate(BaseModel):
     title: str
     story: str = ""
     story_format: str = "markdown"
+    rows: list[StoryRow] | None = None
     private: bool = False
     tags: list[str] = Field(default_factory=list)
 
@@ -113,6 +127,7 @@ class PinUpdate(BaseModel):
     title: str | None = None
     story: str | None = None
     story_format: str | None = None
+    rows: list[StoryRow] | None = None
     private: bool | None = None
     tags: list[str] | None = None
 

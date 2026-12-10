@@ -11,6 +11,7 @@
     <title>Here On The Map</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="preload" as="image" href="splash.jpg" fetchpriority="high">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <style>
@@ -31,13 +32,372 @@
         .leaflet-container { font: inherit; }
         #story-panel img { max-width: 100%; height: auto; }
         #story-panel iframe { max-width: 100%; }
+
+        /* Story rows */
+        .story-image { margin: 1.2em 0; }
+        .story-image img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 3px;
+        }
+        .story-image-full img { width: 100%; }
+        .story-image-center { margin-left: auto; margin-right: auto; }
+        .story-image-left, .story-image-right {
+            max-width: 100%;
+        }
+        .story-image.story-image-right { margin-left: auto; }
+        .story-image-row {
+            display: grid;
+            gap: 1em;
+            align-items: start;
+            margin: 1.2em 0;
+        }
+        .story-image-row.story-image-left {
+            grid-template-columns: var(--story-image-size, 40%) minmax(0, 1fr);
+        }
+        .story-image-row.story-image-right {
+            grid-template-columns: minmax(0, 1fr) var(--story-image-size, 40%);
+        }
+        .story-image-row.story-image-right .story-image { order: 2; }
+        .story-image-row .story-image { margin: 0; }
+        .story-image-text > :first-child { margin-top: 0; }
+        .story-image-text > :last-child { margin-bottom: 0; }
+        .pin-link { text-decoration: underline; }
+
+        /* Concertina story editor */
+        .story-edit-form { max-width: 52em; margin-top: 1em; }
+        .story-edit-title {
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 110%;
+            padding: 0.45em;
+            margin-bottom: 0.6em;
+        }
+        .story-edit-tags {
+            display: flex;
+            flex-direction: column;
+            margin: 0.6em 0;
+        }
+        .story-edit-tagpicker { margin-top: 0.45em; }
+        .story-edit-tagpicker-label {
+            display: block;
+            margin-bottom: 0.3em;
+            font-size: 78%;
+            color: #6b655a;
+        }
+        .story-edit-tagchips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35em;
+        }
+        .tag-pick-chip {
+            padding: 0.2em 0.6em;
+            border: 1px solid #c9c3b6;
+            border-radius: 12px;
+            background: #fff;
+            color: #1d1d1b;
+            font: inherit;
+            font-size: 82%;
+            cursor: pointer;
+        }
+        .tag-pick-chip.tag-pick-on {
+            border-color: #1d1d1b;
+            background: #1d1d1b;
+            color: #fff;
+        }
+        .story-edit-private {
+            display: flex;
+            align-items: center;
+            gap: 0.4em;
+            margin: 0.6em 0;
+        }
+        .story-edit-rows { margin: 0.8em 0; }
+        .story-edit-row {
+            border: 1px solid #ddd8cd;
+            border-radius: 5px;
+            margin-bottom: 0.55em;
+            background: #fff;
+            overflow: hidden;
+        }
+        .story-edit-head {
+            display: flex;
+            align-items: center;
+            gap: 0.55em;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.55em 0.7em;
+            border: 0;
+            background: #f7f5f0;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .story-edit-head:hover { background: #f0ede6; }
+        .story-edit-kind {
+            flex: 0 0 auto;
+            font-size: 72%;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #6b655a;
+            white-space: nowrap;
+        }
+        .story-edit-summary {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 92%;
+        }
+        .story-edit-chevron { flex: 0 0 auto; color: #8a8478; }
+        .story-edit-panel {
+            padding: 0.7em;
+            border-top: 1px solid #e8e3d8;
+        }
+        .story-edit-label {
+            display: block;
+            margin: 0.55em 0 0.15em;
+            font-size: 78%;
+            color: #6b655a;
+        }
+        .story-edit-label:first-child { margin-top: 0; }
+        .story-edit-style, .story-edit-width {
+            max-width: 100%;
+            padding: 0.35em;
+            font: inherit;
+        }
+        .story-edit-text {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 7em;
+            padding: 0.5em;
+            font: inherit;
+            line-height: 1.45;
+            resize: vertical;
+        }
+        .story-edit-image {
+            margin-top: 0.7em;
+            padding-top: 0.7em;
+            border-top: 1px dashed #ddd8cd;
+        }
+        .story-edit-preview {
+            display: block;
+            max-width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            margin: 0.5em 0;
+            border: 1px solid #eee;
+            border-radius: 3px;
+            background: #faf9f6;
+        }
+        .story-edit-file { max-width: 100%; }
+        .story-edit-alt {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.4em;
+            font: inherit;
+        }
+        .story-edit-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4em;
+            margin-top: 0.8em;
+        }
+        .story-edit-action {
+            padding: 0.3em 0.65em;
+            border: 1px solid #c9c3b6;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+            font-size: 85%;
+            cursor: pointer;
+        }
+        .story-edit-remove { color: #a12222; border-color: #d9b8b8; }
+        .story-edit-status {
+            display: none;
+            font-size: 85%;
+            color: #6b655a;
+        }
+        .story-edit-help {
+            display: block;
+            margin-top: 0.7em;
+            font-size: 78%;
+            line-height: 1.4;
+            color: #8a8478;
+        }
+        .story-edit-message {
+            margin: 0.6em 0;
+            padding: 0.5em 0.7em;
+            border-radius: 4px;
+            background: #fbeaea;
+            color: #8a1f1f;
+            font-size: 92%;
+        }
+        .story-edit-primary, .story-edit-secondary {
+            margin: 0.5em 0.4em 0 0;
+            padding: 0.45em 0.9em;
+            font: inherit;
+            cursor: pointer;
+        }
+        .story-edit-primary { font-weight: 600; }
+
+        .story-help {
+            display: inline-block;
+            margin-top: 1.2em;
+            padding: 0.65em 1em;
+            border: 0;
+            border-radius: 6px;
+            background: #1d1d1b;
+            color: #fff;
+            font: inherit;
+            font-size: 95%;
+            cursor: pointer;
+        }
+        .story-help::after { content: " \2192"; }
+        .story-help:hover { background: #3a352d; }
+        .story-help:focus-visible {
+            outline: 3px solid #0b5cad;
+            outline-offset: 3px;
+        }
+
+        .story-footer {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 0.5em;
+            padding: 0.55em 1em calc(0.55em + env(safe-area-inset-bottom));
+            border-top: 1px solid #e2ded4;
+            background: #faf9f6;
+        }
+        .story-footer button {
+            padding: 0.45em 0.9em;
+            border: 1px solid #c9c3b6;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+            font-size: 92%;
+            cursor: pointer;
+        }
+        .story-footer .story-footer-primary { font-weight: 600; }
+        .story-footer .story-footer-danger { color: #a12222; border-color: #d9b8b8; }
+
+        #page.viewing #map-panel,
+        #page.viewing #divider,
+        #page.viewing #filter-bar { display: none !important; }
+        #page.viewing #story-panel { flex: 1 1 auto; }
+
+        #filter-chips { flex-wrap: nowrap; }
+
+        @media (max-width: 700px) {
+            #filter-bar {
+                flex-wrap: wrap;
+                overflow-x: visible;
+                white-space: normal;
+            }
+            #filter-chips { flex-wrap: wrap; }
+            #page.editing #story-header { display: none !important; }
+        }
+
         @media (max-width: 600px) {
             #story-header { padding: 0.9em 1em 0.3em 1em; }
             #story-body { padding: 0.6em 1em 3em 1em; }
+            .story-image-row.story-image-left,
+            .story-image-row.story-image-right {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .story-image-row.story-image-right .story-image { order: 0; }
+            .story-edit-panel { padding: 0.6em; }
+            .story-edit-text { min-height: 6em; }
+        }
+
+        /* Splash */
+        .splash {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            overflow: hidden;
+            background: #15130f;
+            color: #fff;
+            cursor: pointer;
+            opacity: 1;
+            transition: opacity 0.5s ease;
+            animation: splash-auto-out 0.5s ease 5s forwards;
+        }
+        .splash.is-gone {
+            animation: none;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: 32% center;
+        }
+        .splash::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(10, 9, 7, 0.82) 0%,
+                rgba(10, 9, 7, 0.45) 38%,
+                rgba(10, 9, 7, 0.12) 68%,
+                rgba(10, 9, 7, 0.35) 100%
+            );
+        }
+        .splash-copy {
+            position: absolute;
+            left: clamp(1.2em, 5vw, 4em);
+            right: clamp(1.2em, 5vw, 4em);
+            bottom: calc(clamp(1.5em, 7vh, 4.5em) + env(safe-area-inset-bottom));
+            z-index: 1;
+        }
+        .splash-title {
+            margin: 0;
+            font-size: clamp(2.2rem, 7vw, 4.8rem);
+            line-height: 1.05;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+        }
+        .splash-slogan {
+            margin: 0.55em 0 0;
+            font-size: clamp(1.05rem, 2.4vw, 1.55rem);
+            line-height: 1.35;
+            font-weight: 400;
+            color: #f4f0e7;
+            text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+        }
+        @keyframes splash-auto-out {
+            to {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .splash { transition: none; animation: none; }
         }
     </style>
 </head>
 <body>
+    <div id="splash" class="splash" role="region" aria-label="Welcome to Here On The Map">
+        <img class="splash-image" src="splash.jpg" alt="A young woman sits on a rock, looking out over a mountain gorge." fetchpriority="high">
+        <div class="splash-copy">
+            <p class="splash-title">Here On The Map</p>
+            <p class="splash-slogan">Every place has a story.</p>
+        </div>
+    </div>
+    <noscript><style>#splash { display: none; }</style></noscript>
+
     <pre id="allspeak-script" style="display:none">
     variable Script
     rest get Script from `hotm-main.allspeak`
@@ -52,7 +412,16 @@
             runtime.onload = function () {
                 var plugin = document.createElement('script');
                 plugin.src = 'js/osm.js?v=3';
-                plugin.onload = function () { AllSpeak_Startup(); };
+                plugin.onload = function () {
+                    var upload = document.createElement('script');
+                    upload.src = 'js/upload.js?v=1';
+                    upload.onload = function () { AllSpeak_Startup(); };
+                    upload.onerror = function () {
+                        document.body.innerHTML =
+                            '<p style="padding:2em;font-family:sans-serif">Could not load the image uploader.</p>';
+                    };
+                    document.head.appendChild(upload);
+                };
                 plugin.onerror = function () {
                     document.body.innerHTML =
                         '<p style="padding:2em;font-family:sans-serif">Could not load the map plugin.</p>';
@@ -72,6 +441,24 @@
                 navigator.serviceWorker.register('sw.js').catch(function () {});
             });
         }
+    </script>
+    <script>
+        (function () {
+            var splash = document.getElementById('splash');
+            if (!splash) return;
+            var gone = false;
+            function hide() {
+                if (gone) return;
+                gone = true;
+                splash.classList.add('is-gone');
+                window.setTimeout(function () {
+                    if (splash.parentNode) splash.parentNode.removeChild(splash);
+                }, 700);
+            }
+            window.setTimeout(hide, 5000);
+            splash.addEventListener('click', hide);
+            document.addEventListener('keydown', hide, { once: true });
+        })();
     </script>
 </body>
 </html>

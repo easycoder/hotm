@@ -18,7 +18,10 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 
 
 def connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(settings.db_path)
+    # FastAPI may run the dependency and the endpoint in different worker
+    # threads; each request still owns its own connection, so disabling the
+    # thread check is safe here and keeps sync and async routes alike working.
+    conn = sqlite3.connect(settings.db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -61,23 +64,29 @@ def _migrate(conn: sqlite3.Connection) -> None:
 
 
 def _convert_stories(conn: sqlite3.Connection) -> None:
-    """Move any story still held as flat HTML or Markdown into sections.
+    """Bring any story written before version 3 into the row editor's shapes.
 
-    The check is idempotent: a row that already holds the JSON envelope is left
-    alone, so this can run on every start. The conversion is one-way — the
-    archive's original HTML remains in `api/seed/legacy.json`.
+    Version 2 stored whole paragraphs as text rows; version 3 splits those at
+    blank lines and lifts standalone images out, so every pin opens in the
+    editor as a list of blocks rather than one wall of Markdown. The check is
+    idempotent — an envelope already at version 3 is left alone — so this can
+    run on every start. The archive's original HTML remains in
+    `api/seed/legacy.json`.
     """
     rows = conn.execute(
         "SELECT id, story, story_format FROM pins"
         " WHERE trim(coalesce(story, '')) <> ''"
     ).fetchall()
     for row in rows:
-        if story_lib.parse(row["story"]) is not None:
+        envelope = story_lib.parse_envelope(row["story"])
+        if envelope and envelope.get("version") == story_lib.VERSION:
             continue
-        rows = story_lib.rows_of(row["story"], row["story_format"])
+        parsed = story_lib.parse(row["story"])
+        if parsed is None:
+            parsed = story_lib.rows_of(row["story"], row["story_format"])
         conn.execute(
             "UPDATE pins SET story = ?, story_format = 'markdown' WHERE id = ?",
-            (story_lib.wrap(rows), row["id"]),
+            (story_lib.wrap(story_lib.split_text_rows(parsed)), row["id"]),
         )
 
 
@@ -178,7 +187,9 @@ def _seed_pin(conn: sqlite3.Connection, user_id: int, pin: dict) -> None:
     if conn.execute("SELECT 1 FROM pins WHERE legacy_id = ?", (pin["legacy_id"],)).fetchone():
         return
 
-    rows = story_lib.rows_of(pin["story"], pin.get("story_format", "html"))
+    rows = story_lib.split_text_rows(
+        story_lib.rows_of(pin["story"], pin.get("story_format", "html"))
+    )
     stored = story_lib.wrap(rows)
     cursor = conn.execute(
         """

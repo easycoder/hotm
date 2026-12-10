@@ -13,6 +13,7 @@ The old site was a WordPress plugin demonstration; the archive of it is in
 | Path | What it is |
 |---|---|
 | `ui/` | The AllSpeak browser page: Leaflet map, pin scan, story panel |
+| `ui/manual.html` | The user guide, opened from the Help link |
 | `ui/js/osm.js` | The `osm` map plugin, modelled on the bundled `gmap` vocabulary |
 | `api/` | FastAPI service over SQLite, seeded from the archive |
 | `api/seed/` | 72 public legacy pins, 3 authors, 39 tags, 32 photographs |
@@ -42,7 +43,8 @@ python3 -m http.server 8080
 ```
 
 Open <http://localhost:8080>. The map starts over Europe, where the archive's
-content is. Click a yellow pin to read its story.
+content is. Click a yellow pin to read its story. The user guide is at
+<http://localhost:8080/manual.html>, opened from **How to use this map** under the map.
 
 The UI fetches its API address from `ui/config.json`; it is `localhost:8000`
 in the checkout. Production uses `ui/config.production.json`, copied into place
@@ -58,19 +60,26 @@ under `eclecity.net` so the session cookie stays first-party.
 
 Map, pins, stories, accounts, email verification, password reset, and
 create/edit/delete for your own pins are live. Sign in, click the map to add a
-pin, write a Markdown story, and keep it private if you prefer.
+pin, then build its story from rows: headings, Markdown text and photographs
+that run full width, sit beside their text, or are centred. Opening a pin puts
+the story on the whole panel, with Close, Edit and Delete fixed at the bottom;
+the map returns when you close it. Images are resized and stripped of metadata
+in the browser before they are uploaded, and the 20 most-used tags are offered
+as tappable chips. Keep a pin private if you prefer.
 
 The UI is an installable PWA: add it to a phone's home screen and the shell
 opens offline. Pins, photographs and map tiles still need the network.
 
 Empty pins are removed lazily: when pins are next read, any pin older than 30
 days with no story is deleted. The 2019 archive's empty placeholders were
-cleared this way, leaving the pins that carry a story.
+cleared this way, leaving the pins that carry a story. The opening splash uses
+the archive's original artwork as a placeholder until commissioned art replaces
+it.
 
 Pin selection follows the zoom: pins at a lower zoom are ignored, so a country
 disappears when you zoom in. Pins are filled from the current level upward,
 with a stable random sample at crowded levels; a **More pins** button appears
 when some were left out. The cap defaults to 40 and is configurable.
 
-Photographs, the draggable divider, topics and live updates are the next
-milestones in [PLAN.md](PLAN.md).
+The draggable divider, topics and live updates are the next milestones in
+[PLAN.md](PLAN.md).

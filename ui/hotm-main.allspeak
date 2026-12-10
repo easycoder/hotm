@@ -17,16 +17,49 @@
     div StoryBody
     div StoryTitle
     div StoryText
+    button HelpButton
     div StoryActions
     div EditForm
     div EditTagsRow
     label EditTagsLabel
     input EditTags
+    div EditTagPicker
+    span EditTagPickerLabel
+    div EditTagChips
+    button TagPickChip
     div EditPrivateRow
     label EditPrivateLabel
     input EditTitle
     input EditPrivate
-    textarea EditStory
+    div EditorRows
+    div RowCard
+    button RowHead
+    span RowKind
+    span RowSummary
+    span RowChevron
+    div RowPanel
+    span RowStyleLabel
+    select RowStyle
+    option StyleOption
+    textarea RowText
+    div RowImageArea
+    span RowImageLabel
+    input RowFile
+    img RowPreview
+    span RowAltLabel
+    input RowAltInput
+    span RowWidthLabel
+    select RowWidthSelect
+    option WidthOption
+    div RowActions
+    button RowUp
+    button RowDown
+    button RowDelete
+    span RowStatus
+    span RowHelp
+    button AddRowButton
+    div EditorMessage
+    button CloseButton
     button EditButton
     button DeleteButton
     button SaveButton
@@ -79,11 +112,16 @@
     variable TagEnd
     variable PinTags
     variable TagText
+    variable TagList
+    variable TagOutput
+    variable TagNumber
+    variable TagPickIndex
     variable Prompt
     variable Default
     variable Api
     variable Pins
     variable Pin
+    variable EditorPin
     variable Edges
     variable Url
     variable Index
@@ -142,8 +180,56 @@
     variable Password2
     variable AuthNotice
     variable StoryHTML
-!! @hash cbea6c17
-!! @verified 2543ad51
+
+    variable MaxRows
+    variable RowCount
+    variable OpenRow
+    variable RowIndex
+    variable OtherIndex
+    variable NextRow
+    variable OptionIndex
+    variable OptionSlot
+    variable StyleText
+    variable WidthText
+    variable StyleName
+    variable Summary
+    variable RowStyleKey
+    variable RowMarkdown
+    variable RowSrc
+    variable RowSrcValue
+    variable RowAlt
+    variable RowWidth
+    variable NewStyle
+    variable NewWidth
+    variable NewFormat
+    variable NewLayout
+    variable RowsPayload
+    variable RowPayload
+    variable EditorNotice
+    variable Uploading
+    variable LinkPath
+    variable LinkStart
+    variable LinkText
+    variable PinText
+    variable ImageUrl
+    variable TempStyle
+    variable TempMarkdown
+    variable TempSrc
+    variable TempAlt
+    variable TempWidth
+    variable StyleIndex
+    variable WidthIndex
+    variable PinRows
+    variable PinRow
+    variable RowFormat
+    variable RowLayout
+    variable RowValue
+    variable RowTextValue
+    variable RowAltValue
+    variable RowWidthValue
+    variable PinIdText
+    variable UploadRow
+!! @hash 8eb03a96
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -187,13 +273,17 @@
     attach AuthResetSubmit to `auth-reset-submit`
     attach AuthClose to `auth-close`
 !! @hash 6da564d9
-!! @verified ec1795d6
+!! @verified 6da564d9
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
 !! The UI and the API are different origins, so the address cannot be relative. A missing config falls back to the local service rather than leaving the page with no data.
     put `http://localhost:8000` into Api
     put 40 into Limit
+    put 60 into MaxRows
+    put 0 into RowCount
+    put -1 into OpenRow
+    clear Uploading
     rest get Config from `config.json` on failure put `` into Config
     if Config is not empty
     begin
@@ -202,8 +292,8 @@
         put property `limit` of Config into Limit
         if Limit is empty put 40 into Limit
     end
-!! @hash e7e93216
-!! @verified e7e93216
+!! @hash e744caa2
+!! @verified e744caa2
 !!!
 !! Load the interface text for the chosen language.
 !!
@@ -218,8 +308,18 @@
         put `en` into Lang
         put property `en` of Strings into T
     end
+    if property `styleHeading1` of T is empty
+    begin
+        rest get Strings from `strings.json?v=9` on failure put `` into Strings
+        if Strings is not empty
+        begin
+            put property Lang of Strings into T
+            if T is empty put property `en` of Strings into T
+        end
+    end
     set the default of LangSelect to Lang
-!! @hash 742b5e44
+!! @hash 3423488a
+!! @verified 3423488a
 !!!
 !! Build the tag filter from the tags in use.
 !!
@@ -232,6 +332,7 @@
     if Success
     begin
         put the json count of FilterTags into FilterCount
+        if FilterCount is greater than 20 put 20 into FilterCount
         set the elements of FilterChip to FilterCount
         put 0 into FilterIndex
         while FilterIndex is less than FilterCount
@@ -247,7 +348,8 @@
         end
     end
     gosub StyleAllFilter
-!! @hash b0095e36
+!! @hash 7f316238
+!! @verified 7f316238
 !!!
 !! Create the map and put it above the story panel.
 !!
@@ -277,7 +379,7 @@
     set the style of MoreButton to `display:none;position:absolute;bottom:1em;left:50%;transform:translateX(-50%);z-index:1000;padding:0.4em 0.8em;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.25)`
     set the content of MoreButton to property `morePins` of T
 !! @hash d07086a3
-!! @verified cf99554e
+!! @verified d07086a3
 !!!
 !! Build the story panel's read, edit and delete controls.
 !!
@@ -290,50 +392,80 @@
     set the style of StoryText to `line-height:1.55;max-width:52em`
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
+    create HelpButton in StoryBody
+    set attribute `id` of HelpButton to `help-button`
+    set attribute `class` of HelpButton to `story-help`
+    set the content of HelpButton to `How to use this map`
 
-    create StoryActions in StoryBody
+    create StoryActions in StoryPanel
     set attribute `id` of StoryActions to `story-actions`
-    set the style of StoryActions to `display:none;gap:0.5em;margin-top:1em`
+    set attribute `class` of StoryActions to `story-footer`
+    set the style `display` of StoryActions to `none`
+    create CloseButton in StoryActions
+    set attribute `id` of CloseButton to `close-pin`
+    set attribute `class` of CloseButton to `story-footer-secondary`
+    set the content of CloseButton to property `close` of T
     create EditButton in StoryActions
     set attribute `id` of EditButton to `edit-button`
+    set attribute `class` of EditButton to `story-footer-primary`
     set the content of EditButton to property `editStory` of T
     create DeleteButton in StoryActions
     set attribute `id` of DeleteButton to `delete-button`
+    set attribute `class` of DeleteButton to `story-footer-danger`
     set the content of DeleteButton to property `deletePin` of T
+    create SaveButton in StoryActions
+    set attribute `id` of SaveButton to `edit-save`
+    set attribute `class` of SaveButton to `story-footer-primary`
+    set the content of SaveButton to property `save` of T
+    create CancelButton in StoryActions
+    set attribute `id` of CancelButton to `edit-cancel`
+    set attribute `class` of CancelButton to `story-footer-secondary`
+    set the content of CancelButton to property `cancel` of T
 
     create EditForm in StoryBody
     set attribute `id` of EditForm to `edit-form`
-    set the style of EditForm to `display:none;margin-top:1em`
+    set attribute `class` of EditForm to `story-edit-form`
+    set the style `display` of EditForm to `none`
     create EditTitle in EditForm
     set attribute `id` of EditTitle to `edit-title`
-    set the style of EditTitle to `width:100%;box-sizing:border-box;font-size:110%;padding:0.4em;margin-bottom:0.6em`
-    create EditStory in EditForm
-    set attribute `id` of EditStory to `edit-story`
-    set the style of EditStory to `width:100%;box-sizing:border-box;min-height:12em;padding:0.5em;font-family:inherit;font-size:100%`
+    set attribute `class` of EditTitle to `story-edit-title`
     create EditTagsRow in EditForm
-    set the style of EditTagsRow to `display:flex;flex-direction:column;margin:0.6em 0`
+    set attribute `class` of EditTagsRow to `story-edit-tags`
     create EditTagsLabel in EditTagsRow
     set attribute `id` of EditTagsLabel to `edit-tags-label`
     set the content of EditTagsLabel to property `tagsLabel` of T
     create EditTags in EditTagsRow
     set attribute `id` of EditTags to `edit-tags`
-    set the style of EditTags to `width:100%;box-sizing:border-box;padding:0.4em;font-size:100%`
-
+    create EditTagPicker in EditTagsRow
+    set attribute `id` of EditTagPicker to `edit-tag-picker`
+    set attribute `class` of EditTagPicker to `story-edit-tagpicker`
+    create EditTagPickerLabel in EditTagPicker
+    set attribute `class` of EditTagPickerLabel to `story-edit-tagpicker-label`
+    set the content of EditTagPickerLabel to property `popularTags` of T
+    create EditTagChips in EditTagPicker
+    set attribute `class` of EditTagChips to `story-edit-tagchips`
     create EditPrivateRow in EditForm
-    set the style of EditPrivateRow to `display:flex;align-items:center;gap:0.4em;margin:0.6em 0`
+    set attribute `class` of EditPrivateRow to `story-edit-private`
     create EditPrivate in EditPrivateRow
     set attribute `id` of EditPrivate to `edit-private`
     set attribute `type` of EditPrivate to `checkbox`
     create EditPrivateLabel in EditPrivateRow
     set the content of EditPrivateLabel to property `privateLabel` of T
-    create SaveButton in EditForm
-    set attribute `id` of SaveButton to `edit-save`
-    set the content of SaveButton to property `save` of T
-    create CancelButton in EditForm
-    set attribute `id` of CancelButton to `edit-cancel`
-    set the content of CancelButton to property `cancel` of T
-!! @hash 8b3f8854
-!! @verified 1047cbc0
+
+    create EditorRows in EditForm
+    set attribute `id` of EditorRows to `editor-rows`
+    set attribute `class` of EditorRows to `story-edit-rows`
+    create AddRowButton in EditForm
+    set attribute `id` of AddRowButton to `add-row`
+    set attribute `class` of AddRowButton to `story-edit-secondary`
+    set the content of AddRowButton to property `addRow` of T
+    create EditorMessage in EditForm
+    set attribute `id` of EditorMessage to `editor-message`
+    set attribute `class` of EditorMessage to `story-edit-message`
+    set the style `display` of EditorMessage to `none`
+    gosub BuildTagPicker
+    gosub BuildRowEditor
+!! @hash a37e72d0
 !!!
 !! Put the account and sign-in words into the chosen language.
 !!
@@ -353,6 +485,7 @@
     set the content of AuthSwitch to property `createAccountLink` of T
     set the content of AuthForgotLink to property `forgotPassword` of T
 !! @hash 0504564a
+!! @verified 0504564a
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -373,17 +506,29 @@
     on click AuthResetSubmit go to DoReset
     on click AuthSwitch go to SwitchAuth
     on click AuthForgotLink go to ForgotAuth
+    on click HelpButton go to OpenManual
+    on click CloseButton go to ClosePin
     on click EditButton go to StartEdit
     on click DeleteButton go to DeletePin
     on click SaveButton go to SavePin
     on click CancelButton go to CancelEdit
+    on click RowHead go to ToggleRow
+    on change RowStyle go to StyleChanged
+    on change RowWidthSelect go to WidthChanged
+    on change RowFile go to ImageChosen
+    on click RowUp go to MoveRowUp
+    on click RowDown go to MoveRowDown
+    on click RowDelete go to DeleteRow
+    on click AddRowButton go to AddRow
+    on click TagPickChip go to ToggleTagPick
+    on change EditTags go to EditTagsChanged
+    on click document go to HandleLinkClick
     on click MoreButton go to ShufflePins
     on click FilterAll go to ClearTags
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 09a5247e
-!! @verified 20492b6d
+!! @hash 3564a4ee
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -407,7 +552,7 @@ AuthCheck:
     fork to ScanPins
     stop
 !! @hash 3fcdffa7
-!! @verified 60298432
+!! @verified 3fcdffa7
 !!!
 !! Notice a sign-in that happened in the verification tab.
 !!
@@ -428,6 +573,7 @@ ResumeCheck:
     go to QueueScan
     stop
 !! @hash a47b5912
+!! @verified a47b5912
 !!!
 !! Switch the interface language and reload.
 !!
@@ -446,6 +592,7 @@ ChangeLanguage:
     location `.`
     stop
 !! @hash 91f12559
+!! @verified 91f12559
 !!!
 !! Use the account's language when it differs from this browser's.
 !!
@@ -457,6 +604,7 @@ AdoptAccountLanguage:
     location `.`
     stop
 !! @hash 1ec8274b
+!! @verified 1ec8274b
 !!!
 !! Toggle one tag chip in the filter bar.
 !!
@@ -474,6 +622,7 @@ ToggleTag:
     go to QueueScan
     stop
 !! @hash 09bfa72c
+!! @verified 09bfa72c
 !!!
 !! Clear every tag filter.
 ClearTags:
@@ -491,6 +640,7 @@ ClearTags:
     go to QueueScan
     stop
 !! @hash 17bf66f9
+!! @verified 17bf66f9
 !!!
 !! Paint one tag chip for its selected state.
 StyleTagChip:
@@ -500,6 +650,7 @@ StyleTagChip:
         set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
     return
 !! @hash 8c657178
+!! @verified 8c657178
 !!!
 !! Paint the All chip; it is dark only when no tag is selected.
 StyleAllFilter:
@@ -508,6 +659,7 @@ StyleAllFilter:
         set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
     return
 !! @hash d6133026
+!! @verified d6133026
 !!!
 !! Update the banner and remember the zoom whenever the map settles.
 !!
@@ -522,6 +674,7 @@ MapMoved:
     go to QueueScan
     stop
 !! @hash 7c7936e9
+!! @verified 7c7936e9
 !!!
 !! Show the map's zoom and centre in the banner.
 !!
@@ -539,6 +692,7 @@ ShowMapReadouts:
     set the content of PositionLabel to Latitude cat `, ` cat Longitude
     return
 !! @hash 53520ec8
+!! @verified 53520ec8
 !!!
 !! Show the map's zoom to one decimal place.
 !!
@@ -550,6 +704,7 @@ FormatZoom:
     put ZoomWhole cat `.` cat ZoomPart into ZoomText
     return
 !! @hash 4cad471c
+!! @verified 4cad471c
 !!!
 !! Put the pin's title above the story, with the author only when there is one.
 !!
@@ -561,6 +716,7 @@ SetStoryTitle:
         set the content of StoryTitle to Title cat ` — ` cat Author
     return
 !! @hash dde95213
+!! @verified dde95213
 !!!
 !! Trim one coordinate to five decimal places.
 !!
@@ -575,6 +731,7 @@ FormatCoordinate:
     put from 0 to Finish of Padded into Formatted
     return
 !! @hash 7142c602
+!! @verified 7142c602
 !!!
 !! Limit a coordinate to the range the API accepts.
 !!
@@ -593,6 +750,7 @@ ClampCoordinate:
     if Scaled is not less than HighScaled put High into Clamped
     return
 !! @hash ec4b39e9
+!! @verified ec4b39e9
 !!!
 !! A verification or reset link arrives as `?verify=…` or `?reset=…` on this page.
 !!
@@ -622,6 +780,37 @@ HandleUrl:
     stop
 !! @hash 3d27ffa8
 !! @verified 3d27ffa8
+!!!
+!! Follow a link to another pin.
+!!
+!! Markdown `[the mill](pin:42)` is rendered as `?pin=42`, which the browser reports as the document path.
+!!
+!! The id is taken out of it and the normal pin loader does the rest, so the reader stays on the page and the back button still works.
+HandleLinkClick:
+    put the document path into LinkPath
+    if LinkPath is `manual.html` or LinkPath is `/manual.html`
+    begin
+        location new `manual.html`
+        stop
+    end
+    put position of `pin=` in LinkPath into LinkStart
+    if LinkStart is less than 0
+    begin
+        if LinkPath is not empty location LinkPath
+        stop
+    end
+    add 4 to LinkStart
+    put the length of LinkPath into Finish
+    put from LinkStart to Finish of LinkPath into PinText
+    put position of `&` in PinText into Finish
+    if Finish is greater than 0 put left Finish of PinText into PinText
+    put position of `#` in PinText into Finish
+    if Finish is greater than 0 put left Finish of PinText into PinText
+    if PinText is empty stop
+    put the value of PinText into Selected
+    go to LoadSelected
+
+!! @hash 71b0fd86
 !!!
 !! Show the account overlay in the requested mode.
 !!
@@ -724,7 +913,7 @@ SetAuthMode:
     end
     stop
 !! @hash 7b8abb36
-!! @verified bb6224dc
+!! @verified 7b8abb36
 !!!
 !! Sign in with the email and password in the form.
 !!
@@ -768,14 +957,16 @@ DoLogout:
     set the content of AccountButton to property `login` of T
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
-    set the style `display` of StoryActions to `none`
+    gosub HideFooter
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
+    remove attribute `class` of Page
+    set the style `display` of HelpButton to `inline-block`
     clear Selected
+    show Map
     go to QueueScan
     stop
-!! @hash 07cb4c6c
-!! @verified cac10358
+!! @hash b76c6728
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -896,17 +1087,882 @@ DoVerify:
     go to SetAuthMode
     stop
 !! @hash a61c68d2
-!! @verified dc6df56e
+!! @verified a61c68d2
+!!!
+!! Build the popular-tag chooser under the Tags field.
+!!
+!! The list is the same one the filter bar uses: the twenty tags carried by the most pins. A chip adds or removes its tag in the text field, so a reader can tap rather than type; a new tag is still typed into the field.
+BuildTagPicker:
+    if FilterCount is empty or FilterCount is 0
+    begin
+        set the style `display` of EditTagPicker to `none`
+        return
+    end
+    set the elements of TagPickChip to FilterCount
+    put 0 into Index
+    while Index is less than FilterCount
+    begin
+        index TagPickChip to Index
+        put element Index of FilterTags into TagRow
+        put property `name` of TagRow into TagName
+        create TagPickChip in EditTagChips
+        set attribute `class` of TagPickChip to `tag-pick-chip`
+        set the content of TagPickChip to TagName
+        set property `tag` of TagPickChip to TagName
+        add 1 to Index
+    end
+    return
+
+!! @hash 331d4a31
+!!!
+!! Mark the chips that are already in the Tags field.
+StyleTagPicker:
+    if FilterCount is empty or FilterCount is 0 return
+    put the content of EditTags into TagText
+    replace `, ` with `,` in TagText
+    put `,` cat TagText cat `,` into TagList
+    put 0 into Index
+    while Index is less than FilterCount
+    begin
+        index TagPickChip to Index
+        put property `tag` of TagPickChip into TagName
+        put `,` cat TagName cat `,` into TagWanted
+        if TagList includes TagWanted
+            set attribute `class` of TagPickChip to `tag-pick-chip tag-pick-on`
+        else
+            set attribute `class` of TagPickChip to `tag-pick-chip`
+        add 1 to Index
+    end
+    return
+
+!! @hash d7e91288
+!!!
+!! Add or remove one popular tag, leaving room for a typed new one.
+ToggleTagPick:
+    put the index of TagPickChip into TagPickIndex
+    index TagPickChip to TagPickIndex
+    put property `tag` of TagPickChip into TagName
+    put the content of EditTags into TagText
+    replace `, ` with `,` in TagText
+    put `,` cat TagText cat `,` into TagList
+    put `,` cat TagName cat `,` into TagWanted
+    if TagList includes TagWanted
+    begin
+        replace TagWanted with `,` in TagList
+        put TagList into TagText
+        if left 1 of TagText is `,` put from 1 to the length of TagText of TagText into TagText
+        if TagText is not empty
+        begin
+            put the length of TagText into Finish
+            subtract 1 from Finish
+            if right 1 of TagText is `,` put left Finish of TagText into TagText
+        end
+    end
+    else
+    begin
+        if TagText is empty
+            put TagName into TagText
+        else
+            put TagText cat `,` cat TagName into TagText
+    end
+    replace `,` with `, ` in TagText
+    set the content of EditTags to TagText
+    set the content of EditorMessage to ``
+    set the style `display` of EditorMessage to `none`
+    gosub StyleTagPicker
+    stop
+
+!! @hash 6c5321ac
+!!!
+!! A typed tag changes the chips' selected state.
+EditTagsChanged:
+    gosub StyleTagPicker
+    stop
+
+!! @hash c5faba31
+!!!
+!! Build the row editor once, at startup.
+!!
+!! A row is a fixed set of elements built on demand: a header that opens and closes it, a style chooser, a Markdown box, an image box and its controls.
+!!
+!! Creating sixty of them up front keeps the code free of nested dynamic creation later; a row that is not in use is simply hidden. The option lists are built once per row because a `<select>` owns its options.
+BuildRowEditor:
+    set the elements of RowCard to MaxRows
+    set the elements of RowHead to MaxRows
+    set the elements of RowKind to MaxRows
+    set the elements of RowSummary to MaxRows
+    set the elements of RowChevron to MaxRows
+    set the elements of RowPanel to MaxRows
+    set the elements of RowStyleLabel to MaxRows
+    set the elements of RowStyle to MaxRows
+    set the elements of RowText to MaxRows
+    set the elements of RowImageArea to MaxRows
+    set the elements of RowImageLabel to MaxRows
+    set the elements of RowFile to MaxRows
+    set the elements of RowPreview to MaxRows
+    set the elements of RowAltLabel to MaxRows
+    set the elements of RowAltInput to MaxRows
+    set the elements of RowWidthLabel to MaxRows
+    set the elements of RowWidthSelect to MaxRows
+    set the elements of RowActions to MaxRows
+    set the elements of RowUp to MaxRows
+    set the elements of RowDown to MaxRows
+    set the elements of RowDelete to MaxRows
+    set the elements of RowStatus to MaxRows
+    set the elements of RowHelp to MaxRows
+    set the elements of RowStyleKey to MaxRows
+    set the elements of RowMarkdown to MaxRows
+    set the elements of RowSrc to MaxRows
+    set the elements of RowAlt to MaxRows
+    set the elements of RowWidth to MaxRows
+    put MaxRows into OptionSlot
+    multiply OptionSlot by 8
+    set the elements of StyleOption to OptionSlot
+    put MaxRows into OptionSlot
+    multiply OptionSlot by 7
+    set the elements of WidthOption to OptionSlot
+    put 0 into RowIndex
+    while RowIndex is less than MaxRows
+    begin
+        index RowCard to RowIndex
+        create RowCard in EditorRows
+        set attribute `class` of RowCard to `story-edit-row`
+        set the style `display` of RowCard to `none`
+
+        index RowHead to RowIndex
+        create RowHead in RowCard
+        set attribute `class` of RowHead to `story-edit-head`
+        set attribute `type` of RowHead to `button`
+        index RowKind to RowIndex
+        create RowKind in RowHead
+        set attribute `class` of RowKind to `story-edit-kind`
+        index RowSummary to RowIndex
+        create RowSummary in RowHead
+        set attribute `class` of RowSummary to `story-edit-summary`
+        index RowChevron to RowIndex
+        create RowChevron in RowHead
+        set attribute `class` of RowChevron to `story-edit-chevron`
+        set the content of RowChevron to `▸`
+
+        index RowPanel to RowIndex
+        create RowPanel in RowCard
+        set attribute `class` of RowPanel to `story-edit-panel`
+        set the style `display` of RowPanel to `none`
+
+        index RowStyleLabel to RowIndex
+        create RowStyleLabel in RowPanel
+        set attribute `class` of RowStyleLabel to `story-edit-label`
+        set the content of RowStyleLabel to property `styleLabel` of T
+        index RowStyle to RowIndex
+        create RowStyle in RowPanel
+        set attribute `class` of RowStyle to `story-edit-style`
+        put 0 into OptionIndex
+        while OptionIndex is less than 8
+        begin
+            put RowIndex into OptionSlot
+            multiply OptionSlot by 8
+            add OptionIndex to OptionSlot
+            index StyleOption to OptionSlot
+            create StyleOption in RowStyle
+            gosub SetStyleOption
+            add 1 to OptionIndex
+        end
+
+        index RowText to RowIndex
+        create RowText in RowPanel
+        set attribute `class` of RowText to `story-edit-text`
+        set attribute `rows` of RowText to `4`
+
+        index RowImageArea to RowIndex
+        create RowImageArea in RowPanel
+        set attribute `class` of RowImageArea to `story-edit-image`
+        set the style `display` of RowImageArea to `none`
+        index RowImageLabel to RowIndex
+        create RowImageLabel in RowImageArea
+        set attribute `class` of RowImageLabel to `story-edit-label`
+        set the content of RowImageLabel to property `imageLabel` of T
+        index RowFile to RowIndex
+        create RowFile in RowImageArea
+        set attribute `class` of RowFile to `story-edit-file`
+        set attribute `type` of RowFile to `file`
+        set attribute `accept` of RowFile to `image/*`
+        index RowPreview to RowIndex
+        create RowPreview in RowImageArea
+        set attribute `class` of RowPreview to `story-edit-preview`
+        set the style `display` of RowPreview to `none`
+        index RowAltLabel to RowIndex
+        create RowAltLabel in RowImageArea
+        set attribute `class` of RowAltLabel to `story-edit-label`
+        set the content of RowAltLabel to property `altLabel` of T
+        index RowAltInput to RowIndex
+        create RowAltInput in RowImageArea
+        set attribute `class` of RowAltInput to `story-edit-alt`
+        set attribute `type` of RowAltInput to `text`
+        set attribute `placeholder` of RowAltInput to property `altPlaceholder` of T
+        index RowWidthLabel to RowIndex
+        create RowWidthLabel in RowImageArea
+        set attribute `class` of RowWidthLabel to `story-edit-label`
+        set the content of RowWidthLabel to property `widthLabel` of T
+        index RowWidthSelect to RowIndex
+        create RowWidthSelect in RowImageArea
+        set attribute `class` of RowWidthSelect to `story-edit-width`
+        put 0 into OptionIndex
+        while OptionIndex is less than 7
+        begin
+            put RowIndex into OptionSlot
+            multiply OptionSlot by 7
+            add OptionIndex to OptionSlot
+            index WidthOption to OptionSlot
+            create WidthOption in RowWidthSelect
+            gosub SetWidthOption
+            add 1 to OptionIndex
+        end
+
+        index RowActions to RowIndex
+        create RowActions in RowPanel
+        set attribute `class` of RowActions to `story-edit-actions`
+        index RowUp to RowIndex
+        create RowUp in RowActions
+        set attribute `class` of RowUp to `story-edit-action`
+        set the content of RowUp to property `moveUp` of T
+        index RowDown to RowIndex
+        create RowDown in RowActions
+        set attribute `class` of RowDown to `story-edit-action`
+        set the content of RowDown to property `moveDown` of T
+        index RowDelete to RowIndex
+        create RowDelete in RowActions
+        set attribute `class` of RowDelete to `story-edit-action story-edit-remove`
+        set the content of RowDelete to property `deleteRow` of T
+        index RowStatus to RowIndex
+        create RowStatus in RowActions
+        set attribute `class` of RowStatus to `story-edit-status`
+
+        index RowHelp to RowIndex
+        create RowHelp in RowPanel
+        set attribute `class` of RowHelp to `story-edit-help`
+        set the content of RowHelp to property `linkHelp` of T
+
+        add 1 to RowIndex
+    end
+    return
+
+!! @hash 63f7dd8e
+!!!
+!! Name one option in a row's style chooser.
+SetStyleOption:
+    if OptionIndex is 0
+    begin
+        put `heading1` into StyleText
+        put property `styleHeading1` of T into StyleName
+    end
+    else if OptionIndex is 1
+    begin
+        put `heading2` into StyleText
+        put property `styleHeading2` of T into StyleName
+    end
+    else if OptionIndex is 2
+    begin
+        put `heading3` into StyleText
+        put property `styleHeading3` of T into StyleName
+    end
+    else if OptionIndex is 3
+    begin
+        put `text` into StyleText
+        put property `styleText` of T into StyleName
+    end
+    else if OptionIndex is 4
+    begin
+        put `image-full` into StyleText
+        put property `styleImageFull` of T into StyleName
+    end
+    else if OptionIndex is 5
+    begin
+        put `image-left` into StyleText
+        put property `styleImageLeft` of T into StyleName
+    end
+    else if OptionIndex is 6
+    begin
+        put `image-right` into StyleText
+        put property `styleImageRight` of T into StyleName
+    end
+    else
+    begin
+        put `image-center` into StyleText
+        put property `styleImageCenter` of T into StyleName
+    end
+    set attribute `value` of StyleOption to StyleText
+    set the content of StyleOption to StyleName
+    return
+
+!! @hash 6549a389
+!!!
+!! Name one option in a row's width chooser.
+SetWidthOption:
+    if OptionIndex is 0 put `25` into WidthText
+    else if OptionIndex is 1 put `33` into WidthText
+    else if OptionIndex is 2 put `40` into WidthText
+    else if OptionIndex is 3 put `50` into WidthText
+    else if OptionIndex is 4 put `66` into WidthText
+    else if OptionIndex is 5 put `75` into WidthText
+    else put `100` into WidthText
+    set attribute `value` of WidthOption to WidthText
+    set the content of WidthOption to WidthText cat `%`
+    return
+
+!! @hash 8914a11f
+!!!
+!! Copy the stored rows into the editor's arrays.
+LoadEditorRows:
+    put 0 into RowCount
+    put -1 into OpenRow
+    put property `rows` of EditorPin into PinRows
+    put the json count of PinRows into Count
+    put 0 into Index
+    while Index is less than Count
+    begin
+        put element Index of PinRows into PinRow
+        put property `format` of PinRow into RowFormat
+        if RowFormat is `null` or RowFormat is `undefined` put `text` into RowFormat
+        if RowFormat is `image`
+        begin
+            put property `layout` of PinRow into RowLayout
+            if RowLayout is `null` or RowLayout is `undefined` or RowLayout is empty put `full` into RowLayout
+            put `image-` cat RowLayout into StyleText
+            put property `markdown` of PinRow into RowTextValue
+            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
+            put property `src` of PinRow into RowSrcValue
+            if RowSrcValue is `null` or RowSrcValue is `undefined` put `` into RowSrcValue
+            put property `alt` of PinRow into RowAltValue
+            if RowAltValue is `null` or RowAltValue is `undefined` put `` into RowAltValue
+            put property `width` of PinRow into RowWidthValue
+            if RowWidthValue is `null` or RowWidthValue is `undefined` or RowWidthValue is empty put `50` into RowWidthValue
+        end
+        else if RowFormat is `text`
+        begin
+            put `text` into StyleText
+            put property `markdown` of PinRow into RowTextValue
+            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
+            put `` into RowSrcValue
+            put `` into RowAltValue
+            put `50` into RowWidthValue
+        end
+        else
+        begin
+            put RowFormat into StyleText
+            if StyleText is `heading` put `heading2` into StyleText
+            put property `text` of PinRow into RowTextValue
+            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
+            put `` into RowSrcValue
+            put `` into RowAltValue
+            put `50` into RowWidthValue
+        end
+        index RowStyleKey to Index
+        put StyleText into RowStyleKey
+        index RowMarkdown to Index
+        put RowTextValue into RowMarkdown
+        index RowSrc to Index
+        put RowSrcValue into RowSrc
+        index RowAlt to Index
+        put RowAltValue into RowAlt
+        index RowWidth to Index
+        put `` cat RowWidthValue into RowWidth
+        add 1 to Index
+    end
+    put Count into RowCount
+    if RowCount is 0
+    begin
+        index RowStyleKey to 0
+        put `text` into RowStyleKey
+        index RowMarkdown to 0
+        put `` into RowMarkdown
+        index RowSrc to 0
+        put `` into RowSrc
+        index RowAlt to 0
+        put `` into RowAlt
+        index RowWidth to 0
+        put `50` into RowWidth
+        put 1 into RowCount
+    end
+    if RowCount is greater than 0 put 0 into OpenRow
+    gosub RenderRows
+    return
+
+!! @hash ff808c7c
+!!!
+!! Read every row's controls into the arrays.
+CollectRows:
+    put 0 into Index
+    while Index is less than RowCount
+    begin
+        index RowStyleKey to Index
+        index RowStyle to Index
+        put RowStyle into RowStyleKey
+        index RowMarkdown to Index
+        index RowText to Index
+        put RowText into RowMarkdown
+        index RowAlt to Index
+        index RowAltInput to Index
+        put RowAltInput into RowAlt
+        index RowWidth to Index
+        index RowWidthSelect to Index
+        put RowWidthSelect into RowWidth
+        add 1 to Index
+    end
+    return
+
+!! @hash 55c5d5d0
+!!!
+!! Fill every visible row from the arrays.
+RenderRows:
+    put 0 into Index
+    while Index is less than MaxRows
+    begin
+        index RowCard to Index
+        if Index is less than RowCount
+        begin
+            set the style `display` of RowCard to `block`
+            index RowStyleKey to Index
+            put RowStyleKey into StyleText
+            gosub RowStyleName
+            index RowKind to Index
+            set the content of RowKind to StyleName
+            gosub RowSummaryText
+            index RowSummary to Index
+            set the content of RowSummary to Summary
+            index RowChevron to Index
+            if Index is OpenRow
+                set the content of RowChevron to `▾`
+            else
+                set the content of RowChevron to `▸`
+            index RowPanel to Index
+            if Index is OpenRow
+                set the style `display` of RowPanel to `block`
+            else
+                set the style `display` of RowPanel to `none`
+            index RowStyle to Index
+            set the default of RowStyle to StyleText
+            index RowText to Index
+            index RowMarkdown to Index
+            set the content of RowText to RowMarkdown
+            index RowImageArea to Index
+            index RowWidthLabel to Index
+            index RowWidthSelect to Index
+            if StyleText is `text`
+            begin
+                set the style `display` of RowText to `block`
+                set the style `display` of RowImageArea to `none`
+                set attribute `placeholder` of RowText to property `textPlaceholder` of T
+            end
+            else if StyleText is `heading1` or StyleText is `heading2` or StyleText is `heading3`
+            begin
+                set the style `display` of RowText to `block`
+                set the style `display` of RowImageArea to `none`
+                set attribute `placeholder` of RowText to property `headingPlaceholder` of T
+            end
+            else
+            begin
+                set the style `display` of RowImageArea to `block`
+                if StyleText is `image-left` or StyleText is `image-right`
+                begin
+                    set the style `display` of RowText to `block`
+                    set attribute `placeholder` of RowText to property `sideTextPlaceholder` of T
+                end
+                else
+                    set the style `display` of RowText to `none`
+                if StyleText is `image-full`
+                begin
+                    set the style `display` of RowWidthSelect to `none`
+                    set the style `display` of RowWidthLabel to `none`
+                end
+                else
+                begin
+                    set the style `display` of RowWidthSelect to `inline-block`
+                    set the style `display` of RowWidthLabel to `inline`
+                end
+            end
+            index RowSrc to Index
+            put RowSrc into RowSrcValue
+            index RowPreview to Index
+            if RowSrcValue is empty
+                set the style `display` of RowPreview to `none`
+            else
+            begin
+                set attribute `src` of RowPreview to RowSrcValue
+                set the style `display` of RowPreview to `block`
+            end
+            index RowAlt to Index
+            put RowAlt into RowAltValue
+            index RowAltInput to Index
+            set the content of RowAltInput to RowAltValue
+            index RowWidth to Index
+            put RowWidth into RowWidthValue
+            if RowWidthValue is empty put `50` into RowWidthValue
+            index RowWidthSelect to Index
+            set the default of RowWidthSelect to RowWidthValue
+        end
+        else
+            set the style `display` of RowCard to `none`
+        add 1 to Index
+    end
+    return
+
+!! @hash 6eb6a71e
+!!!
+!! Turn a style key into the words shown on the row's header.
+RowStyleName:
+    if StyleText is `heading1` put property `styleHeading1` of T into StyleName
+    else if StyleText is `heading2` put property `styleHeading2` of T into StyleName
+    else if StyleText is `heading3` put property `styleHeading3` of T into StyleName
+    else if StyleText is `text` put property `styleText` of T into StyleName
+    else if StyleText is `image-full` put property `styleImageFull` of T into StyleName
+    else if StyleText is `image-left` put property `styleImageLeft` of T into StyleName
+    else if StyleText is `image-right` put property `styleImageRight` of T into StyleName
+    else put property `styleImageCenter` of T into StyleName
+    return
+
+!! @hash b92e1d83
+!!!
+!! A short line for the collapsed row: its words, or the image's description.
+RowSummaryText:
+    put `` into Summary
+    if StyleText is `image-full` or StyleText is `image-left` or StyleText is `image-right` or StyleText is `image-center`
+    begin
+        index RowAlt to Index
+        put RowAlt into Summary
+        if Summary is empty put property `imageWord` of T into Summary
+    end
+    else
+    begin
+        index RowMarkdown to Index
+        put RowMarkdown into Summary
+        if Summary is empty
+            put property `emptyRow` of T into Summary
+        else
+            put left 80 of Summary into Summary
+    end
+    return
+
+!! @hash e898eb4d
+!!!
+!! Fold or unfold one row; only one is open at a time.
+ToggleRow:
+    gosub CollectRows
+    put the index of RowHead into RowIndex
+    if OpenRow is RowIndex
+        put -1 into OpenRow
+    else
+        put RowIndex into OpenRow
+    gosub RenderRows
+    stop
+
+!! @hash 231879e2
+!!!
+!! The style chooser changed; put sensible image defaults in place.
+StyleChanged:
+    gosub CollectRows
+    put the index of RowStyle into RowIndex
+    index RowStyleKey to RowIndex
+    put RowStyleKey into NewStyle
+    if NewStyle includes `image`
+    begin
+        index RowSrc to RowIndex
+        put RowSrc into RowSrcValue
+        if RowSrcValue is empty
+        begin
+            index RowWidth to RowIndex
+            if NewStyle is `image-center`
+                put `50` into RowWidth
+            else if NewStyle is `image-full`
+                put `100` into RowWidth
+            else
+                put `40` into RowWidth
+        end
+    end
+    gosub RenderRows
+    stop
+
+!! @hash 34dce161
+!!!
+!! The width chooser changed; collect it so the next render keeps it.
+WidthChanged:
+    gosub CollectRows
+    gosub RenderRows
+    stop
+
+!! @hash 918f4741
+!!!
+!! Add an empty text row after the last one and open it.
+AddRow:
+    gosub CollectRows
+    if RowCount is not less than MaxRows
+    begin
+        set the content of EditorMessage to property `rowLimit` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
+    index RowStyleKey to RowCount
+    put `text` into RowStyleKey
+    index RowMarkdown to RowCount
+    put `` into RowMarkdown
+    index RowSrc to RowCount
+    put `` into RowSrc
+    index RowAlt to RowCount
+    put `` into RowAlt
+    index RowWidth to RowCount
+    put `50` into RowWidth
+    put RowCount into OpenRow
+    add 1 to RowCount
+    set the content of EditorMessage to ``
+    set the style `display` of EditorMessage to `none`
+    gosub RenderRows
+    stop
+
+!! @hash 9bb5f778
+!!!
+!! Copy the row at `NextRow` into the slot at `RowIndex`.
+CopyRowData:
+    index RowStyleKey to NextRow
+    put RowStyleKey into TempStyle
+    index RowStyleKey to RowIndex
+    put TempStyle into RowStyleKey
+    index RowMarkdown to NextRow
+    put RowMarkdown into TempMarkdown
+    index RowMarkdown to RowIndex
+    put TempMarkdown into RowMarkdown
+    index RowSrc to NextRow
+    put RowSrc into TempSrc
+    index RowSrc to RowIndex
+    put TempSrc into RowSrc
+    index RowAlt to NextRow
+    put RowAlt into TempAlt
+    index RowAlt to RowIndex
+    put TempAlt into RowAlt
+    index RowWidth to NextRow
+    put RowWidth into TempWidth
+    index RowWidth to RowIndex
+    put TempWidth into RowWidth
+    return
+
+!! @hash 4143c832
+!!!
+!! Swap the rows at `RowIndex` and `OtherIndex`.
+SwapRowData:
+    index RowStyleKey to RowIndex
+    put RowStyleKey into TempStyle
+    index RowStyleKey to OtherIndex
+    put RowStyleKey into StyleText
+    index RowStyleKey to RowIndex
+    put StyleText into RowStyleKey
+    index RowStyleKey to OtherIndex
+    put TempStyle into RowStyleKey
+    index RowMarkdown to RowIndex
+    put RowMarkdown into TempMarkdown
+    index RowMarkdown to OtherIndex
+    put RowMarkdown into RowValue
+    index RowMarkdown to RowIndex
+    put RowValue into RowMarkdown
+    index RowMarkdown to OtherIndex
+    put TempMarkdown into RowMarkdown
+    index RowSrc to RowIndex
+    put RowSrc into TempSrc
+    index RowSrc to OtherIndex
+    put RowSrc into ImageUrl
+    index RowSrc to RowIndex
+    put ImageUrl into RowSrc
+    index RowSrc to OtherIndex
+    put TempSrc into RowSrc
+    index RowAlt to RowIndex
+    put RowAlt into TempAlt
+    index RowAlt to OtherIndex
+    put RowAlt into RowAltValue
+    index RowAlt to RowIndex
+    put RowAltValue into RowAlt
+    index RowAlt to OtherIndex
+    put TempAlt into RowAlt
+    index RowWidth to RowIndex
+    put RowWidth into TempWidth
+    index RowWidth to OtherIndex
+    put RowWidth into RowWidthValue
+    index RowWidth to RowIndex
+    put RowWidthValue into RowWidth
+    index RowWidth to OtherIndex
+    put TempWidth into RowWidth
+    return
+
+!! @hash b1441e5e
+!!!
+!! Remove one row and close the gap.
+DeleteRow:
+    gosub CollectRows
+    put the index of RowDelete into RowIndex
+    put RowIndex into Index
+    put RowCount into Finish
+    subtract 1 from Finish
+    while Index is less than Finish
+    begin
+        put Index into RowIndex
+        add 1 to Index giving NextRow
+        gosub CopyRowData
+        add 1 to Index
+    end
+    subtract 1 from RowCount
+    if RowCount is 0
+        put -1 into OpenRow
+    else
+    begin
+        if OpenRow is not less than RowCount
+        begin
+            put RowCount into OpenRow
+            subtract 1 from OpenRow
+        end
+    end
+    gosub RenderRows
+    stop
+
+!! @hash fe4f6bfe
+!!!
+!! Move the open row up one place.
+MoveRowUp:
+    gosub CollectRows
+    put the index of RowUp into RowIndex
+    if RowIndex is 0 stop
+    put RowIndex into OtherIndex
+    subtract 1 from OtherIndex
+    gosub SwapRowData
+    put OtherIndex into OpenRow
+    gosub RenderRows
+    stop
+
+!! @hash ec1d2805
+!!!
+!! Move the open row down one place.
+MoveRowDown:
+    gosub CollectRows
+    put the index of RowDown into RowIndex
+    put RowCount into OtherIndex
+    subtract 1 from OtherIndex
+    if RowIndex is not less than OtherIndex stop
+    put RowIndex into OtherIndex
+    add 1 to OtherIndex
+    gosub SwapRowData
+    put OtherIndex into OpenRow
+    gosub RenderRows
+    stop
+
+!! @hash 6f1c797a
+!!!
+!! A picture was chosen in one row: upload it and show it.
+ImageChosen:
+    put the index of RowFile into RowIndex
+    put RowIndex into UploadRow
+    index RowStatus to UploadRow
+    set the content of RowStatus to property `uploading` of T
+    set the style `display` of RowStatus to `inline`
+    set Uploading
+    index RowSrc to UploadRow
+    put Api cat `/media` into Url
+    upload file RowFile to Url giving RowSrc on failure go to UploadFailed
+    index RowSrc to UploadRow
+    put RowSrc into ImageUrl
+    index RowPreview to UploadRow
+    set attribute `src` of RowPreview to ImageUrl
+    set the style `display` of RowPreview to `block`
+    index RowStatus to UploadRow
+    set the content of RowStatus to ``
+    clear Uploading
+    gosub CollectRows
+    gosub RenderRows
+    stop
+
+UploadFailed:
+    clear Uploading
+    index RowStatus to UploadRow
+    set the content of RowStatus to property `uploadFailed` of T cat `: ` cat the error
+    set the style `display` of RowStatus to `inline`
+    stop
+
+!! @hash 9c77f476
+!!!
+!! Footer buttons for reading and editing.
+!!
+!! The footer sits below the scrolling story, so Close, Edit and Delete stay put while the story moves. In the editor the same strip carries Save and Cancel instead.
+ShowReadFooter:
+    set the style `display` of StoryActions to `flex`
+    set the style `display` of CloseButton to `inline-block`
+    if Mine
+    begin
+        set the style `display` of EditButton to `inline-block`
+        set the style `display` of DeleteButton to `inline-block`
+    end
+    else
+    begin
+        set the style `display` of EditButton to `none`
+        set the style `display` of DeleteButton to `none`
+    end
+    set the style `display` of SaveButton to `none`
+    set the style `display` of CancelButton to `none`
+    return
+
+!! @hash 5f90bf37
+!!!
+!! The editor's footer: Save and Cancel, with the reading actions out of the way.
+ShowEditFooter:
+    set the style `display` of StoryActions to `flex`
+    set the style `display` of CloseButton to `none`
+    set the style `display` of EditButton to `none`
+    set the style `display` of DeleteButton to `none`
+    set the style `display` of SaveButton to `inline-block`
+    set the style `display` of CancelButton to `inline-block`
+    return
+
+!! @hash 19d3e052
+!!!
+!! No pin is open, so there is no footer.
+HideFooter:
+    set the style `display` of StoryActions to `none`
+    return
+
+!! @hash 569fdea4
+!!!
+!! Open the guide in this tab, so the guide's Back button is the way home.
+OpenManual:
+    location `manual.html`
+    stop
+
+!! @hash f741ddd8
+!!!
+!! Leave the pin and bring the map back.
+ClosePin:
+    clear Selected
+    clear Mine
+    set the content of StoryTitle to `Here On The Map`
+    set the content of StoryText to property `tagline` of T
+    set the style `display` of StoryText to `block`
+    set the style `display` of EditForm to `none`
+    set the content of EditorMessage to ``
+    remove attribute `class` of Page
+    set the style `display` of HelpButton to `inline-block`
+    gosub HideFooter
+    show Map
+    stop
+
+!! @hash 699e9c6f
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
 !!
-!! The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan.
+!! The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan. A link inside another story arrives through `HandleLinkClick`, which sets `Selected` and enters at `LoadSelected`.
 ShowPin:
     put the id of Marker into Selected
+    go to LoadSelected
+
+LoadSelected:
     if Selected is empty stop
+    set attribute `class` of Page to `viewing`
+    set the style `display` of HelpButton to `none`
+    clear Mine
+    gosub HideFooter
     set the content of StoryTitle to property `loading` of T
     set the content of StoryText to ``
-    set the style `display` of StoryActions to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
     put Api cat `/pins/` cat Selected into Url
@@ -914,8 +1970,10 @@ ShowPin:
     begin
         set the content of StoryTitle to property `cannotReach` of T
         set the content of StoryText to the error
+        gosub ShowReadFooter
         stop
     end
+    put Pin into EditorPin
     put property `title` of Pin into Title
     put property `author` of Pin into Author
     put property `story` of Pin into Story
@@ -929,28 +1987,26 @@ ShowPin:
         set the content of StoryText to property `noStory` of T
     else
         set the content of StoryText to StoryHTML
-    if Mine
-        set the style `display` of StoryActions to `flex`
-    else
-        set the style `display` of StoryActions to `none`
+    gosub ShowReadFooter
     stop
-!! @hash 5f9e5465
-!! @verified c68292f1
+!! @hash 853f68c2
 !!!
 !! Open the editor for the selected pin.
 !!
-!! The raw story is placed in a textarea so Markdown can be edited as text. The private checkbox reflects the record; saving leaves the story format unchanged.
+!! Each stored row is copied into the editor's own arrays, so typing is not written back to the pin until Save is pressed.
+!!
+!! The private checkbox and tags reflect the record; `OpenRow` starts on the first row so the shape of the story is visible at once.
 StartEdit:
     if not LoggedIn stop
     if not Mine stop
+    set the style `display` of HelpButton to `none`
     set the content of EditTitle to Title
-    set the content of EditStory to Story
     if Private
         set attribute `checked` of EditPrivate
     else
         remove attribute `checked` of EditPrivate
     put `` into TagText
-    put property `tags` of Pin into PinTags
+    put property `tags` of EditorPin into PinTags
     put the json count of PinTags into Count
     put 0 into Index
     while Index is less than Count
@@ -960,40 +2016,148 @@ StartEdit:
         add 1 to Index
     end
     set the content of EditTags to TagText
+    gosub StyleTagPicker
+    set attribute `class` of Page to `viewing editing`
+    gosub ShowEditFooter
+    gosub LoadEditorRows
+    set the content of EditorMessage to ``
+    set the style `display` of EditorMessage to `none`
     set the style `display` of StoryText to `none`
-    set the style `display` of StoryActions to `none`
     set the style `display` of EditForm to `block`
     stop
 
 CancelEdit:
+    set attribute `class` of Page to `viewing`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
-    if Mine set the style `display` of StoryActions to `flex`
+    gosub ShowReadFooter
     stop
 
 SavePin:
+    if Uploading
+    begin
+        set the content of EditorMessage to property `uploadWait` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
     put the content of EditTitle into Title
-    put the content of EditStory into Story
     put attribute `checked` of EditPrivate into Private
     put the content of EditTags into TagText
+    if Title is empty
+    begin
+        set the content of EditorMessage to property `titleRequired` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
     if TagText is empty
     begin
-        set the content of StoryTitle to property `tagsRequired` of T
+        set the content of EditorMessage to property `tagsRequired` of T
+        set the style `display` of EditorMessage to `block`
         stop
+    end
+    put TagText into TagList
+    split TagList on `,`
+    join TagList as json into TagOutput
+    put the json count of TagOutput into TagNumber
+    if TagNumber is greater than 5
+    begin
+        set the content of EditorMessage to property `tagsMax` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
+    gosub CollectRows
+    set RowsPayload to array
+    put 0 into Index
+    while Index is less than RowCount
+    begin
+        index RowStyleKey to Index
+        put RowStyleKey into NewStyle
+        index RowMarkdown to Index
+        put RowMarkdown into RowTextValue
+        index RowSrc to Index
+        put RowSrc into Url
+        index RowAlt to Index
+        put RowAlt into RowAltValue
+        index RowWidth to Index
+        put RowWidth into RowWidthValue
+        put the value of RowWidthValue into NewWidth
+        put `` into RowPayload
+        if NewStyle is `text`
+        begin
+            if RowTextValue is not empty
+            begin
+                set property `format` of RowPayload to `text`
+                set property `markdown` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+        end
+        else if NewStyle is `heading1`
+        begin
+            if RowTextValue is not empty
+            begin
+                set property `format` of RowPayload to `heading1`
+                set property `text` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+        end
+        else if NewStyle is `heading2`
+        begin
+            if RowTextValue is not empty
+            begin
+                set property `format` of RowPayload to `heading2`
+                set property `text` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+        end
+        else if NewStyle is `heading3`
+        begin
+            if RowTextValue is not empty
+            begin
+                set property `format` of RowPayload to `heading3`
+                set property `text` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+        end
+        else
+        begin
+            put NewStyle into NewLayout
+            replace `image-` with `` in NewLayout
+            if Url is not empty
+            begin
+                set property `format` of RowPayload to `image`
+                set property `layout` of RowPayload to NewLayout
+                set property `src` of RowPayload to Url
+                set property `alt` of RowPayload to RowAltValue
+                set property `width` of RowPayload to NewWidth
+                if NewLayout is `left` and RowTextValue is not empty
+                    set property `markdown` of RowPayload to RowTextValue
+                if NewLayout is `right` and RowTextValue is not empty
+                    set property `markdown` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+            else if RowTextValue is not empty
+            begin
+                set property `format` of RowPayload to `text`
+                set property `markdown` of RowPayload to RowTextValue
+                json add RowPayload to RowsPayload
+            end
+        end
+        add 1 to Index
     end
     put `` into Payload
     set property `title` of Payload to Title
-    set property `story` of Payload to Story
     set property `private` of Payload to Private
     set property `tags` of Payload to TagText
+    set property `rows` of Payload to RowsPayload
     set Success
     rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
     if not Success
     begin
-        set the content of StoryTitle to property `saveFailed` of T
-        set the content of StoryText to property `tryAgain` of T
+        set the content of EditorMessage to property `saveFailed` of T cat ` ` cat property `tryAgain` of T
+        set the style `display` of EditorMessage to `block`
         stop
     end
+    put Pin into EditorPin
     put property `title` of Pin into Title
     put property `story` of Pin into Story
     put property `story_html` of Pin into StoryHTML
@@ -1002,9 +2166,12 @@ SavePin:
     gosub SetStoryTitle
     remove attribute `data-markdown` of StoryText
     set the content of StoryText to StoryHTML
+    set the content of EditorMessage to ``
+    set the style `display` of EditorMessage to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
-    set the style `display` of StoryActions to `flex`
+    set attribute `class` of Page to `viewing`
+    gosub ShowReadFooter
     go to QueueScan
     stop
 
@@ -1024,15 +2191,17 @@ DeletePin:
         end
         set the content of StoryTitle to `Here On The Map`
         set the content of StoryText to property `deleted` of T
-        set the style `display` of StoryActions to `none`
+        gosub HideFooter
         set the style `display` of EditForm to `none`
         set the style `display` of StoryText to `block`
+        remove attribute `class` of Page
+        set the style `display` of HelpButton to `inline-block`
         clear Selected
+        show Map
         go to QueueScan
     end
     stop
-!! @hash 88bfa140
-!! @verified 12d5cfe5
+!! @hash d82f2726
 !!!
 !! Create a pin where the reader clicked.
 !!
@@ -1073,6 +2242,7 @@ NewPin:
         set the content of StoryText to property `tryAgain` of T
         stop
     end
+    put Pin into EditorPin
     put property `id` of Pin into Selected
     put property `title` of Pin into Title
     put property `author` of Pin into Author
@@ -1085,8 +2255,8 @@ NewPin:
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash d84359ec
-!! @verified c428cebe
+!! @hash f8e66dc7
+!! @verified f8e66dc7
 !!!
 !! Wait for the map to settle, then fetch the pins in view.
 !!
@@ -1192,5 +2362,5 @@ ShuffleWhenIdle:
     go to ScanPins
     stop
 !! @hash ff2c62db
-!! @verified d422d668
+!! @verified ff2c62db
 !!!

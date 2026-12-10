@@ -39,9 +39,16 @@ ALLOWED_TAGS = {
 }
 ALLOWED_ATTRIBUTES = {
     "*": {"class", "style"},
-    "a": {"href", "title"},
+    "a": {"href", "title", "data-pin"},
     "img": {"src", "alt", "title", "width", "height"},
 }
+
+# A story can link to another pin with ordinary Markdown: `[the mill](pin:42)`.
+# The stored link is rewritten to a query the page already understands, so the
+# reader follows it on the same page and the document-level click handler can
+# open the pin without a reload.
+_PIN_LINK = re.compile(r'<a href="pin:(\d+)"')
+MAX_STORY_ROWS = 60
 
 
 def sanitize_html(value: str) -> str:
@@ -66,6 +73,28 @@ def absolute_media(value: str, story_format: str) -> str:
             .replace('href="/media/', f'href="{settings.public_api_url}/media/')
         )
     return value.replace("](/media/", f"]({settings.public_api_url}/media/")
+
+
+def absolute_url(value: str) -> str:
+    if settings.public_api_url and value.startswith("/media/"):
+        return settings.public_api_url + value
+    return value
+
+
+def pin_links(value: str) -> str:
+    return _PIN_LINK.sub(
+        lambda match: (
+            f'<a href="?pin={match.group(1)}" data-pin="{match.group(1)}"'
+        ),
+        value,
+    )
+
+
+def render_markdown(value: str) -> str:
+    rendered = markdown_lib.markdown(
+        value, extensions=["extra", "sane_lists"]
+    )
+    return pin_links(rendered)
 
 
 def row_tags(row: sqlite3.Row) -> list[str]:
@@ -93,9 +122,36 @@ def render_row(row: dict) -> str:
     """One stored row as HTML, before sanitising."""
     kind = row.get("format")
     if kind == "text":
-        return markdown_lib.markdown(
-            row.get("markdown", ""), extensions=["extra", "sane_lists"]
+        return render_markdown(row.get("markdown", ""))
+    if kind in ("heading1", "heading2", "heading3"):
+        level = kind[-1]
+        return f"<h{level}>{html.escape(row.get('text', ''))}</h{level}>"
+    if kind == "image":
+        src = html.escape(row.get("src", ""), quote=True)
+        alt = html.escape(row.get("alt", ""), quote=True)
+        layout = row.get("layout", "full")
+        width = row.get("width") or {"full": 100, "left": 40, "right": 40, "center": 50}[
+            layout if layout in ("full", "left", "right", "center") else "full"
+        ]
+        body = render_markdown(row.get("markdown", "")) if row.get("markdown") else ""
+        if layout in ("left", "right") and body:
+            return (
+                f'<div class="story-image-row story-image-{layout}"'
+                f' style="--story-image-size:{width}%">'
+                f'<figure class="story-image"><img src="{src}" alt="{alt}"></figure>'
+                f'<div class="story-image-text">{body}</div>'
+                "</div>"
+            )
+        if layout == "center" or (layout in ("left", "right") and not body):
+            return (
+                f'<figure class="story-image story-image-{layout}"'
+                f' style="width:{width}%"><img src="{src}" alt="{alt}"></figure>'
+            )
+        return (
+            '<figure class="story-image story-image-full">'
+            f'<img src="{src}" alt="{alt}"></figure>'
         )
+    # Version-2 shapes that a stored envelope may still carry.
     if kind == "heading":
         return f"<h2>{html.escape(row.get('text', ''))}</h2>"
     if kind == "fact":
@@ -116,7 +172,7 @@ def render_row(row: dict) -> str:
         for item in row.get("items", []):
             text = html.escape(item.get("text", ""))
             if item.get("pin"):
-                text = f'<a href="?pin={item["pin"]}">{text}</a>'
+                text = f'<a href="?pin={item["pin"]}" data-pin="{item["pin"]}">{text}</a>'
             items.append(f"<li>{text}</li>")
         parts.append("<ul>" + "".join(items) + "</ul>")
         return "".join(parts)
@@ -130,8 +186,20 @@ def detail(row: sqlite3.Row, viewer_id: int | None) -> PinDetail:
     story_rows = []
     for item in rows:
         copy = dict(item)
+        # Fill every optional field, so a client never has to tell a missing
+        # value from null: a text row has an empty `src`, an image row an empty
+        # `markdown`, and so on. The editor reads these directly.
+        for field in ("markdown", "text", "src", "alt", "layout",
+                      "label", "value", "url"):
+            copy.setdefault(field, "")
+        copy.setdefault("width", 0)
+        copy.setdefault("items", [])
         if copy.get("format") == "text":
             copy["markdown"] = absolute_media(copy.get("markdown", ""), "markdown")
+        elif copy.get("format") == "image":
+            copy["src"] = absolute_url(copy.get("src", ""))
+        elif copy.get("markdown"):
+            copy["markdown"] = absolute_media(copy["markdown"], "markdown")
         story_rows.append(StoryRow(**copy))
     return PinDetail(
         **base.model_dump(),
@@ -199,6 +267,37 @@ def _validate_pin(
         raise HTTPException(status_code=400, detail="The story is too long")
     if story_format not in ("markdown", "html"):
         raise HTTPException(status_code=400, detail="story_format must be markdown or html")
+
+
+def _validate_story_rows(rows: list[dict]) -> None:
+    if len(rows) > MAX_STORY_ROWS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"A story may have at most {MAX_STORY_ROWS} rows",
+        )
+    for row in rows:
+        if row.get("format") != "image":
+            continue
+        src = row.get("src") or ""
+        if not (
+            src.startswith("/media/")
+            or src.startswith("http://")
+            or src.startswith("https://")
+        ):
+            raise HTTPException(status_code=400, detail="An image needs a valid URL")
+        if len(row.get("alt") or "") > 500:
+            raise HTTPException(status_code=400, detail="An image description is too long")
+
+
+def _stored_story(rows: list[dict] | None, story: str, story_format: str) -> str:
+    if rows is not None:
+        stored = story_lib.wrap(rows)
+        parsed = story_lib.parse(stored) or []
+    else:
+        stored = story_lib.wrap(story_lib.rows_of(story, story_format))
+        parsed = story_lib.parse(stored) or []
+    _validate_story_rows(parsed)
+    return stored
 
 
 def purge_empty_pins(conn: sqlite3.Connection) -> int:
@@ -375,16 +474,19 @@ def list_tags(conn: DB) -> list[TagCount]:
 
 @router.post("/pins", response_model=PinDetail, status_code=201)
 def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
+    rows = (
+        [row.model_dump(exclude_none=True) for row in payload.rows]
+        if payload.rows is not None
+        else None
+    )
+    stored = _stored_story(rows, payload.story, payload.story_format)
     _validate_pin(
         payload.latitude, payload.longitude, payload.zoom,
-        payload.title, payload.story, payload.story_format,
+        payload.title, stored, "markdown",
     )
     tags = _clean_tags(payload.tags)
     if not tags:
         raise HTTPException(status_code=400, detail="At least one tag is required")
-    stored = story_lib.wrap(
-        story_lib.rows_of(payload.story, payload.story_format)
-    )
     lang = (payload.lang or "en").strip().lower()[:16]
     cursor = conn.execute(
         """
@@ -414,16 +516,16 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
     longitude = data.get("longitude", row["longitude"])
     zoom = data.get("zoom", row["zoom"])
     title = data.get("title", row["title"])
-    story_format = data.get("story_format", "markdown")
-    story = data.get("story", row["story"])
-    _validate_pin(latitude, longitude, zoom, title, story, story_format)
+    story_format = data.get("story_format") or "markdown"
+    rows = data.pop("rows", None)
+    story = row["story"]
+    if rows is not None or "story" in data:
+        story = _stored_story(rows, data.get("story") or "", story_format)
+    _validate_pin(latitude, longitude, zoom, title, story, "markdown")
     if "tags" in data:
         data["tags"] = _clean_tags(data["tags"])
         if not data["tags"]:
             raise HTTPException(status_code=400, detail="At least one tag is required")
-
-    if "story" in data:
-        story = story_lib.wrap(story_lib.rows_of(story, story_format))
 
     conn.execute(
         """

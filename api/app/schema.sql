@@ -4,9 +4,10 @@
 -- filesystem. This keeps the same shapes in SQLite so the archive imports
 -- without translation, and leaves room for PostGIS later.
 --
--- `story` holds a JSON envelope of typed rows (see app/story.py). The 2019
--- archive's CKEditor HTML is converted on import, so `story_format` names the
--- language of the text rows and stays 'markdown'.
+-- `story` holds a JSON envelope of typed rows (see app/story.py): headings,
+-- Markdown text and photographs with a layout. The 2019 archive's CKEditor HTML
+-- is converted on import, so `story_format` names the language of the text
+-- rows and stays 'markdown'.
 
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;

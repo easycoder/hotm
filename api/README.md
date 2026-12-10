@@ -52,28 +52,46 @@ Open <http://localhost:8000/docs> for the API reference.
 A pin's `story` is stored as a small JSON envelope of typed rows:
 
 ```json
-{"version": 2, "rows": [
-  {"format": "fact", "label": "Population", "value": "68,372,286"},
-  {"format": "list", "label": "States and provinces", "items": [{"text": "Brittany"}]},
-  {"format": "link", "text": "Wikipedia", "url": "https://en.wikipedia.org/wiki/France"}
+{"version": 3, "rows": [
+  {"format": "heading1", "text": "A day in Leeds"},
+  {"format": "text", "markdown": "First **paragraph**."},
+  {"format": "image", "layout": "left", "src": "/media/uploads/2026/12/abc.jpg",
+   "alt": "The town hall", "width": 40, "markdown": "Text beside the picture."}
 ]}
 ```
 
-The editor will offer a small closed set of formats: `text` (Markdown), `fact`
-(label and value), `list` (label plus items), `link` (text and URL) and
-`heading`. A list item may carry a `pin` id; when it does, the rendered list
-links it to that pin. Version 1 documents held a flat list of Markdown
-`sections` and are still read.
+The editor has eight row styles, all selected with `format`:
+
+- `heading1`, `heading2`, `heading3` — a heading in `text`
+- `text` — Markdown in `markdown`
+- `image` — a photograph with `layout` (`full`, `left`, `right` or `center`),
+  `src`, `alt`, an optional `width` percentage, and, for the left and right
+  layouts, the Markdown that sits beside it in `markdown`
+
+A `left` or `right` image has its picture on that side and its text on the
+other. A `center` image is as wide as its `width`; a `full` image is always the
+full width of the story column. Links in Markdown are ordinary links, and
+`[the mill](pin:42)` opens another pin on the same page.
 
 The 2019 archive stored CKEditor HTML; it is converted at seed time and by an
-idempotent migration on startup, one text row per top-level `<p>` or `<div>`.
-The conversion drops presentational HTML — image width and centring have no
-Markdown equivalent — and turns the archive's YouTube embed into a link.
+idempotent migration on startup. Version 3 splits each old text row at blank
+lines, turns headings into heading rows and lifts standalone images out as
+image rows. Version 2's `fact`, `list` and `link` rows and version 1's flat
+`sections` are still read and are converted on the next save.
 
 `GET /pins/{id}` returns three views of the same content: `story` is the rows
-joined as one Markdown document (what the current editor edits), `story_html`
-is that rendered and sanitised, and `rows` is the structured list. `POST` and
-`PATCH` still accept plain Markdown and store it as a single text row.
+joined as one Markdown document, `story_html` is that rendered and sanitised,
+and `rows` is the structured list the editor loads. `POST` and `PATCH` accept
+`rows` directly; they still accept plain Markdown in `story` and split it into
+rows.
+
+## Photograph uploads
+
+`POST /media` takes a signed-in multipart upload (`file`, optional `width` and
+`height`) and returns `{id, url, width, height}`. The browser resizes to 1600
+pixels and re-encodes first, so EXIF and GPS do not travel. The endpoint checks
+the bytes are JPEG, PNG or WebP, caps the file at 12 MB, writes it under
+`HOTM_MEDIA_DIR/uploads/YYYY/MM/`, and serves it from `/media`.
 
 ## Country pins
 
@@ -102,8 +120,10 @@ pin with none or with more than five. Tags are lower-cased and trimmed, and a
 tag is at most 40 characters.
 
 `GET /pins?tags=a,b` returns the pins carrying **any** of the listed tags. The
-UI's filter bar lists every tag in use (`GET /tags`), keeps the selection in
-browser storage under `hotm.tags`, and sends it with each scan.
+UI's filter bar shows the 20 most-used tags (`GET /tags` is ordered by count),
+wrapping onto more lines on a phone, keeps the selection in browser storage
+under `hotm.tags`, and sends it with each scan. The editor offers the same 20
+as tappable chips, while its text field still accepts a new tag.
 
 Country pins are tagged `country`, by the importer and by the startup backfill.
 A pin with no tags gets `story`; the archive's ordinary pins were given a

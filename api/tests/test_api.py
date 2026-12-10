@@ -7,6 +7,7 @@ only on the public seed.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -28,7 +29,13 @@ os.environ["HOTM_EMPTY_PIN_DAYS"] = "36500"
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import auth, db, usage  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
+
+PNG_1PX = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 @pytest.fixture(scope="module")
@@ -380,7 +387,13 @@ def test_legacy_story_becomes_markdown_rows(client):
     assert len(pin["rows"]) >= 2
     assert pin["story"].startswith("![")
     assert "<p" not in pin["story"]
-    assert all(row["format"] == "text" and row["markdown"] for row in pin["rows"])
+    assert pin["rows"][0]["format"] == "image"
+    assert pin["rows"][0]["layout"] == "full"
+    assert all(
+        (row["format"] == "text" and row["markdown"])
+        or (row["format"] == "image" and row["src"])
+        for row in pin["rows"]
+    )
     assert "<p>" in pin["story_html"]
 
 
@@ -397,9 +410,10 @@ def test_new_story_is_stored_as_a_json_envelope(client):
             "tags": ["test"],
         },
     ).json()
-    assert len(pin["rows"]) == 1
-    assert pin["rows"][0]["format"] == "text"
-    assert pin["rows"][0]["markdown"] == pin["story"]
+    assert len(pin["rows"]) == 2
+    assert all(row["format"] == "text" for row in pin["rows"])
+    assert pin["rows"][0]["markdown"] == "First paragraph."
+    assert pin["rows"][1]["markdown"] == "Second paragraph."
 
     with db.connect() as conn:
         stored = conn.execute(
@@ -407,7 +421,7 @@ def test_new_story_is_stored_as_a_json_envelope(client):
         ).fetchone()
     assert stored["story_format"] == "markdown"
     envelope = json.loads(stored["story"])
-    assert envelope["version"] == 2
+    assert envelope["version"] == 3
     assert envelope["rows"][0]["markdown"] == pin["rows"][0]["markdown"]
 
     empty = client.post(
@@ -441,7 +455,8 @@ def test_flat_html_rows_are_converted_on_migration(client):
     assert row["story_format"] == "markdown"
     rows = json.loads(row["story"])["rows"]
     assert rows[0]["markdown"] == "Hello"
-    assert rows[1]["markdown"] == "![](/media/x.jpg)"
+    assert rows[1]["format"] == "image"
+    assert rows[1]["src"] == "/media/x.jpg"
 
 
 def test_pins_ignore_lower_zoom_levels(client):
@@ -645,3 +660,177 @@ def test_tag_backfill_gives_country_and_story(client):
         conn.execute("DELETE FROM pins WHERE id IN (?, ?)", (country, other))
         conn.commit()
 
+
+
+def test_editor_rows_round_trip_with_images_and_headings(client):
+    email = "rows@example.test"
+    register(client, email)
+    login(client, email)
+    rows = [
+        {"format": "heading1", "text": "A top heading"},
+        {"format": "text", "markdown": "A paragraph with a [link](https://example.com)."},
+        {
+            "format": "image",
+            "layout": "left",
+            "src": "/media/legacy/2019/037/2/UK/Leeds/Leeds.jpg",
+            "alt": "Leeds",
+            "width": 33,
+            "markdown": "Text **beside** the picture.",
+        },
+        {
+            "format": "image",
+            "layout": "right",
+            "src": "/media/legacy/2019/037/2/UK/Leeds/Leeds.jpg",
+            "alt": "Leeds again",
+            "width": 40,
+            "markdown": "Text on the other side.",
+        },
+        {
+            "format": "image",
+            "layout": "center",
+            "src": "/media/legacy/2019/037/2/UK/Leeds/Leeds.jpg",
+            "alt": "Centred",
+            "width": 50,
+        },
+        {"format": "heading3", "text": "A small heading"},
+    ]
+    response = client.post(
+        "/pins",
+        json={
+            "latitude": 1, "longitude": 1, "zoom": 4,
+            "title": "Styled rows", "rows": rows, "tags": ["test"],
+        },
+    )
+    assert response.status_code == 201, response.text
+    pin = response.json()
+    assert [row["format"] for row in pin["rows"]] == [
+        "heading1", "text", "image", "image", "image", "heading3"
+    ]
+    # Optional fields are empty strings, not null, so the editor has nothing
+    # to turn into "null" or "undefined".
+    assert pin["rows"][0]["markdown"] == ""
+    assert pin["rows"][1]["src"] == ""
+    assert pin["rows"][2]["text"] == ""
+    assert pin["rows"][2]["markdown"] == "Text **beside** the picture."
+    html = pin["story_html"]
+    assert "<h1>A top heading</h1>" in html
+    assert "<h3>A small heading</h3>" in html
+    assert 'class="story-image-row story-image-left"' in html
+    assert 'class="story-image-row story-image-right"' in html
+    assert "story-image-center" in html
+    assert "--story-image-size:33%" in html
+    assert "story-image-text" in html
+    assert "https://api.example.test/media/legacy/" in html
+
+    # The same rows can be saved back through the update route.
+    response = client.post(
+        f"/pins/{pin['id']}/update",
+        json={"rows": rows[:2], "title": "Styled rows", "tags": ["test"]},
+    )
+    assert response.status_code == 200, response.text
+    assert [row["format"] for row in response.json()["rows"]] == ["heading1", "text"]
+
+
+def test_links_to_other_pins_are_rendered_for_the_page(client):
+    email = "pinlinks@example.test"
+    register(client, email)
+    login(client, email)
+    response = client.post(
+        "/pins",
+        json={
+            "latitude": 2, "longitude": 2, "zoom": 4,
+            "title": "A link pin",
+            "rows": [
+                {"format": "text", "markdown": "See [Leeds](pin:42) and [the web](https://example.com)."}
+            ],
+            "tags": ["test"],
+        },
+    )
+    assert response.status_code == 201, response.text
+    html = response.json()["story_html"]
+    assert 'href="?pin=42"' in html
+    assert 'data-pin="42"' in html
+    assert 'href="https://example.com"' in html
+
+
+def test_an_image_needs_a_valid_source(client):
+    email = "badimage@example.test"
+    register(client, email)
+    login(client, email)
+    response = client.post(
+        "/pins",
+        json={
+            "latitude": 3, "longitude": 3, "zoom": 4,
+            "title": "A bad image",
+            "rows": [{"format": "image", "layout": "full", "src": "javascript:alert(1)"}],
+            "tags": ["test"],
+        },
+    )
+    assert response.status_code == 400
+
+
+def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
+    client.cookies.clear()
+    response = client.post(
+        "/media",
+        files={"file": ("one.png", PNG_1PX, "image/png")},
+    )
+    assert response.status_code == 401
+
+    email = "uploader@example.test"
+    register(client, email)
+    login(client, email)
+    original = settings.media_dir
+    object.__setattr__(settings, "media_dir", tmp_path / "media")
+    try:
+        response = client.post(
+            "/media",
+            files={"file": ("one.png", PNG_1PX, "image/png")},
+            data={"width": "1", "height": "1"},
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["url"].startswith("https://api.example.test/media/uploads/")
+        relative = body["url"].split("/media/", 1)[1]
+        stored = Path(settings.media_dir) / relative
+        assert stored.read_bytes() == PNG_1PX
+
+        rejected = client.post(
+            "/media",
+            files={"file": ("notes.txt", b"not a picture", "text/plain")},
+        )
+        assert rejected.status_code == 400
+    finally:
+        object.__setattr__(settings, "media_dir", original)
+
+
+def test_version_two_rows_become_the_editor_styles(client):
+    with db.connect() as conn:
+        owner = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        stored = json.dumps({
+            "version": 2,
+            "rows": [
+                {"format": "heading", "text": "An old heading"},
+                {"format": "text", "markdown": "One paragraph.\n\nTwo paragraphs."},
+                {"format": "fact", "label": "Population", "value": "68,000"},
+                {"format": "link", "text": "Wikipedia", "url": "https://example.com"},
+            ],
+        })
+        cursor = conn.execute(
+            "INSERT INTO pins (user_id, latitude, longitude, zoom, title, story, story_format)"
+            " VALUES (?, 6, 6, 4, 'An old envelope', ?, 'markdown')",
+            (owner, stored),
+        )
+        conn.commit()
+        db._migrate(conn)
+        row = conn.execute(
+            "SELECT story FROM pins WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+        conn.execute("DELETE FROM pins WHERE id = ?", (cursor.lastrowid,))
+        conn.commit()
+
+    rows = json.loads(row["story"])["rows"]
+    assert rows[0] == {"format": "heading2", "text": "An old heading"}
+    assert [r.get("markdown") for r in rows[1:3]] == ["One paragraph.", "Two paragraphs."]
+    assert rows[3]["markdown"] == "**Population:** 68,000"
+    assert rows[4]["markdown"] == "[Wikipedia](https://example.com)"

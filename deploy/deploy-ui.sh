@@ -35,7 +35,7 @@ case "$MODE" in
     *) echo "Usage: $0 [production|local]" >&2; exit 2 ;;
 esac
 
-RSYNC=(rsync -av --delete
+RSYNC=(rsync -av --delete --chmod=D755,F644
     --exclude '.DS_Store'
     --exclude '.dh-diag'
     --exclude 'config.production.json')

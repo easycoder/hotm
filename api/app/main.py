@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db, pins, usage
+from . import auth, db, media, pins, usage
 from .config import settings
 from .deps import Admin, DB
 from .models import Health
@@ -49,6 +49,12 @@ app.add_middleware(
 async def count_traffic(request: Request, call_next):
     """Count every request for the traffic table, but never fail one for it."""
     response = await call_next(request)
+    # Live data must not be served from a browser cache: a story saved a
+    # moment ago has to be the one the editor opens next. Uploaded media keeps
+    # its own long cache headers.
+    if request.url.path.startswith(("/auth", "/pins", "/tags", "/admin")) or \
+            request.url.path == "/health":
+        response.headers["Cache-Control"] = "no-store"
     try:
         length = int(response.headers.get("content-length") or 0)
     except (TypeError, ValueError):
@@ -65,6 +71,7 @@ app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(pins.router, tags=["pins"])
+app.include_router(media.router, tags=["media"])
 
 
 @app.get("/health", response_model=Health)

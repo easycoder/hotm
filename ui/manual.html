@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#faf9f6">
+    <meta name="description" content="A friendly guide to Here On The Map.">
+    <title>How to use Here On The Map</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: #faf9f6;
+            color: #1d1d1b;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        a { color: #0b5cad; }
+        a:focus-visible, summary:focus-visible {
+            outline: 3px solid #0b5cad;
+            outline-offset: 3px;
+            border-radius: 3px;
+        }
+        .skip {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            background: #fff;
+            padding: 0.6em 1em;
+            z-index: 10;
+        }
+        .skip:focus { left: 0.5em; top: 0.5em; }
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6em 1em;
+            padding: 0.65em 1em;
+            background: #faf9f6;
+            border-bottom: 1px solid #e2ded4;
+        }
+        .back {
+            display: inline-block;
+            padding: 0.5em 0.85em;
+            border: 1px solid #1d1d1b;
+            border-radius: 6px;
+            background: #1d1d1b;
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.95em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .back:hover { background: #3a352d; }
+        .brand {
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .wrap {
+            max-width: 44em;
+            margin: 0 auto;
+            padding: 1.6em 1.2em 4em;
+        }
+        h1 {
+            font-size: 2rem;
+            line-height: 1.2;
+            margin: 0 0 0.4em;
+        }
+        h2 {
+            font-size: 1.4rem;
+            line-height: 1.25;
+            margin: 2.2em 0 0.5em;
+            padding-top: 0.8em;
+            border-top: 1px solid #e2ded4;
+        }
+        h3 {
+            font-size: 1.1rem;
+            margin: 1.4em 0 0.35em;
+        }
+        p { margin: 0 0 0.9em; }
+        .lead {
+            font-size: 1.15rem;
+            color: #45413a;
+        }
+        .intro {
+            margin: 0.8em 0 1.4em;
+            font-size: 1.05rem;
+        }
+        .intro p { margin-bottom: 0.35em; }
+        .contents {
+            margin: 1.5em 0 2em;
+            padding: 1em 1.2em;
+            background: #fff;
+            border: 1px solid #e2ded4;
+            border-radius: 8px;
+        }
+        .contents strong { display: block; margin-bottom: 0.35em; }
+        .contents ol {
+            margin: 0;
+            padding-left: 1.3em;
+        }
+        .contents li { margin: 0.15em 0; break-inside: avoid; }
+        .note, .safety {
+            margin: 1.2em 0;
+            padding: 0.85em 1.1em;
+            background: #fff;
+            border-left: 5px solid #7a756b;
+            border-radius: 6px;
+        }
+        .note { border-left-color: #0b5cad; }
+        .safety { border-left-color: #a35a12; }
+        .note p:last-child, .safety p:last-child, .note ul:last-child, .safety ul:last-child {
+            margin-bottom: 0;
+        }
+        ul, ol { margin: 0.4em 0 1em; padding-left: 1.4em; }
+        li { margin: 0.25em 0; }
+        .steps { padding-left: 1.5em; }
+        .steps li { margin: 0.45em 0; }
+        details {
+            margin: 1.4em 0;
+            padding: 0.85em 1.05em;
+            background: #fff;
+            border: 1px solid #e2ded4;
+            border-radius: 8px;
+        }
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+        details > *:not(summary) { margin-top: 0.8em; }
+        code {
+            background: #f2efe7;
+            padding: 0.08em 0.3em;
+            border-radius: 3px;
+            font-size: 0.92em;
+        }
+        .words {
+            margin: 1em 0;
+            padding: 0;
+            list-style: none;
+        }
+        .words li {
+            margin: 0.5em 0;
+            padding: 0.55em 0.75em;
+            background: #fff;
+            border: 1px solid #e8e3d8;
+            border-radius: 6px;
+        }
+        .words strong { display: inline-block; min-width: 5.5em; }
+        .bottom {
+            margin-top: 2.5em;
+            padding-top: 1.2em;
+            border-top: 1px solid #e2ded4;
+        }
+        @media (max-width: 600px) {
+            body { font-size: 17px; }
+            .top { padding: 0.55em 0.8em; }
+            .wrap { padding: 1.2em 1em 3em; }
+            .back { font-size: 0.92em; }
+            h1 { font-size: 1.65rem; }
+            h2 { font-size: 1.25rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+        }
+        @media print {
+            .top, .back, .skip { display: none; }
+            body { background: #fff; font-size: 11.5pt; }
+            .wrap { max-width: none; padding: 0; }
+            h2 { break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to the guide</a>
+
+    <header class="top">
+        <a class="back" href="./">&larr; Back to the map</a>
+        <span class="brand">Here On The Map</span>
+    </header>
+
+    <main id="main" class="wrap">
+        <h1>How to use Here On The Map</h1>
+        <p class="lead">A friendly guide for everyone.</p>
+
+        <div class="intro">
+            <p>Here On The Map is a map for places that matter to you.</p>
+            <p>A place can be a beach you visited on holiday.</p>
+            <p>It can be a cafe near your home.</p>
+            <p>It can be a view you see on your walk to school.</p>
+            <p>You put a pin on the place. Then you write its story and add pictures.</p>
+            <p>You do not need to be good with computers. This guide uses short words. It explains anything new.</p>
+        </div>
+
+        <nav class="contents" aria-label="Contents">
+            <strong>What is in this guide</strong>
+            <ol>
+                <li><a href="#around">Find your way around</a></li>
+                <li><a href="#read">Read a story</a></li>
+                <li><a href="#add">Add a pin</a></li>
+                <li><a href="#write">Write a story</a></li>
+                <li><a href="#pictures">Add pictures</a></li>
+                <li><a href="#tags">Add tags</a></li>
+                <li><a href="#change">Change or remove a pin</a></li>
+                <li><a href="#who">Who can see your pin?</a></li>
+                <li><a href="#safe">Stay safe</a></li>
+                <li><a href="#help">If something goes wrong</a></li>
+                <li><a href="#words">Words we use</a></li>
+            </ol>
+        </nav>
+
+        <section id="around">
+            <h2>1. Find your way around</h2>
+            <ul>
+                <li>The map is the big picture at the top.</li>
+                <li>A pin marks a place.</li>
+                <li>Drag the map to move it.</li>
+                <li>Pinch the map with two fingers to zoom in or out.</li>
+                <li>On a computer, use the + and &minus; buttons on the map.</li>
+                <li>Zoom in to see pins for small places, like a cafe.</li>
+                <li>Zoom out to see pins for big places, like a country.</li>
+                <li>A red dot may show where you are. Your browser will ask before it shares your location.</li>
+            </ul>
+            <div class="note">
+                <p>The tags under the title are words. They help you choose which pins to see.</p>
+                <p>Tap a tag to show pins with that tag. Tap <strong>All</strong> to see every pin again.</p>
+            </div>
+        </section>
+
+        <section id="read">
+            <h2>2. Read a story</h2>
+            <ul>
+                <li>Tap a pin.</li>
+                <li>The story takes over the screen.</li>
+                <li>Scroll down to read.</li>
+                <li>Some pictures are wide. Some sit beside words. Some sit in the middle.</li>
+                <li>At the bottom, tap <strong>Close</strong> to go back to the map.</li>
+                <li>If the pin is yours, you will also see <strong>Edit</strong> and <strong>Delete</strong>.</li>
+            </ul>
+            <p>A story may have a link. Tap the link to open a web page or another pin. If you are not sure about a link, ask a grown-up first.</p>
+        </section>
+
+        <section id="add">
+            <h2>3. Add a pin</h2>
+            <ol class="steps">
+                <li>Sign in first. Tap <strong>Log in</strong> at the top.</li>
+                <li>If you do not have an account, tap <strong>Create an account</strong>. You will need an email address.</li>
+                <li>After you create an account, check your email. Open the link to finish.</li>
+                <li>Move the map to the place you want.</li>
+                <li>Tap the place on the map.</li>
+                <li>Type a title. <em>The beach at St Ives</em> is a good title.</li>
+                <li>Type some tags. Put a comma between tags.</li>
+                <li>The editor opens. Write your story, then tap <strong>Save</strong>.</li>
+            </ol>
+            <p>You can add as many pins as you like.</p>
+        </section>
+
+        <section id="write">
+            <h2>4. Write a story</h2>
+            <p>A story is a list of rows. Each row is one piece of the story.</p>
+            <ul>
+                <li>Tap a row to open it.</li>
+                <li>Only one row is open at a time.</li>
+                <li>Tap <strong>Add row</strong> to make a new row.</li>
+            </ul>
+            <p>Choose what the row is for:</p>
+            <ul>
+                <li><strong>Heading 1</strong>: the biggest title.</li>
+                <li><strong>Heading 2</strong>: a middle title.</li>
+                <li><strong>Heading 3</strong>: a small title.</li>
+                <li><strong>Text</strong>: ordinary words.</li>
+                <li><strong>Image</strong>: a picture.</li>
+            </ul>
+            <p>For a picture, choose where it goes:</p>
+            <ul>
+                <li><strong>Image full width</strong>: the picture fills the story.</li>
+                <li><strong>Image left</strong>: the picture is on the left. Words are on the right.</li>
+                <li><strong>Image right</strong>: the picture is on the right. Words are on the left.</li>
+                <li><strong>Image, centred</strong>: the picture is smaller and in the middle.</li>
+            </ul>
+            <ul>
+                <li>Tap <strong>Up</strong> or <strong>Down</strong> to move a row.</li>
+                <li>Tap <strong>Delete row</strong> to remove it.</li>
+                <li>Tap <strong>Save</strong> when you are happy.</li>
+                <li>Tap <strong>Cancel</strong> to close the editor without saving.</li>
+            </ul>
+        </section>
+
+        <section id="pictures">
+            <h2>5. Add pictures</h2>
+            <ul>
+                <li>Open an <strong>Image</strong> row.</li>
+                <li>Tap <strong>Choose file</strong>.</li>
+                <li>Pick a picture from your phone or computer.</li>
+                <li>The app makes the picture smaller for you. This is quicker and safer.</li>
+                <li>Add a description. Say what the picture shows.</li>
+                <li>Choose a width if you want the picture smaller or bigger.</li>
+                <li>Wait for the picture to appear. Then tap <strong>Save</strong>.</li>
+            </ul>
+            <div class="note">
+                <p>A description helps people who cannot see the picture. It also helps if the picture does not load.</p>
+            </div>
+        </section>
+
+        <section id="tags">
+            <h2>6. Add tags</h2>
+            <p>Tags are words that help people find pins.</p>
+            <ul>
+                <li>A pin needs at least one tag.</li>
+                <li>A pin can have up to five tags.</li>
+                <li>Tap a popular tag to add it.</li>
+                <li>Tap it again to remove it.</li>
+                <li>You can also type a new tag in the box. Put a comma between tags.</li>
+                <li>Keep tags short.</li>
+            </ul>
+            <p>Good tags: <em>beach</em>, <em>cafe</em>, <em>family</em>, <em>dog walk</em>.</p>
+            <p>Tags on a public pin can be seen by anyone.</p>
+        </section>
+
+        <section id="change">
+            <h2>7. Change or remove a pin</h2>
+            <ol class="steps">
+                <li>Open your pin.</li>
+                <li>Tap <strong>Edit</strong>.</li>
+                <li>Change the title, tags, privacy or story.</li>
+                <li>Tap <strong>Save</strong>.</li>
+            </ol>
+            <p>To remove the pin, tap <strong>Delete</strong>. You will be asked to confirm. Deleting cannot be undone.</p>
+        </section>
+
+        <section id="who">
+            <h2>8. Who can see your pin?</h2>
+            <p>A pin can be public or private.</p>
+            <ul>
+                <li>A <strong>public</strong> pin can be seen by anyone who opens the map.</li>
+                <li>A <strong>private</strong> pin can only be seen by you.</li>
+                <li>To make a pin private, tick <strong>Private</strong> in the editor.</li>
+                <li>You can change this at any time.</li>
+            </ul>
+            <div class="note">
+                <p>We are working on more ways to choose who can see a pin. This guide will be updated when they are ready.</p>
+            </div>
+        </section>
+
+        <section id="safe">
+            <h2>9. Stay safe</h2>
+            <div class="safety">
+                <ul>
+                    <li>Only share places you are happy for other people to see.</li>
+                    <li>Do not put your home address, school name, or phone number in a public story.</li>
+                    <li>Look at a picture before you add it. It may show where you live.</li>
+                    <li>Keep your password to yourself.</li>
+                    <li>If you are under 13, ask a parent or guardian before you make an account.</li>
+                    <li>If someone makes you feel uncomfortable, tell a grown-up you trust.</li>
+                    <li>You can delete a pin at any time.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="help">
+            <h2>10. If something goes wrong</h2>
+            <ul>
+                <li>Check your internet connection.</li>
+                <li>Reload the page.</li>
+                <li>If a picture will not upload, try a smaller picture.</li>
+                <li>If you cannot sign in, check your email address and password.</li>
+                <li>If you forgot your password, tap <strong>Forgot password?</strong> on the sign-in screen.</li>
+                <li>If you still need help, ask a grown-up or the person who runs this map.</li>
+            </ul>
+        </section>
+
+        <section id="words">
+            <h2>11. Words we use</h2>
+            <ul class="words">
+                <li><strong>Pin</strong> a place on the map with a story.</li>
+                <li><strong>Story</strong> the words and pictures for a pin.</li>
+                <li><strong>Row</strong> one piece of a story.</li>
+                <li><strong>Tag</strong> a word that helps people find pins.</li>
+                <li><strong>Public</strong> other people can see it.</li>
+                <li><strong>Private</strong> only you can see it.</li>
+            </ul>
+        </section>
+
+        <details>
+            <summary>For a grown-up helper</summary>
+            <p>A Text row accepts simple Markdown. Two stars make <strong>bold</strong> words. One star makes <em>slanted</em> words.</p>
+            <p>A web link looks like this: <code>[words to show](https://example.com)</code>.</p>
+            <p>To link to another pin, use its number: <code>[words to show](pin:123)</code>. The pin's number is not shown on the map yet.</p>
+            <p>The editor shows these patterns under each text box.</p>
+        </details>
+
+        <p class="bottom"><a class="back" href="./">&larr; Back to the map</a></p>
+    </main>
+</body>
+</html>
