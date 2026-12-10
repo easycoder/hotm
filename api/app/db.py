@@ -1,0 +1,178 @@
+"""SQLite access and the one-off imports from the 2019 archive.
+
+The database is deliberately plain sqlite3 rather than an ORM: the schema is
+small, the queries are spatial boxes, and the seeds need to copy the archive's
+ids and timestamps without fighting an abstraction.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import story as story_lib
+from .config import settings
+
+SCHEMA = Path(__file__).with_name("schema.sql")
+
+
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(settings.db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+    with connect() as conn:
+        conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        _migrate(conn)
+        if conn.execute("SELECT count(*) FROM pins").fetchone()[0] == 0:
+            seed_legacy(conn)
+        seed_private(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Bring a database created by an older release up to date.
+
+    SQLite's `CREATE TABLE IF NOT EXISTS` does not add columns, so every column
+    added after the first release is added explicitly here. A fresh database
+    already has them and each check is a no-op.
+    """
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)")}
+    if "email_verified" not in columns:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0"
+        )
+    if "is_admin" not in columns:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0"
+        )
+    pin_columns = {row["name"] for row in conn.execute("PRAGMA table_info(pins)")}
+    if "lang" not in pin_columns:
+        conn.execute("ALTER TABLE pins ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
+    _convert_stories(conn)
+
+
+def _convert_stories(conn: sqlite3.Connection) -> None:
+    """Move any story still held as flat HTML or Markdown into sections.
+
+    The check is idempotent: a row that already holds the JSON envelope is left
+    alone, so this can run on every start. The conversion is one-way — the
+    archive's original HTML remains in `api/seed/legacy.json`.
+    """
+    rows = conn.execute(
+        "SELECT id, story, story_format FROM pins"
+        " WHERE trim(coalesce(story, '')) <> ''"
+    ).fetchall()
+    for row in rows:
+        if story_lib.parse(row["story"]) is not None:
+            continue
+        rows = story_lib.rows_of(row["story"], row["story_format"])
+        conn.execute(
+            "UPDATE pins SET story = ?, story_format = 'markdown' WHERE id = ?",
+            (story_lib.wrap(rows), row["id"]),
+        )
+
+
+def _iso(timestamp: int | None) -> str:
+    if not timestamp:
+        return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.fromtimestamp(timestamp, timezone.utc).isoformat(timespec="seconds")
+
+
+def _seed_users(conn: sqlite3.Connection, users: list[dict]) -> dict[str, int]:
+    ids: dict[str, int] = {}
+    for user in users:
+        email = user["email"].strip().lower()
+        conn.execute(
+            "INSERT OR IGNORE INTO users (email, name) VALUES (?, ?)",
+            (email, user["name"].strip()),
+        )
+        row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        ids[email] = row["id"]
+    return ids
+
+
+def _seed_pin(conn: sqlite3.Connection, user_id: int, pin: dict) -> None:
+    if conn.execute("SELECT 1 FROM pins WHERE legacy_id = ?", (pin["legacy_id"],)).fetchone():
+        return
+
+    rows = story_lib.rows_of(pin["story"], pin.get("story_format", "html"))
+    stored = story_lib.wrap(rows)
+    cursor = conn.execute(
+        """
+        INSERT INTO pins
+            (user_id, latitude, longitude, zoom, title, story,
+             story_format, private, legacy_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            user_id,
+            pin["latitude"],
+            pin["longitude"],
+            pin["zoom"],
+            pin["title"],
+            stored,
+            "markdown",
+            1 if pin.get("private") else 0,
+            pin["legacy_id"],
+            _iso(pin.get("created_at")),
+            _iso(pin.get("created_at")),
+        ),
+    )
+    pin_id = cursor.lastrowid
+
+    for name in dict.fromkeys(t.strip().lower() for t in pin.get("tags", []) if t.strip()):
+        conn.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", (name,))
+        tag_id = conn.execute("SELECT id FROM tags WHERE name = ?", (name,)).fetchone()["id"]
+        conn.execute(
+            "INSERT OR IGNORE INTO pin_tags (pin_id, tag_id) VALUES (?, ?)",
+            (pin_id, tag_id),
+        )
+
+
+def _import_file(conn: sqlite3.Connection, path: Path) -> None:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    user_ids = _seed_users(conn, data.get("users", []))
+    for pin in data.get("pins", []):
+        user_id = user_ids.get(pin["email"].strip().lower())
+        if user_id is not None:
+            _seed_pin(conn, user_id, pin)
+    conn.commit()
+
+
+def seed_legacy(conn: sqlite3.Connection) -> None:
+    """Copy api/seed/legacy.json into an empty database.
+
+    Legacy accounts have no password hash: they are attribution only, and
+    cannot be logged into until somebody registers with the same address and
+    verifies it. That claim is what attaches the old pins to the new account.
+    """
+    if settings.seed_path.exists():
+        _import_file(conn, settings.seed_path)
+
+
+def seed_private(conn: sqlite3.Connection) -> None:
+    """Import the archive's private pin once, if the local-only seed exists.
+
+    The public repository does not carry this file or its photographs. When it
+    is present locally it is imported once and recorded in `meta`, so deleting
+    the pin in the app does not bring it back on the next restart.
+    """
+    imported = conn.execute(
+        "SELECT value FROM meta WHERE key = 'private_seed_imported'"
+    ).fetchone()
+    if imported:
+        return
+    if not settings.private_seed_path.exists():
+        return
+
+    _import_file(conn, settings.private_seed_path)
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('private_seed_imported', ?)",
+        (datetime.now(timezone.utc).isoformat(timespec="seconds"),),
+    )
+    conn.commit()

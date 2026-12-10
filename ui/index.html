@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#faf9f6">
+    <meta name="description" content="A map of places and the stories people write about them.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Here On The Map">
+    <title>Here On The Map</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <style>
+        :root { color-scheme: light; }
+        html, body { height: 100%; margin: 0; }
+        body { overflow: hidden; background: #faf9f6; }
+        #page { height: 100vh; height: 100dvh; }
+        #allspeak-script { display: none; }
+        .hotm-pin { background: none; border: none; }
+        .hotm-label {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #999;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .leaflet-container { font: inherit; }
+        #story-panel img { max-width: 100%; height: auto; }
+        #story-panel iframe { max-width: 100%; }
+        @media (max-width: 600px) {
+            #story-header { padding: 0.9em 1em 0.3em 1em; }
+            #story-body { padding: 0.6em 1em 3em 1em; }
+        }
+    </style>
+</head>
+<body>
+    <pre id="allspeak-script" style="display:none">
+    variable Script
+    rest get Script from `hotm-main.allspeak`
+    run Script
+    </pre>
+
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script>
+        (function () {
+            var runtime = document.createElement('script');
+            runtime.src = 'https://allspeak.ai/dist/allspeak.js?v=' + Date.now();
+            runtime.onload = function () {
+                var plugin = document.createElement('script');
+                plugin.src = 'js/osm.js?v=1';
+                plugin.onload = function () { AllSpeak_Startup(); };
+                plugin.onerror = function () {
+                    document.body.innerHTML =
+                        '<p style="padding:2em;font-family:sans-serif">Could not load the map plugin.</p>';
+                };
+                document.head.appendChild(plugin);
+            };
+            runtime.onerror = function () {
+                document.body.innerHTML =
+                    '<p style="padding:2em;font-family:sans-serif">Could not load the AllSpeak runtime.</p>';
+            };
+            document.head.appendChild(runtime);
+        })();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').catch(function () {});
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+hotm-api.eclecity.net {
+    encode zstd gzip
+
+    reverse_proxy 127.0.0.1:8000
+
+    # Legacy photographs and future uploads are content-addressed enough to
+    # cache for a year. The API itself must not be cached.
+    header /media/* Cache-Control "public, max-age=31536000, immutable"
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+}

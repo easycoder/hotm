@@ -1,0 +1,14 @@
+/various
+/conversation
+/.scratch
+/.allspeak-venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+/api/hotm.db
+/api/.venv
+deploy/deploy-ui.conf
+deploy/deploy-api.conf
+api/seed/legacy-private.json
+api/seed/media/legacy/2019/036/1/Our-house/

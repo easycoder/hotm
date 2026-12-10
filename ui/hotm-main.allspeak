@@ -1,0 +1,1007 @@
+!! Here On The Map — the browser page: a map above, a story panel below, and an account overlay.
+!!
+!! AllSpeak has no block-local variables, so every element and value this page uses is declared together at the top. The map and its pins come from the `osm` plugin; the account and story controls are ordinary browser elements.
+!   hotm-main.allspeak
+
+    script HereOnTheMap
+
+    div Body
+    div Page
+    div MapPanel
+    div MapDiv
+    div StoryPanel
+    div StoryHeader
+    div StoryBody
+    div StoryTitle
+    div StoryText
+    div StoryActions
+    div EditForm
+    div EditPrivateRow
+    label EditPrivateLabel
+    input EditTitle
+    input EditPrivate
+    textarea EditStory
+    button EditButton
+    button DeleteButton
+    button SaveButton
+    button CancelButton
+    button MoreButton
+    span ZoomLabel
+    span PositionLabel
+    select LangSelect
+    span AccountName
+    button AccountButton
+    div AuthOverlay
+    div AuthPanel
+    div AuthTitle
+    div AuthMessage
+    div AuthEmailRow
+    label AuthEmailLabel
+    input AuthEmail
+    div AuthNameRow
+    label AuthNameLabel
+    input AuthName
+    div AuthPasswordRow
+    label AuthPasswordLabel
+    input AuthPassword
+    div AuthPassword2Row
+    label AuthPassword2Label
+    input AuthPassword2
+    a AuthSwitch
+    a AuthForgotLink
+    button AuthLogin
+    button AuthRegister
+    button AuthSendReset
+    button AuthResetSubmit
+    button AuthClose
+    osm Map
+    marker Marker
+    variable Layout
+    variable Config
+    variable Strings
+    variable Lang
+    variable T
+    variable Prompt
+    variable Default
+    variable Api
+    variable Pins
+    variable Pin
+    variable Edges
+    variable Url
+    variable Index
+    variable Count
+    variable Selected
+    variable Title
+    variable Author
+    variable Story
+    variable StoryFormat
+    variable Position
+    variable Latitude
+    variable Longitude
+    variable Zoom
+    variable Coordinate
+    variable Dot
+    variable Padded
+    variable Finish
+    variable Formatted
+    variable North
+    variable South
+    variable East
+    variable West
+    variable Low
+    variable High
+    variable Scaled
+    variable LowScaled
+    variable HighScaled
+    variable Clamped
+    variable Counter
+    variable Scanning
+    variable Results
+    variable HasMore
+    variable Total
+    variable Seed
+    variable Limit
+    variable LoggedIn
+    variable Me
+    variable User
+    variable Payload
+    variable Success
+    variable Mine
+    variable Private
+    variable AuthMode
+    variable Args
+    variable Arg
+    variable Token
+    variable Email
+    variable Email2
+    variable Name
+    variable Password
+    variable Password2
+    variable AuthNotice
+    variable StoryHTML
+!! @hash d51df2a9
+!! @verified 2543ad51
+!!!
+!! Build the page from the Webson layout and remember the elements the script drives.
+!!
+!! The layout holds the map, the story panel, the account bar and the sign-in overlay. `render` turns it into real elements; `attach` gives this script variables that refer to them.
+    create Body
+    rest get Layout from `hotm.json`
+    render Layout in Body
+    attach Page to `page`
+    attach MapPanel to `map-panel`
+    attach ZoomLabel to `zoom-label`
+    attach PositionLabel to `position-label`
+    attach LangSelect to `lang-select`
+    attach StoryPanel to `story-panel`
+    attach StoryHeader to `story-header`
+    attach StoryBody to `story-body`
+    attach AccountName to `account-name`
+    attach AccountButton to `account-button`
+    attach AuthOverlay to `auth-overlay`
+    attach AuthPanel to `auth-panel`
+    attach AuthTitle to `auth-title`
+    attach AuthMessage to `auth-message`
+    attach AuthEmailRow to `auth-email-row`
+    attach AuthEmailLabel to `auth-email-label`
+    attach AuthEmail to `auth-email`
+    attach AuthNameRow to `auth-name-row`
+    attach AuthNameLabel to `auth-name-label`
+    attach AuthName to `auth-name`
+    attach AuthPasswordRow to `auth-password-row`
+    attach AuthPasswordLabel to `auth-password-label`
+    attach AuthPassword to `auth-password`
+    attach AuthPassword2Row to `auth-password2-row`
+    attach AuthPassword2Label to `auth-password2-label`
+    attach AuthPassword2 to `auth-password2`
+    attach AuthSwitch to `auth-switch`
+    attach AuthForgotLink to `auth-forgot-link`
+    attach AuthLogin to `auth-login`
+    attach AuthRegister to `auth-register`
+    attach AuthSendReset to `auth-send-reset`
+    attach AuthResetSubmit to `auth-reset-submit`
+    attach AuthClose to `auth-close`
+!! @hash 6b65cbbe
+!! @verified ec1795d6
+!!!
+!! Read the API address from the deployment's own `config.json`.
+!!
+!! The UI and the API are different origins, so the address cannot be relative. A missing config falls back to the local service rather than leaving the page with no data.
+    put `http://localhost:8000` into Api
+    put 40 into Limit
+    rest get Config from `config.json` on failure put `` into Config
+    if Config is not empty
+    begin
+        put property `api` of Config into Api
+        if Api is empty put `http://localhost:8000` into Api
+        put property `limit` of Config into Limit
+        if Limit is empty put 40 into Limit
+    end
+!! @hash e7e93216
+!! @verified e7e93216
+!!!
+!! Load the interface text for the chosen language.
+!!
+!! The choice is kept in browser storage and read before any fixed text is set. `strings.json` holds every string for each offered language; an unknown or missing language falls back to English.
+    put `en` into Lang
+    get Lang from storage as `hotm.lang`
+    if Lang is empty put `en` into Lang
+    rest get Strings from `strings.json`
+    put property Lang of Strings into T
+    if T is empty
+    begin
+        put `en` into Lang
+        put property `en` of Strings into T
+    end
+    set the default of LangSelect to Lang
+!! @hash 742b5e44
+!!!
+!! Create the map and put it above the story panel.
+!!
+!! The view starts where the reader left it: the centre and the zoom are read from browser storage, falling back to Europe at zoom 4 on a first visit. `show` is what makes Leaflet measure and draw the map.
+    create MapDiv in MapPanel
+    set the style of MapDiv to `width:100%;height:100%`
+    create Map in MapDiv
+    put `46.5` into Latitude
+    put `2.5` into Longitude
+    get Latitude from storage as `hotm.latitude`
+    get Longitude from storage as `hotm.longitude`
+    if Latitude is empty put `46.5` into Latitude
+    if Longitude is empty put `2.5` into Longitude
+    set the latitude of Map to Latitude
+    set the longitude of Map to Longitude
+    put 4 into Zoom
+    get Zoom from storage as `hotm.zoom`
+    if Zoom is empty put 4 into Zoom
+    set the zoom of Map to Zoom
+    set the type of Map to `roadmap`
+    show Map
+    gosub ShowMapReadouts
+
+    create MoreButton in MapPanel
+    set attribute `id` of MoreButton to `more-button`
+    set the style of MoreButton to `display:none;position:absolute;bottom:1em;left:50%;transform:translateX(-50%);z-index:1000;padding:0.4em 0.8em;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.25)`
+    set the content of MoreButton to property `morePins` of T
+!! @hash 7aec5160
+!! @verified cf99554e
+!!!
+!! Build the story panel's read, edit and delete controls.
+!!
+!! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
+    create StoryTitle in StoryHeader
+    set attribute `id` of StoryTitle to `story-title`
+    set the style of StoryTitle to `font-size:120%;font-weight:600;line-height:1.25;margin:0`
+    create StoryText in StoryBody
+    set attribute `id` of StoryText to `story-text`
+    set the style of StoryText to `line-height:1.55;max-width:52em`
+    set the content of StoryTitle to `Here On The Map`
+    set the content of StoryText to property `tagline` of T
+
+    create StoryActions in StoryBody
+    set attribute `id` of StoryActions to `story-actions`
+    set the style of StoryActions to `display:none;gap:0.5em;margin-top:1em`
+    create EditButton in StoryActions
+    set attribute `id` of EditButton to `edit-button`
+    set the content of EditButton to property `editStory` of T
+    create DeleteButton in StoryActions
+    set attribute `id` of DeleteButton to `delete-button`
+    set the content of DeleteButton to property `deletePin` of T
+
+    create EditForm in StoryBody
+    set attribute `id` of EditForm to `edit-form`
+    set the style of EditForm to `display:none;margin-top:1em`
+    create EditTitle in EditForm
+    set attribute `id` of EditTitle to `edit-title`
+    set the style of EditTitle to `width:100%;box-sizing:border-box;font-size:110%;padding:0.4em;margin-bottom:0.6em`
+    create EditStory in EditForm
+    set attribute `id` of EditStory to `edit-story`
+    set the style of EditStory to `width:100%;box-sizing:border-box;min-height:12em;padding:0.5em;font-family:inherit;font-size:100%`
+    create EditPrivateRow in EditForm
+    set the style of EditPrivateRow to `display:flex;align-items:center;gap:0.4em;margin:0.6em 0`
+    create EditPrivate in EditPrivateRow
+    set attribute `id` of EditPrivate to `edit-private`
+    set attribute `type` of EditPrivate to `checkbox`
+    create EditPrivateLabel in EditPrivateRow
+    set the content of EditPrivateLabel to property `privateLabel` of T
+    create SaveButton in EditForm
+    set attribute `id` of SaveButton to `edit-save`
+    set the content of SaveButton to property `save` of T
+    create CancelButton in EditForm
+    set attribute `id` of CancelButton to `edit-cancel`
+    set the content of CancelButton to property `cancel` of T
+!! @hash ce746a58
+!! @verified 1047cbc0
+!!!
+!! Put the account and sign-in words into the chosen language.
+!!
+!! These elements come from the layout with English defaults; this is where they take the chosen language. The dynamic titles and messages are replaced again whenever the overlay changes mode.
+    set the content of AccountButton to property `login` of T
+    set the content of AuthTitle to property `signInTitle` of T
+    set the content of AuthEmailLabel to property `email` of T
+    set the content of AuthNameLabel to property `name` of T
+    set the content of AuthPasswordLabel to property `password` of T
+    set the content of AuthPassword2Label to property `passwordAgain` of T
+    set the content of AuthLogin to property `signIn` of T
+    set the content of AuthRegister to property `createAccount` of T
+    set the content of AuthSendReset to property `sendReset` of T
+    set the content of AuthResetSubmit to property `setPassword` of T
+    set the content of AuthClose to property `close` of T
+    set the content of AuthSwitch to property `createAccountLink` of T
+    set the content of AuthForgotLink to property `forgotPassword` of T
+!! @hash c3852c8e
+!!!
+!! Wire every button and map event before anything is shown.
+!!
+!! A click on the map creates a pin when signed in and opens the account panel when not. Moving and zooming update the banner's readout, remember the zoom, and ask for a new pin set; a marker opens its story. Returning to the tab re-checks the session, so a verification completed in another tab signs this one in.
+    on move Map go to MapMoved
+    on zoom Map go to MapMoved
+    on click Marker go to ShowPin
+    on click Map go to NewPin
+    on click AccountButton
+    begin
+        if LoggedIn go to DoLogout
+        go to OpenAuth
+    end
+    on click AuthClose go to CloseAuth
+    on click AuthLogin go to DoLogin
+    on click AuthRegister go to DoRegister
+    on click AuthSendReset go to DoForgot
+    on click AuthResetSubmit go to DoReset
+    on click AuthSwitch go to SwitchAuth
+    on click AuthForgotLink go to ForgotAuth
+    on click EditButton go to StartEdit
+    on click DeleteButton go to DeletePin
+    on click SaveButton go to SavePin
+    on click CancelButton go to CancelEdit
+    on click MoreButton go to ShufflePins
+    on change LangSelect go to ChangeLanguage
+    on resume go to ResumeCheck
+!! @hash 5f7f3965
+!! @verified 20492b6d
+!!!
+!! Start the page: handle links, check the session, then fetch the first pins.
+!!
+!! The link handler is forked because it may open the account overlay and stop on its own thread; the map must still load behind it.
+    fork to HandleUrl
+    go to AuthCheck
+
+AuthCheck:
+    put `` into Me
+    rest get Me from Api cat `/auth/me` on failure put `` into Me
+    if Me is not empty
+    begin
+        set LoggedIn
+        put property `name` of Me into Name
+        set the content of AccountName to Name
+        set the style `display` of AccountName to `inline`
+        set the content of AccountButton to property `logout` of T
+    end
+    fork to ScanPins
+    stop
+!! @hash 3b22f591
+!! @verified 60298432
+!!!
+!! Notice a sign-in that happened in the verification tab.
+!!
+!! The emailed link opens its own tab. Opening it signs the browser in through the shared session cookie, so when this tab becomes visible again the account is already there. `resume` is that moment: refresh the bar, close the overlay and rescan, because the account can now see its own private pins.
+ResumeCheck:
+    if LoggedIn stop
+    put `` into Me
+    rest get Me from Api cat `/auth/me` on failure stop
+    if Me is empty stop
+    set LoggedIn
+    put property `name` of Me into Name
+    set the content of AccountName to Name
+    set the style `display` of AccountName to `inline`
+    set the content of AccountButton to property `logout` of T
+    set the style `display` of AuthOverlay to `none`
+    go to QueueScan
+    stop
+!! @hash c868cd7d
+!!!
+!! Switch the interface language and reload.
+!!
+!! The chosen code is kept in browser storage and the page is reloaded, which is simpler and safer than re-setting every string in place: the script reads the language once, at startup, and never has to carry two sets of text.
+ChangeLanguage:
+    put the selected item of LangSelect into Lang
+    put lowercase Lang into Lang
+    put Lang into storage as `hotm.lang`
+    location `.`
+    stop
+!! @hash 44fac025
+!!!
+!! Update the banner and remember the zoom whenever the map settles.
+!!
+!! Leaflet fires the move and zoom events at the end of a gesture; both land here because a zoom can also shift the centre under the cursor. The centre and zoom are stored first, so the next launch of the installed app opens at the same place, then the readout is refreshed from the map.
+MapMoved:
+    put the latitude of Map into Latitude
+    put the longitude of Map into Longitude
+    put Latitude into storage as `hotm.latitude`
+    put Longitude into storage as `hotm.longitude`
+    gosub ShowMapReadouts
+    put Zoom into storage as `hotm.zoom`
+    go to QueueScan
+    stop
+!! @hash 7c7936e9
+!!!
+!! Show the map's zoom and centre in the banner.
+!!
+!! Five decimal places is about a metre, which is as precise as a story pin needs. The coordinates arrive as strings, so they are padded and sliced rather than converted to numbers.
+ShowMapReadouts:
+    put the zoom of Map into Zoom
+    put the latitude of Map into Latitude
+    gosub FormatCoordinate with Latitude
+    put Formatted into Latitude
+    put the longitude of Map into Longitude
+    gosub FormatCoordinate with Longitude
+    put Formatted into Longitude
+    set the content of ZoomLabel to property `zoom` of T cat ` ` cat Zoom
+    set the content of PositionLabel to Latitude cat `, ` cat Longitude
+    return
+!! @hash 044001f7
+!!!
+!! Put the pin's title above the story, with the author only when there is one.
+!!
+!! An admin-owned pin arrives with an empty `author`, so the name is left off rather than leaving a dangling dash.
+SetStoryTitle:
+    if Author is empty
+        set the content of StoryTitle to Title
+    else
+        set the content of StoryTitle to Title cat ` — ` cat Author
+    return
+!! @hash dde95213
+!!!
+!! Trim one coordinate to five decimal places.
+!!
+!! The string is padded with zeros so a short value such as `46.5` still fills the five places, then sliced from the start through the fifth digit after the point. Truncating is enough here; the last digit is about a metre.
+FormatCoordinate:
+    put parameter 0 into Coordinate
+    put position of `.` in Coordinate into Dot
+    if Dot is less than 0 put Coordinate cat `.00000` into Coordinate
+    put position of `.` in Coordinate into Dot
+    put Coordinate cat `00000` into Padded
+    add 6 to Dot giving Finish
+    put from 0 to Finish of Padded into Formatted
+    return
+!! @hash 7142c602
+!!!
+!! Limit a coordinate to the range the API accepts.
+!!
+!! `scale` compares the decimal strings as integers, so the clamp is numeric rather than textual and `10` cannot sort below `9`. A value that rounds to the limit is replaced by the limit, which keeps a request at exactly ±180 instead of just past it.
+ClampCoordinate:
+    put parameter 0 into Coordinate
+    put `` cat Coordinate into Coordinate
+    put parameter 1 into Low
+    put parameter 2 into High
+    put Coordinate into Clamped
+    if Coordinate includes `e` return
+    put Coordinate scale 1000 into Scaled
+    put Low scale 1000 into LowScaled
+    put High scale 1000 into HighScaled
+    if Scaled is not greater than LowScaled put Low into Clamped
+    if Scaled is not less than HighScaled put High into Clamped
+    return
+!! @hash ec4b39e9
+!!!
+!! A verification or reset link arrives as `?verify=…` or `?reset=…` on this page.
+!!
+!! The token is stripped from the query and handed to the matching action. An ordinary visit has no `arg`, so the handler simply returns.
+HandleUrl:
+    json parse url the location as Args
+    put property `arg` of Args into Arg
+    if Arg is empty stop
+
+    put Arg into Token
+    replace `verify=` with `` in Token
+    if Token is not Arg
+    begin
+        put `verify` into AuthMode
+        set the style `display` of AuthOverlay to `flex`
+        go to DoVerify
+    end
+
+    put Arg into Token
+    replace `reset=` with `` in Token
+    if Token is not Arg
+    begin
+        put `reset` into AuthMode
+        set the style `display` of AuthOverlay to `flex`
+        go to SetAuthMode
+    end
+    stop
+!! @hash 3d27ffa8
+!! @verified 3d27ffa8
+!!!
+!! Show the account overlay in the requested mode.
+!!
+!! One form serves sign-in, registration, forgotten password, reset and the verification message. Each mode decides which rows and buttons are visible, so the markup stays small.
+OpenAuth:
+    put `login` into AuthMode
+    put `` into AuthNotice
+    set the content of AuthEmail to ``
+    set the content of AuthPassword to ``
+    set the style `display` of AuthOverlay to `flex`
+    go to SetAuthMode
+
+CloseAuth:
+    set the style `display` of AuthOverlay to `none`
+    stop
+
+SwitchAuth:
+    if AuthMode is `login` put `register` into AuthMode
+    else put `login` into AuthMode
+    put `` into AuthNotice
+    go to SetAuthMode
+
+ForgotAuth:
+    put `forgot` into AuthMode
+    put `` into AuthNotice
+    go to SetAuthMode
+
+SetAuthMode:
+    set the content of AuthMessage to AuthNotice
+    put `` into AuthNotice
+    set the content of AuthClose to property `close` of T
+    set the style `display` of AuthEmailRow to `flex`
+    set the style `display` of AuthPasswordRow to `flex`
+    set the style `display` of AuthNameRow to `none`
+    set the style `display` of AuthPassword2Row to `none`
+    set the style `display` of AuthLogin to `inline-block`
+    set the style `display` of AuthRegister to `none`
+    set the style `display` of AuthSendReset to `none`
+    set the style `display` of AuthResetSubmit to `none`
+    set the style `display` of AuthSwitch to `inline`
+    set the style `display` of AuthForgotLink to `inline`
+    set attribute `autocomplete` of AuthPassword to `current-password`
+
+    if AuthMode is `login`
+    begin
+        set the content of AuthTitle to property `signInTitle` of T
+        set the content of AuthSwitch to property `createAccountLink` of T
+        set the content of AuthForgotLink to property `forgotPassword` of T
+    end
+    else if AuthMode is `register`
+    begin
+        set the content of AuthTitle to property `createTitle` of T
+        set the style `display` of AuthNameRow to `flex`
+        set the style `display` of AuthPassword2Row to `flex`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthRegister to `inline-block`
+        set the style `display` of AuthForgotLink to `none`
+        set the content of AuthSwitch to property `backToSignIn` of T
+        set attribute `autocomplete` of AuthPassword to `new-password`
+    end
+    else if AuthMode is `forgot`
+    begin
+        set the content of AuthTitle to property `resetTitle` of T
+        set the style `display` of AuthPasswordRow to `none`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthSendReset to `inline-block`
+        set the style `display` of AuthForgotLink to `none`
+        set the content of AuthSwitch to property `backToSignIn` of T
+    end
+    else if AuthMode is `reset`
+    begin
+        set the content of AuthTitle to property `newPasswordTitle` of T
+        set the style `display` of AuthEmailRow to `none`
+        set the style `display` of AuthPassword2Row to `flex`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthResetSubmit to `inline-block`
+        set the style `display` of AuthSwitch to `none`
+        set the style `display` of AuthForgotLink to `none`
+        set attribute `autocomplete` of AuthPassword to `new-password`
+    end
+    else if AuthMode is `verify`
+    begin
+        set the content of AuthTitle to property `checkEmailTitle` of T
+        set the style `display` of AuthEmailRow to `none`
+        set the style `display` of AuthPasswordRow to `none`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthSwitch to `inline`
+        set the content of AuthSwitch to property `alreadyVerified` of T
+        set the style `display` of AuthForgotLink to `none`
+    end
+    else if AuthMode is `done`
+    begin
+        set the content of AuthTitle to property `verifiedTitle` of T
+        set the style `display` of AuthEmailRow to `none`
+        set the style `display` of AuthPasswordRow to `none`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthSwitch to `none`
+        set the style `display` of AuthForgotLink to `none`
+        set the content of AuthClose to property `continue` of T
+    end
+    stop
+!! @hash 7b8abb36
+!! @verified bb6224dc
+!!!
+!! Sign in with the email and password in the form.
+!!
+!! The cookie returned by the API is sent automatically by later `rest` calls. A successful sign-in hides the overlay and rescans, because the account may now have private or empty-story pins that were not visible before.
+DoLogin:
+    put the content of AuthEmail into Email
+    put the content of AuthPassword into Password
+    if Email is empty or Password is empty
+    begin
+        set the content of AuthMessage to property `enterEmailPassword` of T
+        stop
+    end
+    put `` into Payload
+    set property `email` of Payload to Email
+    set property `password` of Payload to Password
+    put `` into User
+    set Success
+    rest post Payload to Api cat `/auth/login` giving User on failure clear Success
+    if not Success
+    begin
+        set the content of AuthMessage to property `wrongCredentials` of T
+        stop
+    end
+    set LoggedIn
+    put property `name` of User into Name
+    set the content of AccountName to Name
+    set the style `display` of AccountName to `inline`
+    set the content of AccountButton to property `logout` of T
+    set the style `display` of AuthOverlay to `none`
+    go to QueueScan
+    stop
+
+DoLogout:
+    set Success
+    rest post to Api cat `/auth/logout` on failure clear Success
+    clear LoggedIn
+    set the content of AccountName to ``
+    set the style `display` of AccountName to `none`
+    set the content of AccountButton to property `login` of T
+    set the content of StoryTitle to `Here On The Map`
+    set the content of StoryText to property `tagline` of T
+    set the style `display` of StoryActions to `none`
+    set the style `display` of EditForm to `none`
+    set the style `display` of StoryText to `block`
+    clear Selected
+    go to QueueScan
+    stop
+!! @hash fb70fa5c
+!! @verified cac10358
+!!!
+!! Register a new account, or claim a legacy one with the same email.
+!!
+!! Registration always ends at the "check your email" state; the pin data is not touched until the address is verified. The API sends the link, and the UI never sees the token.
+DoRegister:
+    put the content of AuthEmail into Email
+    put the content of AuthName into Name
+    put the content of AuthPassword into Password
+    put the content of AuthPassword2 into Password2
+    if Email is empty or Name is empty or Password is empty
+    begin
+        set the content of AuthMessage to property `fillFields` of T
+        stop
+    end
+    if the length of Password is less than 8
+    begin
+        set the content of AuthMessage to property `passwordShort` of T
+        stop
+    end
+    if Password is not Password2
+    begin
+        set the content of AuthMessage to property `passwordMismatch` of T
+        stop
+    end
+    put `` into Payload
+    set property `email` of Payload to Email
+    set property `name` of Payload to Name
+    set property `password` of Payload to Password
+    set Success
+    rest post Payload to Api cat `/auth/register` on failure clear Success
+    if not Success
+    begin
+        set the content of AuthMessage to property `registrationFailed` of T
+        stop
+    end
+    put `verify` into AuthMode
+    put property `checkEmailNotice` of T into AuthNotice
+    go to SetAuthMode
+    stop
+
+DoForgot:
+    put the content of AuthEmail into Email
+    if Email is empty
+    begin
+        set the content of AuthMessage to property `enterResetEmail` of T
+        stop
+    end
+    put `` into Payload
+    set property `email` of Payload to Email
+    set Success
+    rest post Payload to Api cat `/auth/forgot` on failure clear Success
+    put `verify` into AuthMode
+    put property `resetSentNotice` of T into AuthNotice
+    go to SetAuthMode
+    stop
+
+DoReset:
+    put the content of AuthPassword into Password
+    put the content of AuthPassword2 into Password2
+    if the length of Password is less than 8
+    begin
+        set the content of AuthMessage to property `passwordShort` of T
+        stop
+    end
+    if Password is not Password2
+    begin
+        set the content of AuthMessage to property `passwordMismatch` of T
+        stop
+    end
+    put `` into Payload
+    set property `token` of Payload to Token
+    set property `password` of Payload to Password
+    set Success
+    rest post Payload to Api cat `/auth/reset` on failure clear Success
+    if not Success
+    begin
+        set the content of AuthMessage to property `invalidLinkNotice` of T
+        stop
+    end
+    put `login` into AuthMode
+    put property `passwordChangedNotice` of T into AuthNotice
+    go to SetAuthMode
+    stop
+
+DoVerify:
+    put `` into Payload
+    set property `token` of Payload to Token
+    set Success
+    rest post Payload to Api cat `/auth/verify` giving User on failure clear Success
+    if not Success
+    begin
+        put `login` into AuthMode
+        put property `invalidLinkNotice` of T into AuthNotice
+        go to SetAuthMode
+        stop
+    end
+    put property `email` of User into Email
+    put `` into Me
+    rest get Me from Api cat `/auth/me` on failure put `` into Me
+    put `done` into AuthMode
+    if Me is empty
+    begin
+        put property `verifiedNotice` of T into AuthNotice
+        go to SetAuthMode
+        stop
+    end
+    set LoggedIn
+    put property `name` of Me into Name
+    set the content of AccountName to Name
+    set the style `display` of AccountName to `inline`
+    set the content of AccountButton to property `logout` of T
+    put property `email` of Me into Email2
+    if Email2 is Email
+        put property `verifiedSignedIn` of T into AuthNotice
+    else
+        put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
+    go to SetAuthMode
+    stop
+!! @hash 9f97bed3
+!! @verified dc6df56e
+!!!
+!! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
+!!
+!! The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan.
+ShowPin:
+    put the id of Marker into Selected
+    if Selected is empty stop
+    set the content of StoryTitle to property `loading` of T
+    set the content of StoryText to ``
+    set the style `display` of StoryActions to `none`
+    set the style `display` of EditForm to `none`
+    set the style `display` of StoryText to `block`
+    put Api cat `/pins/` cat Selected into Url
+    rest get Pin from Url or
+    begin
+        set the content of StoryTitle to property `cannotReach` of T
+        set the content of StoryText to the error
+        stop
+    end
+    put property `title` of Pin into Title
+    put property `author` of Pin into Author
+    put property `story` of Pin into Story
+    put property `story_html` of Pin into StoryHTML
+    put property `story_format` of Pin into StoryFormat
+    put property `private` of Pin into Private
+    put property `mine` of Pin into Mine
+    gosub SetStoryTitle
+    remove attribute `data-markdown` of StoryText
+    if StoryHTML is empty
+        set the content of StoryText to property `noStory` of T
+    else
+        set the content of StoryText to StoryHTML
+    if Mine
+        set the style `display` of StoryActions to `flex`
+    else
+        set the style `display` of StoryActions to `none`
+    stop
+!! @hash 5f9e5465
+!! @verified c68292f1
+!!!
+!! Open the editor for the selected pin.
+!!
+!! The raw story is placed in a textarea so Markdown can be edited as text. The private checkbox reflects the record; saving leaves the story format unchanged.
+StartEdit:
+    if not LoggedIn stop
+    if not Mine stop
+    set the content of EditTitle to Title
+    set the content of EditStory to Story
+    if Private
+        set attribute `checked` of EditPrivate
+    else
+        remove attribute `checked` of EditPrivate
+    set the style `display` of StoryText to `none`
+    set the style `display` of StoryActions to `none`
+    set the style `display` of EditForm to `block`
+    stop
+
+CancelEdit:
+    set the style `display` of EditForm to `none`
+    set the style `display` of StoryText to `block`
+    if Mine set the style `display` of StoryActions to `flex`
+    stop
+
+SavePin:
+    put the content of EditTitle into Title
+    put the content of EditStory into Story
+    put attribute `checked` of EditPrivate into Private
+    put `` into Payload
+    set property `title` of Payload to Title
+    set property `story` of Payload to Story
+    set property `private` of Payload to Private
+    set Success
+    rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
+    if not Success
+    begin
+        set the content of StoryTitle to property `saveFailed` of T
+        set the content of StoryText to property `tryAgain` of T
+        stop
+    end
+    put property `title` of Pin into Title
+    put property `story` of Pin into Story
+    put property `story_html` of Pin into StoryHTML
+    put property `story_format` of Pin into StoryFormat
+    put property `private` of Pin into Private
+    gosub SetStoryTitle
+    remove attribute `data-markdown` of StoryText
+    set the content of StoryText to StoryHTML
+    set the style `display` of EditForm to `none`
+    set the style `display` of StoryText to `block`
+    set the style `display` of StoryActions to `flex`
+    go to QueueScan
+    stop
+
+DeletePin:
+    if not LoggedIn stop
+    if not Mine stop
+    put property `deleteConfirm` of T into Prompt
+    if confirm Prompt
+    begin
+        set Success
+        rest post to Api cat `/pins/` cat Selected cat `/delete` on failure clear Success
+        if not Success
+        begin
+            set the content of StoryTitle to property `deleteFailed` of T
+            set the content of StoryText to property `tryAgain` of T
+            stop
+        end
+        set the content of StoryTitle to `Here On The Map`
+        set the content of StoryText to property `deleted` of T
+        set the style `display` of StoryActions to `none`
+        set the style `display` of EditForm to `none`
+        set the style `display` of StoryText to `block`
+        clear Selected
+        go to QueueScan
+    end
+    stop
+!! @hash f0f1937f
+!! @verified 12d5cfe5
+!!!
+!! Create a pin where the reader clicked.
+!!
+!! A signed-out click opens the account panel rather than creating a pin. A signed-in click asks for a title, creates the pin in Markdown mode, and opens the editor so the story can be written straight away.
+NewPin:
+    if not LoggedIn
+    begin
+        go to OpenAuth
+        stop
+    end
+    put the click position of Map into Position
+    put property `latitude` of Position into Latitude
+    put property `longitude` of Position into Longitude
+    put the zoom of Map into Zoom
+    put property `titlePrompt` of T into Prompt
+    put property `titleDefault` of T into Default
+    put prompt Prompt with Default into Title
+    if Title is empty stop
+    put `` into Payload
+    set property `lang` of Payload to Lang
+    set property `latitude` of Payload to Latitude
+    set property `longitude` of Payload to Longitude
+    set property `zoom` of Payload to Zoom
+    set property `title` of Payload to Title
+    set property `story` of Payload to ``
+    set Success
+    rest post Payload to Api cat `/pins` giving Pin on failure clear Success
+    if not Success
+    begin
+        set the content of StoryTitle to property `createFailed` of T
+        set the content of StoryText to property `tryAgain` of T
+        stop
+    end
+    put property `id` of Pin into Selected
+    put property `title` of Pin into Title
+    put property `author` of Pin into Author
+    put property `story` of Pin into Story
+    put property `story_format` of Pin into StoryFormat
+    put property `private` of Pin into Private
+    set Mine
+    gosub SetStoryTitle
+    set the content of StoryText to property `writeStory` of T
+    set the style `display` of StoryText to `block`
+    fork to ScanPins
+    go to StartEdit
+!! @hash 58f8bdd7
+!! @verified c428cebe
+!!!
+!! Wait for the map to settle, then fetch the pins in view.
+!!
+!! Every move resets `Counter`; the loop waits until it has counted down, so a drag produces one request rather than one per animation frame. `Scanning` stops a second scan starting while this one is still in flight.
+!!
+!! The viewport is clamped to the world before it is sent: at the lowest zoom a wide screen sees past ±180° of longitude, and the API rejects that with a 422.
+ScanPins:
+    put 4 into Counter
+    if not Scanning
+    begin
+        set Scanning
+        while Counter is greater than 0
+        begin
+            wait 100 millis
+            take 1 from Counter
+        end
+        put the edges of Map into Edges
+        put the zoom of Map into Zoom
+        put property `north` of Edges into North
+        gosub ClampCoordinate with North and -90 and 90
+        put Clamped into North
+        put property `south` of Edges into South
+        gosub ClampCoordinate with South and -90 and 90
+        put Clamped into South
+        put property `east` of Edges into East
+        gosub ClampCoordinate with East and -180 and 180
+        put Clamped into East
+        put property `west` of Edges into West
+        gosub ClampCoordinate with West and -180 and 180
+        put Clamped into West
+        put Api cat `/pins?north=` cat North into Url
+        put Url cat `&south=` cat South into Url
+        put Url cat `&east=` cat East into Url
+        put Url cat `&west=` cat West into Url
+        put Url cat `&zoom=` cat Zoom cat `&limit=` cat Limit into Url
+        if Seed is not empty put Url cat `&seed=` cat Seed into Url
+        set the style `display` of MoreButton to `none`
+        rest get Results from Url or
+        begin
+            set the content of StoryTitle to property `cannotReach` of T
+            set the content of StoryText to the error
+            clear Scanning
+            stop
+        end
+        put property `pins` of Results into Pins
+        put property `has_more` of Results into HasMore
+        put property `total` of Results into Total
+        put property `seed` of Results into Seed
+        remove markers from Map
+        put the json count of Pins into Count
+        set the elements of Marker to Count
+        put 0 into Index
+        while Index is less than Count
+        begin
+            index Marker to Index
+            put element Index of Pins into Pin
+            create Marker in Map
+            put `` into Position
+            set property `latitude` of Position to property `latitude` of Pin
+            set property `longitude` of Position to property `longitude` of Pin
+            set the position of Marker to Position
+            set the title of Marker to property `title` of Pin
+            set the id of Marker to property `id` of Pin
+            if property `mine` of Pin
+                set the color of Marker to `#00ff00`
+            else
+                set the color of Marker to `#ffdd00`
+            add 1 to Index
+        end
+        if HasMore
+        begin
+            set the content of MoreButton to property `morePins` of T cat ` (` cat Count cat ` ` cat property `of` of T cat ` ` cat Total cat `)`
+            set the style `display` of MoreButton to `inline-block`
+        end
+        else set the style `display` of MoreButton to `none`
+        clear Scanning
+    end
+    stop
+
+QueueScan:
+    put 4 into Counter
+    if not Scanning go to ScanPins
+    stop
+
+ShufflePins:
+    set the style `display` of MoreButton to `none`
+    put `` into Seed
+    fork to ShuffleWhenIdle
+    stop
+
+ShuffleWhenIdle:
+    while Scanning wait 100 millis
+    go to ScanPins
+    stop
+!! @hash 62480032
+!! @verified d422d668
+!!!

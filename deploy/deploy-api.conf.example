@@ -1,0 +1,6 @@
+# Copy to deploy/deploy-api.conf; it is gitignored.
+# Use the account you SSH in with. On a fresh Hetzner box that is often root;
+# the service itself still runs as the `hotm` user.
+HOTM_HOST=your-hetzner-host-or-ip
+HOTM_USER=root
+HOTM_PATH=/srv/hotm/api

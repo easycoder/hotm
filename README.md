@@ -1,2 +1,76 @@
-# hotm
-Here On The Map
+# Here On The Map
+
+A mobile-first map of places and the stories people write about them. Put a pin
+on a building, a street or a country; the zoom at which you placed it decides
+how close you have to be for it to appear.
+
+This is a rebuild of the 2019 prototype, moved to the current AllSpeak runtime.
+The old site was a WordPress plugin demonstration; the archive of it is in
+`various/` and the recovered source and content are the seed for this one.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `ui/` | The AllSpeak browser page: Leaflet map, pin scan, story panel |
+| `ui/js/osm.js` | The `osm` map plugin, modelled on the bundled `gmap` vocabulary |
+| `api/` | FastAPI service over SQLite, seeded from the archive |
+| `api/seed/` | 72 public legacy pins, 3 authors, 39 tags, 32 photographs |
+| `deploy/` | Caddy, systemd and the two deploy scripts |
+| `PLAN.md` | What the archive contains, the architecture and the milestones |
+| `DIFF.md` | What changed most recently |
+
+## Live
+
+- UI: <https://hotm.eclecity.net>
+- API health: <https://hotm-api.eclecity.net/health>
+
+## Quick start
+
+Two terminals:
+
+```bash
+# Terminal 1 — the API
+cd api
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# Terminal 2 — the UI
+cd ui
+python3 -m http.server 8080
+```
+
+Open <http://localhost:8080>. The map starts over Europe, where the archive's
+content is. Click a yellow pin to read its story.
+
+The UI fetches its API address from `ui/config.json`; it is `localhost:8000`
+in the checkout. Production uses `ui/config.production.json`, copied into place
+by `deploy/deploy-ui.sh`.
+
+## Deployment
+
+See [deploy/README.md](deploy/README.md). The short version: the UI is static on
+a DreamHost subdomain and the service runs on Hetzner behind Caddy, with both
+under `eclecity.net` so the session cookie stays first-party.
+
+## Status
+
+Map, pins, stories, accounts, email verification, password reset, and
+create/edit/delete for your own pins are live. Sign in, click the map to add a
+pin, write a Markdown story, and keep it private if you prefer.
+
+The UI is an installable PWA: add it to a phone's home screen and the shell
+opens offline. Pins, photographs and map tiles still need the network.
+
+Empty pins are removed lazily: when pins are next read, any pin older than 30
+days with no story is deleted. The 2019 archive's empty placeholders were
+cleared this way, leaving the pins that carry a story.
+
+Pin selection follows the zoom: pins at a lower zoom are ignored, so a country
+disappears when you zoom in. Pins are filled from the current level upward,
+with a stable random sample at crowded levels; a **More pins** button appears
+when some were left out. The cap defaults to 40 and is configurable.
+
+Photographs, the draggable divider, topics and live updates are the next
+milestones in [PLAN.md](PLAN.md).

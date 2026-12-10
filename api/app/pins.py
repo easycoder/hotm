@@ -1,0 +1,447 @@
+"""Pins: the public read API and the owner-only writes.
+
+The browser's REST vocabulary is GET and POST only, so update and delete have
+POST aliases (`/pins/{id}/update`, `/pins/{id}/delete`) beside the PATCH and
+DELETE routes. Keeping both means a future REST client does not need a change
+of URL.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import re
+import secrets
+import sqlite3
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+
+import markdown as markdown_lib
+from fastapi import APIRouter, HTTPException, Query, Response
+
+from . import story as story_lib
+from .config import settings
+from .deps import DB, CurrentUser, User
+from .models import (
+    Ok, PinCreate, PinDetail, PinPage, PinSummary, PinUpdate, StoryRow, TagCount,
+)
+
+try:
+    import nh3
+except ImportError:  # pragma: no cover
+    nh3 = None
+
+router = APIRouter()
+
+ALLOWED_TAGS = {
+    "a", "b", "blockquote", "br", "code", "div", "em", "figcaption", "figure",
+    "h1", "h2", "h3", "h4", "hr", "i", "img", "li", "ol", "p", "pre", "span",
+    "strong", "u", "ul",
+}
+ALLOWED_ATTRIBUTES = {
+    "*": {"class", "style"},
+    "a": {"href", "title"},
+    "img": {"src", "alt", "title", "width", "height"},
+}
+
+
+def sanitize_html(value: str) -> str:
+    if nh3 is None:
+        return value
+    return nh3.clean(
+        value,
+        tags=ALLOWED_TAGS,
+        attributes=ALLOWED_ATTRIBUTES,
+        url_schemes={"http", "https", "mailto"},
+        link_rel="noopener noreferrer",
+    )
+
+
+def absolute_media(value: str, story_format: str) -> str:
+    if not settings.public_api_url:
+        return value
+    if story_format == "html":
+        return (
+            value.replace('src="/media/', f'src="{settings.public_api_url}/media/')
+            .replace("src='/media/", f"src='{settings.public_api_url}/media/")
+            .replace('href="/media/', f'href="{settings.public_api_url}/media/')
+        )
+    return value.replace("](/media/", f"]({settings.public_api_url}/media/")
+
+
+def row_tags(row: sqlite3.Row) -> list[str]:
+    raw = row["tags"] or ""
+    return sorted({tag for tag in raw.split(",") if tag})
+
+
+def summary(row: sqlite3.Row, viewer_id: int | None) -> PinSummary:
+    return PinSummary(
+        id=row["id"],
+        lang=row["lang"],
+        latitude=row["latitude"],
+        longitude=row["longitude"],
+        zoom=row["zoom"],
+        title=row["title"],
+        author="" if row["owner_admin"] else row["author"],
+        tags=row_tags(row),
+        private=bool(row["private"]),
+        story_format=row["story_format"],
+        mine=bool(viewer_id and row["user_id"] == viewer_id),
+    )
+
+
+def render_row(row: dict) -> str:
+    """One stored row as HTML, before sanitising."""
+    kind = row.get("format")
+    if kind == "text":
+        return markdown_lib.markdown(
+            row.get("markdown", ""), extensions=["extra", "sane_lists"]
+        )
+    if kind == "heading":
+        return f"<h2>{html.escape(row.get('text', ''))}</h2>"
+    if kind == "fact":
+        label = html.escape(row.get("label", ""))
+        value = html.escape(row.get("value", ""))
+        return f'<p class="story-fact"><strong>{label}:</strong> {value}</p>'
+    if kind == "link":
+        text = html.escape(row.get("text", ""))
+        url = html.escape(row.get("url", ""))
+        return f'<p><a href="{url}">{text}</a></p>'
+    if kind == "list":
+        parts = []
+        if row.get("label"):
+            parts.append(
+                f'<p class="story-list-label"><strong>{html.escape(row["label"])}</strong></p>'
+            )
+        items = []
+        for item in row.get("items", []):
+            text = html.escape(item.get("text", ""))
+            if item.get("pin"):
+                text = f'<a href="?pin={item["pin"]}">{text}</a>'
+            items.append(f"<li>{text}</li>")
+        parts.append("<ul>" + "".join(items) + "</ul>")
+        return "".join(parts)
+    return ""
+
+
+def detail(row: sqlite3.Row, viewer_id: int | None) -> PinDetail:
+    base = summary(row, viewer_id)
+    rows = story_lib.rows_of(row["story"], row["story_format"])
+    rendered = "".join(render_row(item) for item in rows)
+    story_rows = []
+    for item in rows:
+        copy = dict(item)
+        if copy.get("format") == "text":
+            copy["markdown"] = absolute_media(copy.get("markdown", ""), "markdown")
+        story_rows.append(StoryRow(**copy))
+    return PinDetail(
+        **base.model_dump(),
+        story=absolute_media(story_lib.markdown_of(rows), "markdown"),
+        story_html=absolute_media(sanitize_html(rendered), "html"),
+        rows=story_rows,
+    )
+
+
+PIN_SELECT = """
+    SELECT p.*, u.name AS author, u.is_admin AS owner_admin,
+           (SELECT group_concat(t.name, ',')
+              FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+             WHERE pt.pin_id = p.id) AS tags
+      FROM pins p
+      JOIN users u ON u.id = p.user_id
+"""
+
+
+def _fetch(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row | None:
+    return conn.execute(f"{PIN_SELECT} WHERE p.id = ?", (pin_id,)).fetchone()
+
+
+def _clean_tags(tags: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    for tag in tags:
+        value = tag.strip().lower()
+        if value and value not in cleaned:
+            cleaned.append(value)
+    if len(cleaned) > 10:
+        raise HTTPException(status_code=400, detail="At most 10 tags are allowed")
+    if any(len(tag) > 40 for tag in cleaned):
+        raise HTTPException(status_code=400, detail="A tag must be 40 characters or fewer")
+    return cleaned
+
+
+def _set_tags(conn: sqlite3.Connection, pin_id: int, tags: list[str]) -> None:
+    conn.execute("DELETE FROM pin_tags WHERE pin_id = ?", (pin_id,))
+    for name in _clean_tags(tags):
+        conn.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", (name,))
+        tag_id = conn.execute("SELECT id FROM tags WHERE name = ?", (name,)).fetchone()["id"]
+        conn.execute(
+            "INSERT OR IGNORE INTO pin_tags (pin_id, tag_id) VALUES (?, ?)",
+            (pin_id, tag_id),
+        )
+
+
+def _validate_pin(
+    latitude: float,
+    longitude: float,
+    zoom: int,
+    title: str,
+    story: str,
+    story_format: str,
+) -> None:
+    if not -90 <= latitude <= 90:
+        raise HTTPException(status_code=400, detail="latitude must be between -90 and 90")
+    if not -180 <= longitude <= 180:
+        raise HTTPException(status_code=400, detail="longitude must be between -180 and 180")
+    if not 0 <= zoom <= 22:
+        raise HTTPException(status_code=400, detail="zoom must be between 0 and 22")
+    if not title.strip() or len(title) > 200:
+        raise HTTPException(status_code=400, detail="A title of up to 200 characters is required")
+    if len(story) > 50000:
+        raise HTTPException(status_code=400, detail="The story is too long")
+    if story_format not in ("markdown", "html"):
+        raise HTTPException(status_code=400, detail="story_format must be markdown or html")
+
+
+def purge_empty_pins(conn: sqlite3.Connection) -> int:
+    """Delete empty pins older than the configured age.
+
+    This is a lazy sweep: it runs whenever pins are read, so an empty pin
+    disappears the next time somebody looks at the map rather than waiting for
+    a cron job. `created_at` decides the age; a pin that has gained a story is
+    no longer a candidate.
+    """
+    if settings.empty_pin_days <= 0:
+        return 0
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.empty_pin_days)
+    rows = conn.execute(
+        "SELECT id, created_at FROM pins WHERE trim(coalesce(story, '')) = ''"
+    ).fetchall()
+
+    doomed: list[int] = []
+    for row in rows:
+        raw = (row["created_at"] or "").strip()
+        try:
+            created = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        if created < cutoff:
+            doomed.append(row["id"])
+
+    if not doomed:
+        return 0
+
+    conn.executemany("DELETE FROM pins WHERE id = ?", [(pin_id,) for pin_id in doomed])
+    # Tags are shared between pins; remove the ones no pin uses any more.
+    conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM pin_tags)")
+    conn.commit()
+    return len(doomed)
+
+
+def _own(conn: sqlite3.Connection, pin_id: int, user_id: int) -> sqlite3.Row:
+    row = conn.execute("SELECT * FROM pins WHERE id = ?", (pin_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Pin not found")
+    if row["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="That pin belongs to somebody else")
+    return row
+
+
+SEED_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _rank(seed: str, pin_id: int) -> str:
+    """A stable, seed-dependent ordering without keeping server-side state."""
+    return hashlib.sha256(f"{seed}:{pin_id}".encode("utf-8")).hexdigest()
+
+
+@router.get("/pins", response_model=PinPage)
+def list_pins(
+    conn: DB,
+    user: CurrentUser,
+    north: float | None = Query(None, ge=-90, le=90),
+    south: float | None = Query(None, ge=-90, le=90),
+    east: float | None = Query(None, ge=-180, le=180),
+    west: float | None = Query(None, ge=-180, le=180),
+    zoom: int | None = Query(None, ge=0, le=22),
+    limit: int = Query(settings.pin_limit, ge=1, le=100),
+    seed: str | None = Query(None, min_length=1, max_length=64),
+) -> PinPage:
+    """Pins for a viewport, filled level by level from the current zoom upward.
+
+    A pin at a lower zoom is not a candidate: a country pin disappears as soon
+    as the reader zooms past the level it was created at. At each level the
+    pins are ordered by a hash of the seed and the pin id, so the same seed
+    gives the same sample while panning; the client sends a new seed when the
+    reader asks for "more". When a level has more pins than the remaining
+    slots, only the first of that ordering are returned and `has_more` is set.
+    """
+    purge_empty_pins(conn)
+
+    bounds = (north, south, east, west)
+    if any(value is not None for value in bounds) and not all(
+        value is not None for value in bounds
+    ):
+        raise HTTPException(status_code=400, detail="Supply all four bounds or none")
+    if north is not None and south is not None and south > north:
+        raise HTTPException(status_code=400, detail="south must not exceed north")
+    if west is not None and east is not None and west > east:
+        raise HTTPException(status_code=400, detail="west must not exceed east")
+    if seed is not None and not SEED_RE.match(seed):
+        raise HTTPException(status_code=400, detail="Invalid seed")
+    selected_seed = seed or secrets.token_hex(8)
+
+    viewer_id = user["id"] if user else None
+    where: list[str] = []
+    params: list[float | int] = []
+    if viewer_id:
+        where.append("(p.private = 0 OR p.user_id = ?)")
+        params.append(viewer_id)
+    else:
+        where.append("p.private = 0")
+
+    if north is not None:
+        where.append("p.latitude BETWEEN ? AND ?")
+        params.extend([south, north])
+        where.append("p.longitude BETWEEN ? AND ?")
+        params.extend([west, east])
+    if zoom is not None:
+        where.append("p.zoom >= ?")
+        params.append(max(0, zoom - settings.zoom_window))
+
+    rows = conn.execute(
+        f"{PIN_SELECT} WHERE {' AND '.join(where)}", params
+    ).fetchall()
+
+    levels: dict[int, list[sqlite3.Row]] = defaultdict(list)
+    for row in rows:
+        levels[row["zoom"]].append(row)
+
+    chosen: list[sqlite3.Row] = []
+    for level in sorted(levels):
+        if len(chosen) >= limit:
+            break
+        bucket = levels[level]
+        bucket.sort(key=lambda row: _rank(selected_seed, row["id"]))
+        chosen.extend(bucket[: max(0, limit - len(chosen))])
+
+    return PinPage(
+        pins=[summary(row, viewer_id) for row in chosen],
+        has_more=len(rows) > len(chosen),
+        total=len(rows),
+        limit=limit,
+        seed=selected_seed,
+    )
+
+
+@router.get("/pins/{pin_id}", response_model=PinDetail)
+def get_pin(pin_id: int, conn: DB, user: CurrentUser) -> PinDetail:
+    purge_empty_pins(conn)
+    row = _fetch(conn, pin_id)
+    viewer_id = user["id"] if user else None
+    if row is None or (row["private"] and row["user_id"] != viewer_id):
+        raise HTTPException(status_code=404, detail="Pin not found")
+    return detail(row, viewer_id)
+
+
+@router.get("/tags", response_model=list[TagCount])
+def list_tags(conn: DB) -> list[TagCount]:
+    purge_empty_pins(conn)
+    rows = conn.execute(
+        """
+        SELECT t.name, count(*) AS count
+          FROM tags t
+          JOIN pin_tags pt ON pt.tag_id = t.id
+          JOIN pins p ON p.id = pt.pin_id AND p.private = 0
+         GROUP BY t.id
+         ORDER BY count DESC, t.name ASC
+        """
+    ).fetchall()
+    return [TagCount(name=row["name"], count=row["count"]) for row in rows]
+
+
+@router.post("/pins", response_model=PinDetail, status_code=201)
+def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
+    _validate_pin(
+        payload.latitude, payload.longitude, payload.zoom,
+        payload.title, payload.story, payload.story_format,
+    )
+    stored = story_lib.wrap(
+        story_lib.rows_of(payload.story, payload.story_format)
+    )
+    lang = (payload.lang or "en").strip().lower()[:16]
+    cursor = conn.execute(
+        """
+        INSERT INTO pins
+            (user_id, lang, latitude, longitude, zoom, title, story,
+             story_format, private, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+        """,
+        (
+            user["id"], lang, payload.latitude, payload.longitude, payload.zoom,
+            payload.title.strip(), stored, "markdown",
+            1 if payload.private else 0,
+        ),
+    )
+    pin_id = cursor.lastrowid
+    _set_tags(conn, pin_id, payload.tags)
+    conn.commit()
+    return detail(_fetch(conn, pin_id), user["id"])
+
+
+@router.patch("/pins/{pin_id}", response_model=PinDetail)
+def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDetail:
+    row = _own(conn, pin_id, user["id"])
+    data = payload.model_dump(exclude_unset=True)
+
+    latitude = data.get("latitude", row["latitude"])
+    longitude = data.get("longitude", row["longitude"])
+    zoom = data.get("zoom", row["zoom"])
+    title = data.get("title", row["title"])
+    story_format = data.get("story_format", "markdown")
+    story = data.get("story", row["story"])
+    _validate_pin(latitude, longitude, zoom, title, story, story_format)
+
+    if "story" in data:
+        story = story_lib.wrap(story_lib.rows_of(story, story_format))
+
+    conn.execute(
+        """
+        UPDATE pins
+           SET latitude = ?, longitude = ?, zoom = ?, title = ?, story = ?,
+               story_format = ?, private = ?, updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (
+            latitude, longitude, zoom, title.strip(), story, "markdown",
+            1 if data.get("private", bool(row["private"])) else 0, pin_id,
+        ),
+    )
+    if "tags" in data:
+        _set_tags(conn, pin_id, data["tags"] or [])
+    conn.commit()
+    return detail(_fetch(conn, pin_id), user["id"])
+
+
+@router.post("/pins/{pin_id}/update", response_model=PinDetail)
+def update_pin_post(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDetail:
+    """POST alias for the browser runtime, which has no `rest patch`."""
+    return update_pin(pin_id, payload, conn, user)
+
+
+@router.delete("/pins/{pin_id}", status_code=204)
+def delete_pin(pin_id: int, conn: DB, user: User) -> Response:
+    _own(conn, pin_id, user["id"])
+    conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
+    conn.commit()
+    return Response(status_code=204)
+
+
+@router.post("/pins/{pin_id}/delete", response_model=Ok)
+def delete_pin_post(pin_id: int, conn: DB, user: User) -> Ok:
+    """POST alias for the browser runtime, which has no `rest delete`."""
+    _own(conn, pin_id, user["id"])
+    conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
+    conn.commit()
+    return Ok(message="Pin deleted")

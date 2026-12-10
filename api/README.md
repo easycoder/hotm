@@ -1,0 +1,164 @@
+# Here On The Map API
+
+FastAPI service over SQLite, seeded from the 2019 archive. The live service is
+at `https://hotm-api.eclecity.net`.
+
+## Run it locally
+
+```bash
+cd api
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+The first start creates `api/hotm.db` and imports `api/seed/legacy.json`:
+72 public pins, 3 author accounts (attribution only, no passwords), 39 tags.
+If `api/seed/legacy-private.json` is present, the archive's one private pin is
+imported once as well; it is gitignored and does not travel with the public
+repo. To rebuild, stop the service, delete `api/hotm.db`, and start it again.
+
+Registration and password-reset emails are appended to `api/mail.log` when no
+mail transport is configured, so a local run can copy the link. The live
+service uses the DreamHost relay described in `deploy/README.md`, or SMTP if
+those settings are provided.
+
+Open <http://localhost:8000/docs> for the API reference.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HOTM_DB` | `api/hotm.db` | SQLite file |
+| `HOTM_MEDIA_DIR` | `api/seed/media` | Directory served at `/media` |
+| `HOTM_SEED` | `api/seed/legacy.json` | Public archive import |
+| `HOTM_PRIVATE_SEED` | `api/seed/legacy-private.json` | Local-only private pin import |
+| `HOTM_PUBLIC_API_URL` | `http://localhost:8000` | Browser-facing base for `/media` links |
+| `HOTM_UI_ORIGIN` | localhost origins | Allowed CORS origins, comma-separated |
+| `HOTM_UI_URL` | `https://hotm.eclecity.net` | Base of verification and reset links |
+| `HOTM_SECRET` | development placeholder | Session signing secret |
+| `HOTM_HTTPS_ONLY` | `0` | Set to `1` in production |
+| `HOTM_MAIL_URL` | empty | Optional mail relay endpoint |
+| `HOTM_MAIL_SECRET` | empty | Shared secret for the relay |
+| `HOTM_MAIL_FROM` | `no-reply@hotm.eclecity.net` | Envelope sender |
+| `HOTM_MAIL_LOG` | `api/mail.log` | Where a local/fallback mail is recorded |
+| `HOTM_SMTP_HOST` … | empty | SMTP alternative; see `config.py` |
+| `HOTM_PIN_LIMIT` | `40` | Default page size (maximum 100) |
+| `HOTM_ZOOM_WINDOW` | `0` | Levels below the current zoom that still count; `0` means a lower-zoom pin disappears as you zoom in |
+| `HOTM_EMPTY_PIN_DAYS` | `30` | Delete an empty (no-story) pin once it is this old; `0` disables |
+
+## Story rows
+
+A pin's `story` is stored as a small JSON envelope of typed rows:
+
+```json
+{"version": 2, "rows": [
+  {"format": "fact", "label": "Population", "value": "68,372,286"},
+  {"format": "list", "label": "States and provinces", "items": [{"text": "Brittany"}]},
+  {"format": "link", "text": "Wikipedia", "url": "https://en.wikipedia.org/wiki/France"}
+]}
+```
+
+The editor will offer a small closed set of formats: `text` (Markdown), `fact`
+(label and value), `list` (label plus items), `link` (text and URL) and
+`heading`. A list item may carry a `pin` id; when it does, the rendered list
+links it to that pin. Version 1 documents held a flat list of Markdown
+`sections` and are still read.
+
+The 2019 archive stored CKEditor HTML; it is converted at seed time and by an
+idempotent migration on startup, one text row per top-level `<p>` or `<div>`.
+The conversion drops presentational HTML — image width and centring have no
+Markdown equivalent — and turns the archive's YouTube embed into a link.
+
+`GET /pins/{id}` returns three views of the same content: `story` is the rows
+joined as one Markdown document (what the current editor edits), `story_html`
+is that rendered and sanitised, and `rows` is the structured list. `POST` and
+`PATCH` still accept plain Markdown and store it as a single text row.
+
+## Country pins
+
+`seed/countries.json` holds the country pins: title with flag, facts, a list of
+first-level subdivisions and a Wikipedia link. `seed/countries-todo.md` tracks
+which UN members have one.
+
+Rebuild a batch, then import it (the target database must already have a user
+with `users.is_admin = 1`):
+
+```bash
+cd api
+.venv/bin/python tools/build_countries.py --codes FR,DE,IT
+.venv/bin/python tools/import_countries.py
+```
+
+`build_countries.py --all` generates every UN member; it fetches open data
+(mledoze countries, World Bank population, dr5hn subdivisions) so the server
+never needs network access for this. The import is idempotent: a country whose
+title already exists is skipped.
+
+## Languages
+
+`pins.lang` records the language the owner wrote in (BCP 47). `POST /pins`
+accepts `lang` and defaults to `en`; the browser sends the language chosen in
+the banner. The UI's own strings live in `ui/strings.json`, one entry per key
+for each offered language (en, fr, de, it, es, pt); adding a language is a
+matter of adding a block there and an option in the layout.
+
+This first step localises the interface and records the pin's language. It does
+not translate pin content: titles and stories remain as the owner wrote them,
+and the country pins' fact labels are still English data. Per-pin translations
+are the next layer (a `pin_translations` table keyed by `pin_id` and language).
+
+## Traffic and budgets
+
+Every request is counted per day, route group and status in the `traffic`
+table — no addresses, no user agents, nothing that needs consent. An admin can
+read the totals at `GET /admin/usage` (today's routes, the month, a 30-day
+series, and translation use), or run `tools/traffic_report.py` on the server.
+
+Translation is metered in `usage`. When the translation path is added it must
+call `usage.record_translation(characters)`; the counter is compared with
+`HOTM_TRANSLATE_FREE_CHARS` (default 500,000) and the admin is emailed once at
+50%, 80% and 100% of the allowance. `HOTM_ADMIN_ALERT_EMAIL` overrides the
+recipient; otherwise the first user with `is_admin = 1` is used.
+
+## Endpoints
+
+**Pins**
+
+- `GET /pins?north=&south=&east=&west=&zoom=&limit=&seed=` — a page of pins:
+  `{pins, has_more, total, limit, seed}`. Pins at a lower zoom than `zoom` are
+  ignored. Candidates are filled from `zoom` upward; at each level a
+  deterministic hash of `seed` and the pin id chooses the sample, so the same
+  seed gives the same pins while panning. A new seed reshuffles. `has_more` is
+  true when pins were omitted.
+- `GET /pins/{id}` — one pin with joined `story`, safe `story_html`, and `rows`.
+- `GET /tags` — tag counts across public pins.
+- Any read of pins or tags first removes empty pins older than
+  `HOTM_EMPTY_PIN_DAYS`; the age is measured from `created_at`. A pin that has
+  gained a story is no longer a candidate. This is a lazy sweep, not a cron job.
+- `POST /pins` — create (signed in).
+- `PATCH /pins/{id}`, `POST /pins/{id}/update` — edit (owner).
+- `DELETE /pins/{id}`, `POST /pins/{id}/delete` — delete (owner).
+- `GET /media/...` — photographs.
+
+**Accounts**
+
+- `POST /auth/register` — create, or claim a legacy author with the same email.
+- `POST /auth/verify` — consume a verification token and sign that browser in, unless it already has a session.
+- `POST /auth/resend` — send another verification link.
+- `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
+- `POST /auth/forgot`, `POST /auth/reset` — one-hour reset links.
+
+The browser runtime's `rest` vocabulary is GET and POST only, so update and
+delete have POST aliases beside the PATCH and DELETE routes. The UI uses the
+POST forms.
+
+## Tests
+
+```bash
+cd api
+PYTHONPATH=. .venv/bin/pytest -q
+```
+
+The tests use a temporary database and mail log, and point the private seed at
+a nonexistent file, so they depend only on the public archive.

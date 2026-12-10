@@ -1,0 +1,545 @@
+"""API tests for the accounts and writing milestone.
+
+The database and mail log are created in a temporary directory before
+`app.main` is imported, because configuration is read once at import time.
+The private archive seed is pointed at a nonexistent file so the tests depend
+only on the public seed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+import pytest
+
+TMP = Path(tempfile.mkdtemp(prefix="hotm-test-"))
+os.environ["HOTM_DB"] = str(TMP / "test.db")
+os.environ["HOTM_PUBLIC_API_URL"] = "https://api.example.test"
+os.environ["HOTM_UI_ORIGIN"] = "http://localhost:8080"
+os.environ["HOTM_UI_URL"] = "https://example.test"
+os.environ["HOTM_MAIL_LOG"] = str(TMP / "mail.log")
+os.environ["HOTM_SMTP_HOST"] = ""
+os.environ["HOTM_PRIVATE_SEED"] = str(TMP / "no-private-seed.json")
+os.environ["HOTM_EMPTY_PIN_DAYS"] = "36500"
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import auth, db, usage  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture(autouse=True)
+def clear_rate_limits():
+    auth._attempts.clear()
+
+
+def pin_id(title: str) -> int:
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT id FROM pins WHERE title = ? AND private = 0", (title,)
+        ).fetchone()
+    assert row is not None, f"seed has no public pin called {title}"
+    return row["id"]
+
+
+def last_token(kind: str) -> str:
+    text = (TMP / "mail.log").read_text(encoding="utf-8")
+    block = text.rsplit("=== ", 1)[-1]
+    match = re.search(rf"\?{kind}=([A-Za-z0-9_\-]+)", block)
+    assert match is not None, f"no {kind} link in {block}"
+    return match.group(1)
+
+
+def register(client, email: str, password: str = "correct horse battery") -> None:
+    response = client.post(
+        "/auth/register",
+        json={"email": email, "name": "Test Person", "password": password},
+    )
+    assert response.status_code == 200, response.text
+    response = client.post("/auth/verify", json={"token": last_token("verify")})
+    assert response.status_code == 200, response.text
+
+
+def login(client, email: str, password: str = "correct horse battery") -> None:
+    response = client.post("/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+
+
+def test_health_reports_the_seeded_pins(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["pins"] == 72
+
+
+def test_pins_are_limited_and_ordered_by_zoom(client):
+    response = client.get(
+        "/pins",
+        params={"north": 60, "south": 35, "west": -10, "east": 20, "zoom": 6, "limit": 5},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    pins = body["pins"]
+    assert len(pins) == 5
+    assert pins[0]["zoom"] == 6
+    assert all(pin["private"] is False for pin in pins)
+    assert body["has_more"] is True
+    assert body["total"] > len(pins)
+    assert body["limit"] == 5
+    assert body["seed"]
+
+
+def test_bounds_must_be_complete(client):
+    response = client.get("/pins", params={"north": 60})
+    assert response.status_code == 400
+
+
+def test_private_pin_is_not_readable_anonymously(client):
+    with db.connect() as conn:
+        user_id = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        cursor = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format, private)
+            VALUES (?, 0, 0, 4, 'A private test pin', 'secret', 'markdown', 1)
+            """,
+            (user_id,),
+        )
+        private_id = cursor.lastrowid
+    try:
+        assert client.get(f"/pins/{private_id}").status_code == 404
+    finally:
+        with db.connect() as conn:
+            conn.execute("DELETE FROM pins WHERE id = ?", (private_id,))
+
+
+def test_story_is_returned_with_absolute_media(client):
+    response = client.get(f"/pins/{pin_id('Leeds')}")
+    assert response.status_code == 200
+    pin = response.json()
+    assert pin["title"] == "Leeds"
+    assert pin["author"] == "Tramontana"
+    assert "leeds" in pin["tags"]
+    assert "https://api.example.test/media/legacy/" in pin["story"]
+
+
+def test_tags_are_counted_from_public_pins(client):
+    response = client.get("/tags")
+    assert response.status_code == 200
+    tags = {tag["name"]: tag["count"] for tag in response.json()}
+    assert tags["leeds"] == 6
+    assert "apricale" not in tags
+
+
+def test_legacy_photo_is_served(client):
+    response = client.get("/media/legacy/2019/037/2/UK/Leeds/Leeds.jpg")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert len(response.content) > 1000
+
+
+def test_cors_allows_the_configured_ui_origin(client):
+    response = client.get("/health", headers={"Origin": "http://localhost:8080"})
+    assert response.headers["access-control-allow-origin"] == "http://localhost:8080"
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_register_verify_login_logout(client):
+    email = "alice@example.test"
+    response = client.post(
+        "/auth/register",
+        json={"email": email, "name": "Alice", "password": "correct horse battery"},
+    )
+    assert response.status_code == 200
+    assert "verification" in response.json()["message"].lower()
+
+    # Not signed in until the link is clicked.
+    assert client.post("/auth/login", json={
+        "email": email, "password": "correct horse battery"
+    }).status_code == 403
+
+    token = last_token("verify")
+    assert client.post("/auth/verify", json={"token": token}).status_code == 200
+    # Opening the link signs the browser in as well as verifying the address.
+    assert client.get("/auth/me").status_code == 200
+    # The token is single-use.
+    assert client.post("/auth/verify", json={"token": token}).status_code == 400
+
+    login(client, email)
+    me = client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["email"] == email
+    assert me.json()["email_verified"] is True
+
+    assert client.post("/auth/logout").status_code == 200
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_verification_keeps_an_existing_session(client):
+    register(client, "first-verify@example.test")
+    assert client.get("/auth/me").json()["email"] == "first-verify@example.test"
+
+    response = client.post("/auth/register", json={
+        "email": "second-verify@example.test",
+        "name": "Second Person",
+        "password": "correct horse battery",
+    })
+    assert response.status_code == 200
+    token = last_token("verify")
+    assert client.post("/auth/verify", json={"token": token}).status_code == 200
+
+    # The link verified the new address but did not sign the browser out of
+    # the account it was already using.
+    me = client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["email"] == "first-verify@example.test"
+
+
+def test_password_reset(client):
+    email = "bob@example.test"
+    register(client, email, "old password 123")
+
+    assert client.post("/auth/forgot", json={"email": email}).status_code == 200
+    token = last_token("reset")
+    response = client.post(
+        "/auth/reset", json={"token": token, "password": "new password 456"}
+    )
+    assert response.status_code == 200
+    assert client.post(
+        "/auth/login", json={"email": email, "password": "old password 123"}
+    ).status_code == 401
+    login(client, email, "new password 456")
+
+
+def test_owner_can_create_update_and_delete_a_pin(client):
+    email = "carol@example.test"
+    register(client, email)
+    login(client, email)
+
+    created = client.post(
+        "/pins",
+        json={
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "zoom": 15,
+            "title": "A test pin",
+            "story": "A **markdown** story.",
+            "tags": ["Test", "London"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    pin = created.json()
+    assert pin["mine"] is True
+    assert pin["tags"] == ["london", "test"]
+
+    updated = client.post(
+        f"/pins/{pin['id']}/update",
+        json={"title": "An edited test pin", "private": True},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["title"] == "An edited test pin"
+    assert updated.json()["private"] is True
+
+    # It is private now, so an anonymous reader cannot fetch it.
+    client.post("/auth/logout")
+    assert client.get(f"/pins/{pin['id']}").status_code == 404
+
+    # The owner can still delete it.
+    login(client, email)
+    deleted = client.post(f"/pins/{pin['id']}/delete")
+    assert deleted.status_code == 200
+    assert client.get(f"/pins/{pin['id']}").status_code == 404
+
+
+def test_another_user_cannot_delete_your_pin(client):
+    owner = "dave@example.test"
+    register(client, owner)
+    login(client, owner)
+    pin = client.post(
+        "/pins",
+        json={"latitude": 1, "longitude": 1, "zoom": 4, "title": "Dave's pin"},
+    ).json()
+    client.post("/auth/logout")
+
+    register(client, "erin@example.test")
+    login(client, "erin@example.test")
+    assert client.post(f"/pins/{pin['id']}/delete").status_code == 403
+
+
+def test_admin_author_is_not_named(client):
+    email = "admin-pins@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={"latitude": 3, "longitude": 3, "zoom": 4, "title": "A staff pin"},
+    ).json()
+    assert pin["author"] == "Test Person"
+
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (email,))
+        conn.commit()
+
+    assert client.get(f"/pins/{pin['id']}").json()["author"] == ""
+    listing = client.get(
+        "/pins",
+        params={"north": 10, "south": 0, "west": 0, "east": 10, "zoom": 4, "limit": 100},
+    )
+    assert listing.status_code == 200
+    found = [item for item in listing.json()["pins"] if item["id"] == pin["id"]]
+    assert found and found[0]["author"] == ""
+
+
+def test_legacy_author_can_claim_their_pins(client):
+    email = "graham@eclecity.net"
+    register(client, email, "a long enough password")
+    login(client, email, "a long enough password")
+
+    # The 2019 pins are already owned by the legacy row with this address.
+    response = client.get(
+        "/pins",
+        params={"north": 60, "south": 35, "west": -10, "east": 20, "zoom": 4, "limit": 100},
+    )
+    assert response.status_code == 200
+    assert any(pin["mine"] for pin in response.json()["pins"])
+
+
+def test_markdown_story_is_sanitised(client):
+    email = "frank@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 2,
+            "longitude": 2,
+            "zoom": 4,
+            "title": "Sanitise me",
+            "story": '<img src=x onerror="alert(1)"> **safe**',
+        },
+    ).json()
+    html = pin["story_html"]
+    assert "onerror" not in html
+    assert "<strong>safe</strong>" in html
+    client.post(f"/pins/{pin['id']}/delete")
+
+
+def test_old_empty_pins_are_purged_on_retrieval(client):
+    from app import pins
+
+    with db.connect() as conn:
+        user_id = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        old = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format,
+                 private, created_at, updated_at)
+            VALUES (?, 3, 3, 4, 'Old empty pin', '', 'markdown', 0,
+                    datetime('now', '-31 days'), datetime('now', '-31 days'))
+            """,
+            (user_id,),
+        ).lastrowid
+        recent = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format,
+                 private, created_at, updated_at)
+            VALUES (?, 3, 3, 4, 'Recent empty pin', '', 'markdown', 0,
+                    datetime('now'), datetime('now'))
+            """,
+            (user_id,),
+        ).lastrowid
+
+    previous = pins.settings.empty_pin_days
+    object.__setattr__(pins.settings, "empty_pin_days", 30)
+    try:
+        # Retrieval runs the sweep; the old pin is gone, the recent one stays.
+        assert client.get(f"/pins/{old}").status_code == 404
+        assert client.get(f"/pins/{recent}").status_code == 200
+    finally:
+        object.__setattr__(pins.settings, "empty_pin_days", previous)
+        with db.connect() as conn:
+            conn.execute("DELETE FROM pins WHERE id = ?", (recent,))
+
+
+
+
+def test_legacy_story_becomes_markdown_rows(client):
+    pin = client.get(f"/pins/{pin_id('Leeds')}").json()
+    assert len(pin["rows"]) >= 2
+    assert pin["story"].startswith("![")
+    assert "<p" not in pin["story"]
+    assert all(row["format"] == "text" and row["markdown"] for row in pin["rows"])
+    assert "<p>" in pin["story_html"]
+
+
+def test_new_story_is_stored_as_a_json_envelope(client):
+    email = "story-sections@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 4, "longitude": 4, "zoom": 4,
+            "title": "A sectioned pin",
+            "story": "First paragraph.\n\nSecond paragraph.",
+        },
+    ).json()
+    assert len(pin["rows"]) == 1
+    assert pin["rows"][0]["format"] == "text"
+    assert pin["rows"][0]["markdown"] == pin["story"]
+
+    with db.connect() as conn:
+        stored = conn.execute(
+            "SELECT story, story_format FROM pins WHERE id = ?", (pin["id"],)
+        ).fetchone()
+    assert stored["story_format"] == "markdown"
+    envelope = json.loads(stored["story"])
+    assert envelope["version"] == 2
+    assert envelope["rows"][0]["markdown"] == pin["rows"][0]["markdown"]
+
+    empty = client.post(
+        "/pins",
+        json={"latitude": 4, "longitude": 4, "zoom": 4, "title": "An empty pin"},
+    ).json()
+    with db.connect() as conn:
+        blank = conn.execute(
+            "SELECT story FROM pins WHERE id = ?", (empty["id"],)
+        ).fetchone()
+    # Blank stays blank so the lazy sweep still recognises it.
+    assert blank["story"] == ""
+
+
+def test_flat_html_rows_are_converted_on_migration(client):
+    with db.connect() as conn:
+        owner = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        cursor = conn.execute(
+            "INSERT INTO pins (user_id, latitude, longitude, zoom, title, story, story_format)"
+            " VALUES (?, 5, 5, 4, 'A flat row', ?, 'html')",
+            (owner, "<p>Hello</p><p><img src=\"/media/x.jpg\" /></p>"),
+        )
+        conn.commit()
+        db._migrate(conn)
+        row = conn.execute(
+            "SELECT story, story_format FROM pins WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+        conn.execute("DELETE FROM pins WHERE id = ?", (cursor.lastrowid,))
+        conn.commit()
+
+    assert row["story_format"] == "markdown"
+    rows = json.loads(row["story"])["rows"]
+    assert rows[0]["markdown"] == "Hello"
+    assert rows[1]["markdown"] == "![](/media/x.jpg)"
+
+
+def test_pins_ignore_lower_zoom_levels(client):
+    response = client.get(
+        "/pins",
+        params={"north": 90, "south": -90, "west": -180, "east": 180, "zoom": 10, "limit": 100},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pins"]
+    assert all(pin["zoom"] >= 10 for pin in body["pins"])
+
+
+def test_pins_fill_current_then_higher_levels(client):
+    response = client.get(
+        "/pins",
+        params={"north": 90, "south": -90, "west": -180, "east": 180, "zoom": 6, "limit": 100},
+    )
+    body = response.json()
+    levels = [pin["zoom"] for pin in body["pins"]]
+    assert levels == sorted(levels)
+    assert all(level >= 6 for level in levels)
+    assert body["has_more"] is False
+
+
+def test_pin_seed_is_stable(client):
+    params = {
+        "north": 90, "south": -90, "west": -180, "east": 180,
+        "zoom": 4, "limit": 5, "seed": "alpha",
+    }
+    first = client.get("/pins", params=params).json()
+    second = client.get("/pins", params=params).json()
+    assert first["seed"] == "alpha"
+    assert [pin["id"] for pin in first["pins"]] == [pin["id"] for pin in second["pins"]]
+    assert len(first["pins"]) == 5
+    assert first["has_more"] is True
+
+def test_traffic_is_counted(client):
+    client.get("/health")
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT count FROM traffic WHERE day = ? AND route = '/health'",
+            (usage.today(),),
+        ).fetchone()
+    assert row is not None and row["count"] >= 1
+
+
+def test_admin_usage_and_translation_alerts(client):
+    client.post("/auth/logout")
+    assert client.get("/admin/usage").status_code == 401
+
+    email = "usage-admin@example.test"
+    register(client, email)
+    login(client, email)
+    assert client.get("/admin/usage").status_code == 403
+
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (email,))
+        conn.commit()
+
+    body = client.get("/admin/usage").json()
+    assert "today" in body and "translation" in body
+
+    budget = usage.settings.translate_free_chars
+    usage.record_translation(int(budget * 0.81))
+    with db.connect() as conn:
+        keys = {row["key"] for row in conn.execute("SELECT key FROM alerts")}
+    assert any(key.endswith(":50") for key in keys)
+    assert any(key.endswith(":80") for key in keys)
+    assert not any(key.endswith(":100") for key in keys)
+
+    # A second crossing does not send the same threshold again.
+    count = len(keys)
+    usage.record_translation(1)
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM alerts").fetchone()[0] == count
+
+    # 100% is announced once.
+    usage.record_translation(int(budget * 0.2))
+    with db.connect() as conn:
+        keys = {row["key"] for row in conn.execute("SELECT key FROM alerts")}
+    assert any(key.endswith(":100") for key in keys)
+
+def test_pin_records_its_language(client):
+    email = "lang-pin@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "lang": "fr", "latitude": 6, "longitude": 6, "zoom": 4,
+            "title": "Une épingle",
+        },
+    ).json()
+    assert pin["lang"] == "fr"
+    assert client.get(f"/pins/{pin['id']}").json()["lang"] == "fr"
+
+    default = client.post(
+        "/pins",
+        json={"latitude": 6, "longitude": 6, "zoom": 4, "title": "A default pin"},
+    ).json()
+    assert default["lang"] == "en"
+

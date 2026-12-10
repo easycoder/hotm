@@ -1,0 +1,2476 @@
+{
+ "generated": "2026-12-10",
+ "sources": {
+  "countries": "https://raw.githubusercontent.com/mledoze/countries/master/countries.json (ODbL)",
+  "subdivisions": "https://raw.githubusercontent.com/dr5hn/countries-states-cities-database/master/json/states.json (ODbL)",
+  "population": "World Bank SP.POP.TOTL 2023 (CC BY 4.0)"
+ },
+ "countries": [
+  {
+   "code": "AU",
+   "title": "Australia 🇦🇺",
+   "latitude": -27,
+   "longitude": 133,
+   "zoom": 3,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "7,692,024 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "26,659,922 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Australian dollar ($)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Canberra"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Oceania · Australia and New Zealand"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "AU / AUS"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+61"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".au"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Australian Capital Territory"
+      },
+      {
+       "text": "New South Wales"
+      },
+      {
+       "text": "Northern Territory"
+      },
+      {
+       "text": "Queensland"
+      },
+      {
+       "text": "South Australia"
+      },
+      {
+       "text": "Tasmania"
+      },
+      {
+       "text": "Victoria"
+      },
+      {
+       "text": "Western Australia"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Australia"
+    }
+   ]
+  },
+  {
+   "code": "BR",
+   "title": "Brazil 🇧🇷",
+   "latitude": -10,
+   "longitude": -55,
+   "zoom": 3,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "8,515,767 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "211,140,729 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Portuguese"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Brazilian real (R$)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Brasília"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Americas · South America"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "BR / BRA"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+55"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".br"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Acre"
+      },
+      {
+       "text": "Alagoas"
+      },
+      {
+       "text": "Amapá"
+      },
+      {
+       "text": "Amazonas"
+      },
+      {
+       "text": "Bahia"
+      },
+      {
+       "text": "Ceará"
+      },
+      {
+       "text": "Distrito Federal"
+      },
+      {
+       "text": "Espírito Santo"
+      },
+      {
+       "text": "Goiás"
+      },
+      {
+       "text": "Maranhão"
+      },
+      {
+       "text": "Mato Grosso"
+      },
+      {
+       "text": "Mato Grosso do Sul"
+      },
+      {
+       "text": "Minas Gerais"
+      },
+      {
+       "text": "Pará"
+      },
+      {
+       "text": "Paraíba"
+      },
+      {
+       "text": "Paraná"
+      },
+      {
+       "text": "Pernambuco"
+      },
+      {
+       "text": "Piauí"
+      },
+      {
+       "text": "Rio de Janeiro"
+      },
+      {
+       "text": "Rio Grande do Norte"
+      },
+      {
+       "text": "Rio Grande do Sul"
+      },
+      {
+       "text": "Rondônia"
+      },
+      {
+       "text": "Roraima"
+      },
+      {
+       "text": "Santa Catarina"
+      },
+      {
+       "text": "São Paulo"
+      },
+      {
+       "text": "Sergipe"
+      },
+      {
+       "text": "Tocantins"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Brazil"
+    }
+   ]
+  },
+  {
+   "code": "CA",
+   "title": "Canada 🇨🇦",
+   "latitude": 60,
+   "longitude": -95,
+   "zoom": 3,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "9,984,670 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "40,049,088 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English, French"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Canadian dollar ($)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Ottawa"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Americas · North America"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "CA / CAN"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+1204"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".ca"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Alberta"
+      },
+      {
+       "text": "British Columbia"
+      },
+      {
+       "text": "Manitoba"
+      },
+      {
+       "text": "New Brunswick"
+      },
+      {
+       "text": "Newfoundland and Labrador"
+      },
+      {
+       "text": "Northwest Territories"
+      },
+      {
+       "text": "Nova Scotia"
+      },
+      {
+       "text": "Nunavut"
+      },
+      {
+       "text": "Ontario"
+      },
+      {
+       "text": "Prince Edward Island"
+      },
+      {
+       "text": "Quebec"
+      },
+      {
+       "text": "Saskatchewan"
+      },
+      {
+       "text": "Yukon"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Canada"
+    }
+   ]
+  },
+  {
+   "code": "CN",
+   "title": "China 🇨🇳",
+   "latitude": 35,
+   "longitude": 105,
+   "zoom": 3,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "9,706,961 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "1,410,710,000 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Chinese"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Chinese yuan (¥)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Beijing"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Asia · Eastern Asia"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "CN / CHN"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+86"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".cn, .中国, .中國, .公司, .网络"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Anhui"
+      },
+      {
+       "text": "Beijing"
+      },
+      {
+       "text": "Chongqing"
+      },
+      {
+       "text": "Fujian"
+      },
+      {
+       "text": "Gansu"
+      },
+      {
+       "text": "Guangdong"
+      },
+      {
+       "text": "Guangxi"
+      },
+      {
+       "text": "Guizhou"
+      },
+      {
+       "text": "Hainan"
+      },
+      {
+       "text": "Hebei"
+      },
+      {
+       "text": "Heilongjiang"
+      },
+      {
+       "text": "Henan"
+      },
+      {
+       "text": "Hong Kong SAR"
+      },
+      {
+       "text": "Hubei"
+      },
+      {
+       "text": "Hunan"
+      },
+      {
+       "text": "Inner Mongolia"
+      },
+      {
+       "text": "Jiangsu"
+      },
+      {
+       "text": "Jiangxi"
+      },
+      {
+       "text": "Jilin"
+      },
+      {
+       "text": "Liaoning"
+      },
+      {
+       "text": "Macau SAR"
+      },
+      {
+       "text": "Ningxia"
+      },
+      {
+       "text": "Qinghai"
+      },
+      {
+       "text": "Shaanxi"
+      },
+      {
+       "text": "Shandong"
+      },
+      {
+       "text": "Shanghai"
+      },
+      {
+       "text": "Shanxi"
+      },
+      {
+       "text": "Sichuan"
+      },
+      {
+       "text": "Taiwan"
+      },
+      {
+       "text": "Tianjin"
+      },
+      {
+       "text": "Tibet"
+      },
+      {
+       "text": "Xinjiang"
+      },
+      {
+       "text": "Yunnan"
+      },
+      {
+       "text": "Zhejiang"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/China"
+    }
+   ]
+  },
+  {
+   "code": "EG",
+   "title": "Egypt 🇪🇬",
+   "latitude": 27,
+   "longitude": 30,
+   "zoom": 4,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "1,002,450 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "114,535,772 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Arabic"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Egyptian pound (£)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Cairo"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Africa · Northern Africa"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "EG / EGY"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+20"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".eg, .مصر"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Alexandria"
+      },
+      {
+       "text": "Aswan"
+      },
+      {
+       "text": "Asyut"
+      },
+      {
+       "text": "Beheira"
+      },
+      {
+       "text": "Beni Suef"
+      },
+      {
+       "text": "Cairo"
+      },
+      {
+       "text": "Dakahlia"
+      },
+      {
+       "text": "Damietta"
+      },
+      {
+       "text": "Faiyum"
+      },
+      {
+       "text": "Gharbia"
+      },
+      {
+       "text": "Giza"
+      },
+      {
+       "text": "Ismailia"
+      },
+      {
+       "text": "Kafr El-Sheikh"
+      },
+      {
+       "text": "Luxor"
+      },
+      {
+       "text": "Matrouh"
+      },
+      {
+       "text": "Minya"
+      },
+      {
+       "text": "Monufia"
+      },
+      {
+       "text": "New Valley"
+      },
+      {
+       "text": "North Sinai"
+      },
+      {
+       "text": "Port Said"
+      },
+      {
+       "text": "Qalyubia"
+      },
+      {
+       "text": "Qena"
+      },
+      {
+       "text": "Red Sea"
+      },
+      {
+       "text": "Sharqia"
+      },
+      {
+       "text": "Sohag"
+      },
+      {
+       "text": "South Sinai"
+      },
+      {
+       "text": "Suez"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Egypt"
+    }
+   ]
+  },
+  {
+   "code": "FR",
+   "title": "France 🇫🇷",
+   "latitude": 46,
+   "longitude": 2,
+   "zoom": 5,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "551,695 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "68,372,286 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "French"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Paris"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Western Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "FR / FRA"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+33"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".fr"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Auvergne-Rhône-Alpes"
+      },
+      {
+       "text": "Bourgogne-Franche-Comté"
+      },
+      {
+       "text": "Bretagne"
+      },
+      {
+       "text": "Centre-Val de Loire"
+      },
+      {
+       "text": "Clipperton"
+      },
+      {
+       "text": "Corse"
+      },
+      {
+       "text": "French Guiana"
+      },
+      {
+       "text": "French Polynesia"
+      },
+      {
+       "text": "French Southern and Antarctic Lands"
+      },
+      {
+       "text": "Grand-Est"
+      },
+      {
+       "text": "Guadeloupe"
+      },
+      {
+       "text": "Hauts-de-France"
+      },
+      {
+       "text": "Île-de-France"
+      },
+      {
+       "text": "La Réunion"
+      },
+      {
+       "text": "Martinique"
+      },
+      {
+       "text": "Mayotte"
+      },
+      {
+       "text": "Normandie"
+      },
+      {
+       "text": "Nouvelle-Aquitaine"
+      },
+      {
+       "text": "Nouvelle-Calédonie"
+      },
+      {
+       "text": "Occitanie"
+      },
+      {
+       "text": "Pays-de-la-Loire"
+      },
+      {
+       "text": "Provence-Alpes-Côte-d’Azur"
+      },
+      {
+       "text": "Saint Pierre and Miquelon"
+      },
+      {
+       "text": "Saint-Barthélemy"
+      },
+      {
+       "text": "Saint-Martin"
+      },
+      {
+       "text": "Wallis and Futuna"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/France"
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "title": "Germany 🇩🇪",
+   "latitude": 51,
+   "longitude": 9,
+   "zoom": 5,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "357,114 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "83,287,273 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "German"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Berlin"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Western Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "DE / DEU"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+49"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".de"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Baden-Württemberg"
+      },
+      {
+       "text": "Bavaria"
+      },
+      {
+       "text": "Berlin"
+      },
+      {
+       "text": "Brandenburg"
+      },
+      {
+       "text": "Bremen"
+      },
+      {
+       "text": "Hamburg"
+      },
+      {
+       "text": "Hessen"
+      },
+      {
+       "text": "Lower Saxony"
+      },
+      {
+       "text": "Mecklenburg-Vorpommern"
+      },
+      {
+       "text": "North Rhine-Westphalia"
+      },
+      {
+       "text": "Rhineland-Palatinate"
+      },
+      {
+       "text": "Saarland"
+      },
+      {
+       "text": "Saxony"
+      },
+      {
+       "text": "Saxony-Anhalt"
+      },
+      {
+       "text": "Schleswig-Holstein"
+      },
+      {
+       "text": "Thuringia"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Germany"
+    }
+   ]
+  },
+  {
+   "code": "IN",
+   "title": "India 🇮🇳",
+   "latitude": 20,
+   "longitude": 77,
+   "zoom": 4,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "3,287,590 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "1,438,069,596 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English, Hindi, Tamil"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Indian rupee (₹)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "New Delhi"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Asia · Southern Asia"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "IN / IND"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+91"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".in"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Andaman and Nicobar Islands"
+      },
+      {
+       "text": "Andhra Pradesh"
+      },
+      {
+       "text": "Arunachal Pradesh"
+      },
+      {
+       "text": "Assam"
+      },
+      {
+       "text": "Bihar"
+      },
+      {
+       "text": "Chandigarh"
+      },
+      {
+       "text": "Chhattisgarh"
+      },
+      {
+       "text": "Dadra and Nagar Haveli and Daman and Diu"
+      },
+      {
+       "text": "Delhi"
+      },
+      {
+       "text": "Goa"
+      },
+      {
+       "text": "Gujarat"
+      },
+      {
+       "text": "Haryana"
+      },
+      {
+       "text": "Himachal Pradesh"
+      },
+      {
+       "text": "Jammu and Kashmir"
+      },
+      {
+       "text": "Jharkhand"
+      },
+      {
+       "text": "Karnataka"
+      },
+      {
+       "text": "Kerala"
+      },
+      {
+       "text": "Ladakh"
+      },
+      {
+       "text": "Lakshadweep"
+      },
+      {
+       "text": "Madhya Pradesh"
+      },
+      {
+       "text": "Maharashtra"
+      },
+      {
+       "text": "Manipur"
+      },
+      {
+       "text": "Meghalaya"
+      },
+      {
+       "text": "Mizoram"
+      },
+      {
+       "text": "Nagaland"
+      },
+      {
+       "text": "Odisha"
+      },
+      {
+       "text": "Puducherry"
+      },
+      {
+       "text": "Punjab"
+      },
+      {
+       "text": "Rajasthan"
+      },
+      {
+       "text": "Sikkim"
+      },
+      {
+       "text": "Tamil Nadu"
+      },
+      {
+       "text": "Telangana"
+      },
+      {
+       "text": "Tripura"
+      },
+      {
+       "text": "Uttar Pradesh"
+      },
+      {
+       "text": "Uttarakhand"
+      },
+      {
+       "text": "West Bengal"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/India"
+    }
+   ]
+  },
+  {
+   "code": "IE",
+   "title": "Ireland 🇮🇪",
+   "latitude": 53,
+   "longitude": -8,
+   "zoom": 7,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "70,273 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "5,311,538 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English, Irish"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Dublin"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Northern Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "IE / IRL"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+353"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".ie"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Carlow"
+      },
+      {
+       "text": "Cavan"
+      },
+      {
+       "text": "Clare"
+      },
+      {
+       "text": "Cork"
+      },
+      {
+       "text": "Donegal"
+      },
+      {
+       "text": "Dublin"
+      },
+      {
+       "text": "Galway"
+      },
+      {
+       "text": "Kerry"
+      },
+      {
+       "text": "Kildare"
+      },
+      {
+       "text": "Kilkenny"
+      },
+      {
+       "text": "Laois"
+      },
+      {
+       "text": "Leitrim"
+      },
+      {
+       "text": "Limerick"
+      },
+      {
+       "text": "Longford"
+      },
+      {
+       "text": "Louth"
+      },
+      {
+       "text": "Mayo"
+      },
+      {
+       "text": "Meath"
+      },
+      {
+       "text": "Monaghan"
+      },
+      {
+       "text": "Offaly"
+      },
+      {
+       "text": "Roscommon"
+      },
+      {
+       "text": "Sligo"
+      },
+      {
+       "text": "Tipperary"
+      },
+      {
+       "text": "Waterford"
+      },
+      {
+       "text": "Westmeath"
+      },
+      {
+       "text": "Wexford"
+      },
+      {
+       "text": "Wicklow"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Ireland"
+    }
+   ]
+  },
+  {
+   "code": "IT",
+   "title": "Italy 🇮🇹",
+   "latitude": 42.83333333,
+   "longitude": 12.83333333,
+   "zoom": 5,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "301,336 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "58,984,216 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Italian"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Rome"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Southern Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "IT / ITA"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+39"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".it"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Abruzzo"
+      },
+      {
+       "text": "Aosta Valley"
+      },
+      {
+       "text": "Apulia"
+      },
+      {
+       "text": "Basilicata"
+      },
+      {
+       "text": "Calabria"
+      },
+      {
+       "text": "Campania"
+      },
+      {
+       "text": "Emilia-Romagna"
+      },
+      {
+       "text": "Friuli–Venezia Giulia"
+      },
+      {
+       "text": "Lazio"
+      },
+      {
+       "text": "Liguria"
+      },
+      {
+       "text": "Lombardy"
+      },
+      {
+       "text": "Marche"
+      },
+      {
+       "text": "Molise"
+      },
+      {
+       "text": "Piedmont"
+      },
+      {
+       "text": "Sardinia"
+      },
+      {
+       "text": "Sicily"
+      },
+      {
+       "text": "Trentino-South Tyrol"
+      },
+      {
+       "text": "Tuscany"
+      },
+      {
+       "text": "Umbria"
+      },
+      {
+       "text": "Veneto"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Italy"
+    }
+   ]
+  },
+  {
+   "code": "JP",
+   "title": "Japan 🇯🇵",
+   "latitude": 36,
+   "longitude": 138,
+   "zoom": 5,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "377,930 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "124,516,650 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Japanese"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Japanese yen (¥)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Tokyo"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Asia · Eastern Asia"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "JP / JPN"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+81"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".jp, .みんな"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Aichi"
+      },
+      {
+       "text": "Akita"
+      },
+      {
+       "text": "Aomori"
+      },
+      {
+       "text": "Chiba"
+      },
+      {
+       "text": "Ehime"
+      },
+      {
+       "text": "Fukui"
+      },
+      {
+       "text": "Fukuoka"
+      },
+      {
+       "text": "Fukushima"
+      },
+      {
+       "text": "Gifu"
+      },
+      {
+       "text": "Gunma"
+      },
+      {
+       "text": "Hiroshima"
+      },
+      {
+       "text": "Hokkaidō"
+      },
+      {
+       "text": "Hyōgo"
+      },
+      {
+       "text": "Ibaraki"
+      },
+      {
+       "text": "Ishikawa"
+      },
+      {
+       "text": "Iwate"
+      },
+      {
+       "text": "Kagawa"
+      },
+      {
+       "text": "Kagoshima"
+      },
+      {
+       "text": "Kanagawa"
+      },
+      {
+       "text": "Kōchi"
+      },
+      {
+       "text": "Kumamoto"
+      },
+      {
+       "text": "Kyōto"
+      },
+      {
+       "text": "Mie"
+      },
+      {
+       "text": "Miyagi"
+      },
+      {
+       "text": "Miyazaki"
+      },
+      {
+       "text": "Nagano"
+      },
+      {
+       "text": "Nagasaki"
+      },
+      {
+       "text": "Nara"
+      },
+      {
+       "text": "Niigata"
+      },
+      {
+       "text": "Ōita"
+      },
+      {
+       "text": "Okayama"
+      },
+      {
+       "text": "Okinawa"
+      },
+      {
+       "text": "Ōsaka"
+      },
+      {
+       "text": "Saga"
+      },
+      {
+       "text": "Saitama"
+      },
+      {
+       "text": "Shiga"
+      },
+      {
+       "text": "Shimane"
+      },
+      {
+       "text": "Shizuoka"
+      },
+      {
+       "text": "Tochigi"
+      },
+      {
+       "text": "Tokushima"
+      },
+      {
+       "text": "Tokyo"
+      },
+      {
+       "text": "Tottori"
+      },
+      {
+       "text": "Toyama"
+      },
+      {
+       "text": "Wakayama"
+      },
+      {
+       "text": "Yamagata"
+      },
+      {
+       "text": "Yamaguchi"
+      },
+      {
+       "text": "Yamanashi"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Japan"
+    }
+   ]
+  },
+  {
+   "code": "MX",
+   "title": "Mexico 🇲🇽",
+   "latitude": 23,
+   "longitude": -102,
+   "zoom": 4,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "1,964,375 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "129,739,759 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Spanish"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Mexican peso ($)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Mexico City"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Americas · North America"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "MX / MEX"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+52"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".mx"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Aguascalientes"
+      },
+      {
+       "text": "Baja California"
+      },
+      {
+       "text": "Baja California Sur"
+      },
+      {
+       "text": "Campeche"
+      },
+      {
+       "text": "Chiapas"
+      },
+      {
+       "text": "Chihuahua"
+      },
+      {
+       "text": "Ciudad de México"
+      },
+      {
+       "text": "Coahuila de Zaragoza"
+      },
+      {
+       "text": "Colima"
+      },
+      {
+       "text": "Durango"
+      },
+      {
+       "text": "Estado de México"
+      },
+      {
+       "text": "Guanajuato"
+      },
+      {
+       "text": "Guerrero"
+      },
+      {
+       "text": "Hidalgo"
+      },
+      {
+       "text": "Jalisco"
+      },
+      {
+       "text": "Michoacán de Ocampo"
+      },
+      {
+       "text": "Morelos"
+      },
+      {
+       "text": "Nayarit"
+      },
+      {
+       "text": "Nuevo León"
+      },
+      {
+       "text": "Oaxaca"
+      },
+      {
+       "text": "Puebla"
+      },
+      {
+       "text": "Querétaro"
+      },
+      {
+       "text": "Quintana Roo"
+      },
+      {
+       "text": "San Luis Potosí"
+      },
+      {
+       "text": "Sinaloa"
+      },
+      {
+       "text": "Sonora"
+      },
+      {
+       "text": "Tabasco"
+      },
+      {
+       "text": "Tamaulipas"
+      },
+      {
+       "text": "Tlaxcala"
+      },
+      {
+       "text": "Veracruz de Ignacio de la Llave"
+      },
+      {
+       "text": "Yucatán"
+      },
+      {
+       "text": "Zacatecas"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Mexico"
+    }
+   ]
+  },
+  {
+   "code": "NL",
+   "title": "Netherlands 🇳🇱",
+   "latitude": 52.5,
+   "longitude": 5.75,
+   "zoom": 7,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "41,850 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "17,877,117 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Dutch"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Amsterdam"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Western Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "NL / NLD"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+31"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".nl"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Drenthe"
+      },
+      {
+       "text": "Flevoland"
+      },
+      {
+       "text": "Friesland"
+      },
+      {
+       "text": "Gelderland"
+      },
+      {
+       "text": "Groningen"
+      },
+      {
+       "text": "Limburg"
+      },
+      {
+       "text": "North Brabant"
+      },
+      {
+       "text": "North Holland"
+      },
+      {
+       "text": "Overijssel"
+      },
+      {
+       "text": "South Holland"
+      },
+      {
+       "text": "Utrecht"
+      },
+      {
+       "text": "Zeeland"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Netherlands"
+    }
+   ]
+  },
+  {
+   "code": "PT",
+   "title": "Portugal 🇵🇹",
+   "latitude": 39.5,
+   "longitude": -8,
+   "zoom": 7,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "92,090 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "10,578,174 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Portuguese"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Lisbon"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Southern Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "PT / PRT"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+351"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".pt"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Açores"
+      },
+      {
+       "text": "Aveiro"
+      },
+      {
+       "text": "Beja"
+      },
+      {
+       "text": "Braga"
+      },
+      {
+       "text": "Bragança"
+      },
+      {
+       "text": "Castelo Branco"
+      },
+      {
+       "text": "Coimbra"
+      },
+      {
+       "text": "Évora"
+      },
+      {
+       "text": "Faro"
+      },
+      {
+       "text": "Guarda"
+      },
+      {
+       "text": "Leiria"
+      },
+      {
+       "text": "Lisbon"
+      },
+      {
+       "text": "Madeira"
+      },
+      {
+       "text": "Portalegre"
+      },
+      {
+       "text": "Porto"
+      },
+      {
+       "text": "Santarém"
+      },
+      {
+       "text": "Setúbal"
+      },
+      {
+       "text": "Viana do Castelo"
+      },
+      {
+       "text": "Vila Real"
+      },
+      {
+       "text": "Viseu"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Portugal"
+    }
+   ]
+  },
+  {
+   "code": "ZA",
+   "title": "South Africa 🇿🇦",
+   "latitude": -29,
+   "longitude": 24,
+   "zoom": 4,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "1,221,037 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "63,212,384 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Afrikaans, English, Northern Sotho, Southern Ndebele, Southern Sotho, Swazi, Tsonga, Tswana, Venda, Xhosa, Zulu"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "South African rand (R)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Pretoria, Bloemfontein, Cape Town"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Africa · Southern Africa"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "ZA / ZAF"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+27"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".za"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Eastern Cape"
+      },
+      {
+       "text": "Free State"
+      },
+      {
+       "text": "Gauteng"
+      },
+      {
+       "text": "KwaZulu-Natal"
+      },
+      {
+       "text": "Limpopo"
+      },
+      {
+       "text": "Mpumalanga"
+      },
+      {
+       "text": "North West"
+      },
+      {
+       "text": "Northern Cape"
+      },
+      {
+       "text": "Western Cape"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/South_Africa"
+    }
+   ]
+  },
+  {
+   "code": "ES",
+   "title": "Spain 🇪🇸",
+   "latitude": 40,
+   "longitude": -4,
+   "zoom": 5,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "505,992 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "48,352,528 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "Spanish"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "Euro (€)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Madrid"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Southern Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "ES / ESP"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+34"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".es"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Andalusia"
+      },
+      {
+       "text": "Aragon"
+      },
+      {
+       "text": "Asturias, Principality of"
+      },
+      {
+       "text": "Balearic Islands"
+      },
+      {
+       "text": "Basque Country"
+      },
+      {
+       "text": "Canary Islands"
+      },
+      {
+       "text": "Cantabria"
+      },
+      {
+       "text": "Castile and Leon"
+      },
+      {
+       "text": "Castilla-La Mancha"
+      },
+      {
+       "text": "Catalonia"
+      },
+      {
+       "text": "Ceuta"
+      },
+      {
+       "text": "Community of Madrid"
+      },
+      {
+       "text": "Extremadura"
+      },
+      {
+       "text": "Galicia"
+      },
+      {
+       "text": "La Rioja"
+      },
+      {
+       "text": "Melilla"
+      },
+      {
+       "text": "Navarre"
+      },
+      {
+       "text": "Region of Murcia"
+      },
+      {
+       "text": "Valencian Community"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Spain"
+    }
+   ]
+  },
+  {
+   "code": "GB",
+   "title": "United Kingdom 🇬🇧",
+   "latitude": 54,
+   "longitude": -2,
+   "zoom": 6,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "242,900 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "68,526,000 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "British pound (£)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "London"
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Europe · Northern Europe"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "GB / GBR"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+44"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".uk"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "England"
+      },
+      {
+       "text": "Northern Ireland"
+      },
+      {
+       "text": "Scotland"
+      },
+      {
+       "text": "Wales"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/United_Kingdom"
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "title": "United States 🇺🇸",
+   "latitude": 38,
+   "longitude": -97,
+   "zoom": 3,
+   "rows": [
+    {
+     "format": "fact",
+     "label": "Land area",
+     "value": "9,372,610 km²"
+    },
+    {
+     "format": "fact",
+     "label": "Population",
+     "value": "336,755,052 (World Bank, 2023)"
+    },
+    {
+     "format": "fact",
+     "label": "Languages",
+     "value": "English"
+    },
+    {
+     "format": "fact",
+     "label": "Currency",
+     "value": "United States dollar ($)"
+    },
+    {
+     "format": "fact",
+     "label": "Capital",
+     "value": "Washington D.C."
+    },
+    {
+     "format": "fact",
+     "label": "Region",
+     "value": "Americas · North America"
+    },
+    {
+     "format": "fact",
+     "label": "ISO code",
+     "value": "US / USA"
+    },
+    {
+     "format": "fact",
+     "label": "Calling code",
+     "value": "+1201"
+    },
+    {
+     "format": "fact",
+     "label": "Internet TLD",
+     "value": ".us"
+    },
+    {
+     "format": "list",
+     "label": "States and provinces",
+     "items": [
+      {
+       "text": "Alabama"
+      },
+      {
+       "text": "Alaska"
+      },
+      {
+       "text": "American Samoa"
+      },
+      {
+       "text": "Arizona"
+      },
+      {
+       "text": "Arkansas"
+      },
+      {
+       "text": "California"
+      },
+      {
+       "text": "Colorado"
+      },
+      {
+       "text": "Connecticut"
+      },
+      {
+       "text": "Delaware"
+      },
+      {
+       "text": "District of Columbia"
+      },
+      {
+       "text": "Florida"
+      },
+      {
+       "text": "Georgia"
+      },
+      {
+       "text": "Guam"
+      },
+      {
+       "text": "Hawaii"
+      },
+      {
+       "text": "Idaho"
+      },
+      {
+       "text": "Illinois"
+      },
+      {
+       "text": "Indiana"
+      },
+      {
+       "text": "Iowa"
+      },
+      {
+       "text": "Kansas"
+      },
+      {
+       "text": "Kentucky"
+      },
+      {
+       "text": "Louisiana"
+      },
+      {
+       "text": "Maine"
+      },
+      {
+       "text": "Maryland"
+      },
+      {
+       "text": "Massachusetts"
+      },
+      {
+       "text": "Michigan"
+      },
+      {
+       "text": "Minnesota"
+      },
+      {
+       "text": "Mississippi"
+      },
+      {
+       "text": "Missouri"
+      },
+      {
+       "text": "Montana"
+      },
+      {
+       "text": "Nebraska"
+      },
+      {
+       "text": "Nevada"
+      },
+      {
+       "text": "New Hampshire"
+      },
+      {
+       "text": "New Jersey"
+      },
+      {
+       "text": "New Mexico"
+      },
+      {
+       "text": "New York"
+      },
+      {
+       "text": "North Carolina"
+      },
+      {
+       "text": "North Dakota"
+      },
+      {
+       "text": "Northern Mariana Islands"
+      },
+      {
+       "text": "Ohio"
+      },
+      {
+       "text": "Oklahoma"
+      },
+      {
+       "text": "Oregon"
+      },
+      {
+       "text": "Pennsylvania"
+      },
+      {
+       "text": "Puerto Rico"
+      },
+      {
+       "text": "Rhode Island"
+      },
+      {
+       "text": "South Carolina"
+      },
+      {
+       "text": "South Dakota"
+      },
+      {
+       "text": "Tennessee"
+      },
+      {
+       "text": "Texas"
+      },
+      {
+       "text": "United States Virgin Islands"
+      },
+      {
+       "text": "Utah"
+      },
+      {
+       "text": "Vermont"
+      },
+      {
+       "text": "Virginia"
+      },
+      {
+       "text": "Washington"
+      },
+      {
+       "text": "West Virginia"
+      },
+      {
+       "text": "Wisconsin"
+      },
+      {
+       "text": "Wyoming"
+      }
+     ]
+    },
+    {
+     "format": "link",
+     "text": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/United_States"
+    }
+   ]
+  }
+ ]
+}

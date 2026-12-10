@@ -1,0 +1,4 @@
+# Copy to deploy/deploy-ui.conf; it is gitignored.
+DREAMHOST_USER=your-dreamhost-user
+DREAMHOST_HOST=eclecity.net
+DREAMHOST_PATH=/home/your-dreamhost-user/hotm.eclecity.net
