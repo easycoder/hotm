@@ -75,7 +75,8 @@ get a **Messages** count and a conversation reader with **Show all**, **Reply**
 and small timestamps. A report emails the admin and opens in an admin-only
 **Reports** viewer with a date range; the admin can suspend the pin pending
 investigation, uphold and suspend it, or dismiss the complaint. Suspension is a
-separate flag from *private*, so the owner cannot undo it. Every account has a
+separate flag from *private*, so the owner cannot undo it; the owner still sees
+the pin with an orange marker and a warning. Every account has a
 unique username; existing archive users are given one from their name.
 **Account** opens a dialog for changing the display name, username, password or
 email, and shows image-storage use; a new email is confirmed by a link before

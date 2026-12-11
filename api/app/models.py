@@ -16,6 +16,7 @@ class PinSummary(BaseModel):
     private: bool = False
     story_format: str = "markdown"
     mine: bool = False
+    suspended: bool = False
 
 
 class StoryItem(BaseModel):

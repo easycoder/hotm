@@ -188,7 +188,8 @@
   "moveHint": "Tap the map to place the pin.",
   "done": "Done",
   "moveFailed": "The pin could not be moved.",
-  "moveZoomInvalid": "Enter a whole zoom from 0 to 22, or leave it empty."
+  "moveZoomInvalid": "Enter a whole zoom from 0 to 22, or leave it empty.",
+  "suspendedWarning": "This pin is suspended while a complaint is reviewed. Other readers cannot see it, and you cannot edit, move or delete it until the admin resolves the report."
  },
  "fr": {
   "login": "Se connecter",
@@ -379,7 +380,8 @@
   "moveHint": "Touchez la carte pour placer l’épingle.",
   "done": "Terminé",
   "moveFailed": "L’épingle n’a pas pu être déplacée.",
-  "moveZoomInvalid": "Saisissez un zoom entier de 0 à 22, ou laissez vide."
+  "moveZoomInvalid": "Saisissez un zoom entier de 0 à 22, ou laissez vide.",
+  "suspendedWarning": "Cette épingle est suspendue pendant l’examen d’une réclamation. Les autres lecteurs ne la voient pas, et vous ne pouvez pas la modifier, la déplacer ou la supprimer tant que l’administrateur n’a pas statué."
  },
  "de": {
   "login": "Anmelden",
@@ -570,7 +572,8 @@
   "moveHint": "Tippen Sie auf die Karte, um den Pin zu setzen.",
   "done": "Fertig",
   "moveFailed": "Der Pin konnte nicht verschoben werden.",
-  "moveZoomInvalid": "Geben Sie einen ganzen Zoom von 0 bis 22 ein oder lassen Sie das Feld leer."
+  "moveZoomInvalid": "Geben Sie einen ganzen Zoom von 0 bis 22 ein oder lassen Sie das Feld leer.",
+  "suspendedWarning": "Dieser Pin ist gesperrt, während eine Beschwerde geprüft wird. Andere Leser sehen ihn nicht, und Sie können ihn nicht bearbeiten, verschieben oder löschen, bis der Administrator entschieden hat."
  },
  "it": {
   "login": "Accedi",
@@ -761,7 +764,8 @@
   "moveHint": "Tocca la mappa per posizionare il pin.",
   "done": "Fatto",
   "moveFailed": "Non è stato possibile spostare il pin.",
-  "moveZoomInvalid": "Inserisci uno zoom intero da 0 a 22, oppure lascia vuoto."
+  "moveZoomInvalid": "Inserisci uno zoom intero da 0 a 22, oppure lascia vuoto.",
+  "suspendedWarning": "Questo pin è sospeso mentre un reclamo è in esame. Gli altri lettori non lo vedono e non puoi modificarlo, spostarlo o eliminarlo finché l’amministratore non decide."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -952,7 +956,8 @@
   "moveHint": "Toca el mapa para colocar el pin.",
   "done": "Hecho",
   "moveFailed": "No se pudo mover el pin.",
-  "moveZoomInvalid": "Introduce un zoom entero de 0 a 22, o déjalo vacío."
+  "moveZoomInvalid": "Introduce un zoom entero de 0 a 22, o déjalo vacío.",
+  "suspendedWarning": "Este pin está suspendido mientras se revisa una denuncia. Los demás lectores no lo ven y no puedes editarlo, moverlo ni eliminarlo hasta que el administrador resuelva."
  },
  "pt": {
   "login": "Entrar",
@@ -1143,6 +1148,7 @@
   "moveHint": "Toque no mapa para colocar o pin.",
   "done": "Concluído",
   "moveFailed": "Não foi possível mover o pin.",
-  "moveZoomInvalid": "Introduza um zoom inteiro de 0 a 22, ou deixe vazio."
+  "moveZoomInvalid": "Introduza um zoom inteiro de 0 a 22, ou deixe vazio.",
+  "suspendedWarning": "Este pin está suspenso enquanto uma denúncia é analisada. Os outros leitores não o veem e não pode editá-lo, movê-lo ou eliminá-lo até o administrador decidir."
  }
 }

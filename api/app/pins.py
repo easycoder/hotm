@@ -115,6 +115,7 @@ def summary(row: sqlite3.Row, viewer_id: int | None) -> PinSummary:
         private=bool(row["private"]),
         story_format=row["story_format"],
         mine=bool(viewer_id and row["user_id"] == viewer_id),
+        suspended=bool(row["suspended"]),
     )
 
 
@@ -398,12 +399,15 @@ def list_pins(
     selected_seed = seed or secrets.token_hex(8)
 
     viewer_id = user["id"] if user else None
-    where: list[str] = ["p.suspended = 0"]
+    where: list[str] = []
     params: list[float | int] = []
     if viewer_id:
+        where.append("(p.suspended = 0 OR p.user_id = ?)")
+        params.append(viewer_id)
         where.append("(p.private = 0 OR p.user_id = ?)")
         params.append(viewer_id)
     else:
+        where.append("p.suspended = 0")
         where.append("p.private = 0")
 
     if north is not None:
@@ -458,7 +462,7 @@ def get_pin(pin_id: int, conn: DB, user: CurrentUser) -> PinDetail:
     viewer_id = user["id"] if user else None
     if (
         row is None
-        or row["suspended"]
+        or (row["suspended"] and row["user_id"] != viewer_id)
         or (row["private"] and row["user_id"] != viewer_id)
     ):
         raise HTTPException(status_code=404, detail="Pin not found")
@@ -496,12 +500,15 @@ def list_tags(
         raise HTTPException(status_code=400, detail="west must not exceed east")
 
     viewer_id = user["id"] if user else None
-    where: list[str] = ["p.suspended = 0"]
+    where: list[str] = []
     params: list[float | int] = []
     if viewer_id:
+        where.append("(p.suspended = 0 OR p.user_id = ?)")
+        params.append(viewer_id)
         where.append("(p.private = 0 OR p.user_id = ?)")
         params.append(viewer_id)
     else:
+        where.append("p.suspended = 0")
         where.append("p.private = 0")
     if north is not None:
         where.append("p.latitude BETWEEN ? AND ?")

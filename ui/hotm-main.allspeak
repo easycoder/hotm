@@ -17,6 +17,7 @@
     div StoryBody
     div StoryTitle
     div StoryIdLine
+    div StoryWarning
     span StoryId
     button CopyIdButton
     button ShowOnMapButton
@@ -426,6 +427,7 @@
     variable PinLatitude
     variable PinLongitude
     variable PinZoom
+    variable Suspended
     variable Moving
     variable MoveLatitude
     variable MoveLongitude
@@ -435,7 +437,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 81382370
+!! @hash 3ab18aff
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -703,6 +705,11 @@
     set the content of CopyIdButton to property `copy` of T
     set attribute `aria-label` of CopyIdButton to property `copyPinId` of T
     set attribute `title` of CopyIdButton to property `copyPinId` of T
+    create StoryWarning in StoryHeader
+    set attribute `id` of StoryWarning to `story-warning`
+    set attribute `class` of StoryWarning to `story-warning`
+    set the content of StoryWarning to property `suspendedWarning` of T
+    set the style `display` of StoryWarning to `none`
     create StoryText in StoryBody
     set attribute `id` of StoryText to `story-text`
     set the style of StoryText to `line-height:1.55;max-width:52em`
@@ -801,7 +808,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 87bb4c79
+!! @hash 1fbe1c8b
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -2590,7 +2597,7 @@ UploadFailed:
 ShowReadFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `inline-block`
-    if Mine
+    if Mine and not Suspended
     begin
         set the style `display` of EditButton to `inline-block`
         set the style `display` of MoveButton to `inline-block`
@@ -2623,7 +2630,7 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash a6639b9a
+!! @hash 35942533
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
@@ -3640,7 +3647,9 @@ FinishMove:
     clear Selected
     clear Mine
     clear PinIdText
+    clear Suspended
     set the style `display` of StoryIdLine to `none`
+    set the style `display` of StoryWarning to `none`
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
     set the style `display` of StoryText to `block`
@@ -3654,7 +3663,7 @@ FinishMove:
     update Map
     fork to ScanPins
     stop
-!! @hash eb1e2526
+!! @hash 7b9a8ac2
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:
@@ -3737,7 +3746,9 @@ LoadSelected:
     clear PinLatitude
     clear PinLongitude
     clear PinZoom
+    clear Suspended
     set the style `display` of StoryIdLine to `none`
+    set the style `display` of StoryWarning to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
     put Api cat `/pins/` cat Selected into Url
@@ -3759,6 +3770,7 @@ LoadSelected:
     put property `latitude` of Pin into PinLatitude
     put property `longitude` of Pin into PinLongitude
     put property `zoom` of Pin into PinZoom
+    put property `suspended` of Pin into Suspended
     put Selected into PinIdText
     if Mine
         set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText cat ` · ` cat property `zoom` of T cat ` ` cat PinZoom
@@ -3766,6 +3778,8 @@ LoadSelected:
         set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
     set the content of CopyIdButton to property `copy` of T
     set the style `display` of StoryIdLine to `flex`
+    if Suspended
+        set the style `display` of StoryWarning to `block`
     gosub SetStoryTitle
     remove attribute `data-markdown` of StoryText
     if StoryHTML is empty
@@ -3774,7 +3788,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash a31ffaf7
+!! @hash 8a3da077
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -4146,7 +4160,9 @@ ScanPins:
             set the position of Marker to Position
             set the title of Marker to property `title` of Pin
             set the id of Marker to property `id` of Pin
-            if property `mine` of Pin
+            if property `suspended` of Pin
+                set the color of Marker to `#ff7a00`
+            else if property `mine` of Pin
                 set the color of Marker to `#00ff00`
             else
                 set the color of Marker to `#ffdd00`
@@ -4178,6 +4194,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash 88273556
-!! @verified 88273556
+!! @hash b9abb967
+!! @verified b9abb967
 !!!

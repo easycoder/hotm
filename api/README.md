@@ -264,7 +264,9 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 
 A report suspends the pin through a separate `suspended` column, not
 `private`: the owner cannot undo it by changing the pin's privacy, and editing or deleting the pin is refused while suspended. Suspended
-pins are omitted from map, pin and tag reads.
+pins are omitted from public map, pin and tag reads; their owner still
+receives them with `suspended: true` so the viewer can show an orange marker
+and warning.
 
 The browser runtime's `rest` vocabulary is GET and POST only, so update and
 delete have POST aliases beside the PATCH and DELETE routes. The UI uses the

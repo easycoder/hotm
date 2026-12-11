@@ -1481,8 +1481,11 @@ def test_reports_and_admin_actions(client):
         f"/pins/{pin['id']}", json={"private": False}
     ).status_code == 403
     assert client.delete(f"/pins/{pin['id']}").status_code == 403
-    assert client.get(f"/pins/{pin['id']}").status_code == 404
+    owner_view = client.get(f"/pins/{pin['id']}")
+    assert owner_view.status_code == 200, owner_view.text
+    assert owner_view.json()["suspended"] is True
     client.post("/auth/logout")
+    assert client.get(f"/pins/{pin['id']}").status_code == 404
 
     login(client, admin_email)
     assert client.post(
