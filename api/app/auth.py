@@ -25,6 +25,7 @@ from .models import (
     EmailIn,
     LangIn,
     LoginIn,
+    NameChangeIn,
     Ok,
     PasswordChangeIn,
     RegisterIn,
@@ -219,6 +220,23 @@ def set_lang(payload: LangIn, user: User, conn: DB) -> UserOut:
     conn.commit()
     row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
     return _out(row)
+
+
+@router.post("/name", response_model=UserOut)
+def change_name(
+    payload: NameChangeIn, request: Request, conn: DB, user: User
+) -> UserOut:
+    _allow(request, "name", limit=5, window=300)
+    name = payload.name.strip()
+    if not name or len(name) > 80:
+        raise HTTPException(
+            status_code=400, detail="A display name of up to 80 characters is required"
+        )
+    if any(character in name for character in "<>&"):
+        raise HTTPException(status_code=400, detail="The name contains unsupported characters")
+    conn.execute("UPDATE users SET name = ? WHERE id = ?", (name, user["id"]))
+    conn.commit()
+    return _out(_full_user(conn, user["id"]))
 
 
 @router.post("/username", response_model=UserOut)

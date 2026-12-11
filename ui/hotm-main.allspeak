@@ -108,6 +108,11 @@
     button MessageClose
     div AccountOverlay
     div AccountTitle
+    label AccountNameLabel
+    div AccountNameHint
+    input AccountNameInput
+    button AccountNameSave
+    div AccountNameFeedback
     label AccountUsernameLabel
     input AccountUsernameInput
     button AccountUsernameSave
@@ -205,6 +210,7 @@
     variable UserName
     variable UserEmail
     variable UsernameText
+    variable NewName
     variable NewEmail
     variable CurrentPassword
     variable NewPassword
@@ -275,7 +281,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 219af3f2
+!! @hash 3b892803
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -332,6 +338,11 @@
     attach MessageClose to `message-close`
     attach AccountOverlay to `account-overlay`
     attach AccountTitle to `account-title`
+    attach AccountNameLabel to `account-name-label`
+    attach AccountNameHint to `account-name-hint`
+    attach AccountNameInput to `account-name-input`
+    attach AccountNameSave to `account-name-save`
+    attach AccountNameFeedback to `account-name-feedback`
     attach AccountUsernameLabel to `account-username-label`
     attach AccountUsernameInput to `account-username-input`
     attach AccountUsernameSave to `account-username-save`
@@ -354,8 +365,8 @@
     attach AccountPasswordFeedback to `account-password-feedback`
     attach AccountClose to `account-close`
     attach AccountDetailsButton to `account-details-button`
-!! @hash 83fcb951
-!! @verified 83fcb951
+!! @hash 26020d78
+!! @verified 26020d78
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -579,6 +590,9 @@
     set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
     set the content of AccountDetailsButton to property `accountButton` of T
     set the content of AccountTitle to property `accountTitle` of T
+    set the content of AccountNameLabel to property `displayName` of T
+    set the content of AccountNameHint to property `displayNameHint` of T
+    set the content of AccountNameSave to property `saveName` of T
     set the content of AccountUsernameLabel to property `username` of T
     set the content of AccountEmailCurrentLabel to property `accountEmailCurrent` of T
     set the content of AccountEmailNewLabel to property `accountEmailNew` of T
@@ -590,8 +604,8 @@
     set the content of AccountEmailSave to property `sendEmailConfirmation` of T
     set the content of AccountPasswordSave to property `savePassword` of T
     set the content of AccountClose to property `close` of T
-!! @hash e987c1ca
-!! @verified e987c1ca
+!! @hash f4f52e01
+!! @verified f4f52e01
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -618,6 +632,7 @@
     on click MessageSend go to SendMessage
     on click AccountDetailsButton go to OpenAccountDetails
     on click AccountClose go to CloseAccountDetails
+    on click AccountNameSave go to SaveName
     on click AccountUsernameSave go to SaveUsername
     on click AccountEmailSave go to SaveEmailChange
     on click AccountPasswordSave go to SavePasswordChange
@@ -642,7 +657,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash aaf677c6
+!! @hash dc03ef3c
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -2213,6 +2228,7 @@ OpenAccountDetails:
         put property `username` of Me into UserName
         put property `email` of Me into UserEmail
     end
+    set the content of AccountNameInput to Name
     set the content of AccountUsernameInput to UserName
     set the content of AccountEmailCurrent to UserEmail
     set the content of AccountEmailNew to ``
@@ -2220,21 +2236,55 @@ OpenAccountDetails:
     set the content of AccountPasswordCurrent to ``
     set the content of AccountPasswordNew to ``
     set the content of AccountPasswordNew2 to ``
+    set the content of AccountNameFeedback to ``
     set the content of AccountUsernameFeedback to ``
     set the content of AccountEmailFeedback to ``
     set the content of AccountPasswordFeedback to ``
+    set the style `color` of AccountNameFeedback to `#a12222`
     set the style `color` of AccountUsernameFeedback to `#a12222`
     set the style `color` of AccountEmailFeedback to `#a12222`
     set the style `color` of AccountPasswordFeedback to `#a12222`
     set the style `display` of AccountOverlay to `flex`
     stop
-!! @hash 065ee71e
+!! @hash 19367a06
 !!!
 !! Close the account dialog without changing anything.
 CloseAccountDetails:
     set the style `display` of AccountOverlay to `none`
     stop
 !! @hash ccfa24c1
+!!!
+!! Change the display name shown on pins and in the account bar.
+SaveName:
+    put the content of AccountNameInput into NewName
+    put trim NewName into NewName
+    if NewName is empty
+    begin
+        set the content of AccountNameFeedback to property `nameRequired` of T
+        set the style `color` of AccountNameFeedback to `#a12222`
+        stop
+    end
+    if the length of NewName is greater than 80
+    begin
+        set the content of AccountNameFeedback to property `nameTooLong` of T
+        set the style `color` of AccountNameFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `name` of Payload to NewName
+    rest post Payload to Api cat `/auth/name` giving User on failure go to NameChangeFailed
+    put property `name` of User into Name
+    set the content of AccountName to Name
+    set the content of AccountNameInput to Name
+    set the content of AccountNameFeedback to property `nameSaved` of T
+    set the style `color` of AccountNameFeedback to `#2f6b2f`
+    stop
+
+NameChangeFailed:
+    set the content of AccountNameFeedback to property `detailsFailed` of T
+    set the style `color` of AccountNameFeedback to `#a12222`
+    stop
+!! @hash 2875b7a9
 !!!
 !! Change the username, keeping the account bar in step.
 !!

@@ -199,6 +199,7 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /auth/resend` — send another verification link.
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
 - `POST /auth/lang` — the signed-in reader's language (`{"lang": "fr"}`).
+- `POST /auth/name` — change the display name shown on pins.
 - `POST /auth/username` — change the signed-in account's username.
 - `POST /auth/password` — change the password; the current password is
   required.

@@ -97,6 +97,10 @@ class TokenIn(BaseModel):
     token: str
 
 
+class NameChangeIn(BaseModel):
+    name: str
+
+
 class UsernameChangeIn(BaseModel):
     username: str
 

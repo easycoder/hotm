@@ -126,7 +126,13 @@
   "passwordSaved": "Your password has been changed.",
   "detailsFailed": "That did not work. Please check the details and try again.",
   "emailChangedTitle": "Email changed",
-  "emailChangedNotice": "Your email address has been changed."
+  "emailChangedNotice": "Your email address has been changed.",
+  "displayName": "Display name",
+  "displayNameHint": "The name shown on your pins.",
+  "saveName": "Save name",
+  "nameSaved": "Your display name has been changed.",
+  "nameRequired": "Enter a display name.",
+  "nameTooLong": "Keep the display name under 80 characters."
  },
  "fr": {
   "login": "Se connecter",
@@ -255,7 +261,13 @@
   "passwordSaved": "Votre mot de passe a été modifié.",
   "detailsFailed": "Cela n’a pas fonctionné. Vérifiez les informations et réessayez.",
   "emailChangedTitle": "E-mail modifié",
-  "emailChangedNotice": "Votre adresse e-mail a été modifiée."
+  "emailChangedNotice": "Votre adresse e-mail a été modifiée.",
+  "displayName": "Nom affiché",
+  "displayNameHint": "Le nom affiché sur vos épingles.",
+  "saveName": "Enregistrer le nom",
+  "nameSaved": "Votre nom affiché a été modifié.",
+  "nameRequired": "Saisissez un nom affiché.",
+  "nameTooLong": "Gardez le nom affiché sous 80 caractères."
  },
  "de": {
   "login": "Anmelden",
@@ -384,7 +396,13 @@
   "passwordSaved": "Ihr Passwort wurde geändert.",
   "detailsFailed": "Das hat nicht funktioniert. Bitte prüfen Sie die Angaben und versuchen Sie es erneut.",
   "emailChangedTitle": "E-Mail geändert",
-  "emailChangedNotice": "Ihre E-Mail-Adresse wurde geändert."
+  "emailChangedNotice": "Ihre E-Mail-Adresse wurde geändert.",
+  "displayName": "Anzeigename",
+  "displayNameHint": "Der Name, der auf Ihren Pins erscheint.",
+  "saveName": "Namen speichern",
+  "nameSaved": "Ihr Anzeigename wurde geändert.",
+  "nameRequired": "Geben Sie einen Anzeigenamen ein.",
+  "nameTooLong": "Der Anzeigename darf höchstens 80 Zeichen haben."
  },
  "it": {
   "login": "Accedi",
@@ -513,7 +531,13 @@
   "passwordSaved": "La tua password è stata modificata.",
   "detailsFailed": "Non ha funzionato. Controlla i dati e riprova.",
   "emailChangedTitle": "Email modificata",
-  "emailChangedNotice": "Il tuo indirizzo email è stato modificato."
+  "emailChangedNotice": "Il tuo indirizzo email è stato modificato.",
+  "displayName": "Nome visualizzato",
+  "displayNameHint": "Il nome mostrato sui tuoi pin.",
+  "saveName": "Salva nome",
+  "nameSaved": "Il tuo nome visualizzato è stato modificato.",
+  "nameRequired": "Inserisci un nome visualizzato.",
+  "nameTooLong": "Mantieni il nome visualizzato sotto gli 80 caratteri."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -642,7 +666,13 @@
   "passwordSaved": "Tu contraseña ha cambiado.",
   "detailsFailed": "No ha funcionado. Revisa los datos e inténtalo de nuevo.",
   "emailChangedTitle": "Correo cambiado",
-  "emailChangedNotice": "Tu dirección de correo ha cambiado."
+  "emailChangedNotice": "Tu dirección de correo ha cambiado.",
+  "displayName": "Nombre visible",
+  "displayNameHint": "El nombre que aparece en tus marcadores.",
+  "saveName": "Guardar nombre",
+  "nameSaved": "Tu nombre visible ha cambiado.",
+  "nameRequired": "Escribe un nombre visible.",
+  "nameTooLong": "Mantén el nombre visible por debajo de 80 caracteres."
  },
  "pt": {
   "login": "Entrar",
@@ -771,6 +801,12 @@
   "passwordSaved": "A sua palavra-passe foi alterada.",
   "detailsFailed": "Não funcionou. Verifique os dados e tente novamente.",
   "emailChangedTitle": "Email alterado",
-  "emailChangedNotice": "O seu endereço de email foi alterado."
+  "emailChangedNotice": "O seu endereço de email foi alterado.",
+  "displayName": "Nome apresentado",
+  "displayNameHint": "O nome mostrado nos seus marcadores.",
+  "saveName": "Guardar nome",
+  "nameSaved": "O seu nome apresentado foi alterado.",
+  "nameRequired": "Escreva um nome apresentado.",
+  "nameTooLong": "Mantenha o nome apresentado abaixo dos 80 caracteres."
  }
 }

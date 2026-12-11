@@ -648,8 +648,8 @@
     "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
     "font-size": "95%",
     "#": [
-      "$AccountTitle", "$AccountUsernameSection", "$AccountEmailSection",
-      "$AccountPasswordSection", "$AccountButtons"
+      "$AccountTitle", "$AccountNameSection", "$AccountUsernameSection",
+      "$AccountEmailSection", "$AccountPasswordSection", "$AccountButtons"
     ]
   },
 
@@ -660,6 +660,74 @@
     "font-size": "120%",
     "font-weight": "600",
     "margin-bottom": "0.8em"
+  },
+
+  "$AccountNameSection": {
+    "#element": "div",
+    "margin-bottom": "1em",
+    "padding-bottom": "0.8em",
+    "border-bottom": "1px solid #eee",
+    "#": [
+      "$AccountNameLabel", "$AccountNameHint", "$AccountNameInput",
+      "$AccountNameSave", "$AccountNameFeedback"
+    ]
+  },
+
+  "$AccountNameLabel": {
+    "#element": "label",
+    "@id": "account-name-label",
+    "#content": "Display name",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountNameHint": {
+    "#element": "div",
+    "@id": "account-name-hint",
+    "#content": "The name shown on your pins.",
+    "font-size": "80%",
+    "color": "#6b655a",
+    "margin-bottom": "0.35em"
+  },
+
+  "$AccountNameInput": {
+    "#element": "input",
+    "@id": "account-name-input",
+    "@type": "text",
+    "@autocomplete": "name",
+    "@maxlength": "80",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.45em"
+  },
+
+  "$AccountNameSave": {
+    "#element": "button",
+    "@id": "account-name-save",
+    "#content": "Save name",
+    "padding": "0.45em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$AccountNameFeedback": {
+    "#element": "div",
+    "@id": "account-name-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin-top": "0.4em",
+    "color": "#a12222",
+    "line-height": "1.4"
   },
 
   "$AccountUsernameSection": {

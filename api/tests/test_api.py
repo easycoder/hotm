@@ -216,6 +216,35 @@ def test_register_verify_login_logout(client):
     assert client.get("/auth/me").status_code == 401
 
 
+def test_display_name_can_be_changed(client):
+    client.post("/auth/logout")
+    email = "change-name@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 9,
+            "longitude": 9,
+            "zoom": 4,
+            "title": "A name-changing pin",
+            "tags": ["test"],
+        },
+    ).json()
+
+    changed = client.post("/auth/name", json={"name": "Alice Display"})
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["name"] == "Alice Display"
+    assert client.get("/auth/me").json()["name"] == "Alice Display"
+    assert client.get(f"/pins/{pin['id']}").json()["author"] == "Alice Display"
+
+    assert client.post("/auth/name", json={"name": "   "}).status_code == 400
+    assert client.post("/auth/name", json={"name": "x" * 81}).status_code == 400
+    assert client.post("/auth/name", json={"name": "A <name>"}).status_code == 400
+    client.post(f"/pins/{pin['id']}/delete")
+    client.post("/auth/logout")
+
+
 def test_username_can_be_changed(client):
     client.post("/auth/logout")
     email = "rename-me@example.test"
