@@ -1476,10 +1476,11 @@ def test_reports_and_admin_actions(client):
     login(client, owner_email)
     owner_inbox = client.get("/messages").json()
     assert "suspended" in owner_inbox["threads"][0]["messages"][0]["body_html"]
-    # The owner cannot undo the suspension by changing privacy.
+    # The owner cannot undo the suspension by changing privacy or deleting it.
     assert client.patch(
         f"/pins/{pin['id']}", json={"private": False}
-    ).status_code == 200
+    ).status_code == 403
+    assert client.delete(f"/pins/{pin['id']}").status_code == 403
     assert client.get(f"/pins/{pin['id']}").status_code == 404
     client.post("/auth/logout")
 

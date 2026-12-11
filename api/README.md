@@ -263,7 +263,7 @@ recipient; otherwise the first user with `is_admin = 1` is used.
   the pin is suspended and when a dismissal makes it visible again.
 
 A report suspends the pin through a separate `suspended` column, not
-`private`: the owner cannot undo it by changing the pin's privacy. Suspended
+`private`: the owner cannot undo it by changing the pin's privacy, and editing or deleting the pin is refused while suspended. Suspended
 pins are omitted from map, pin and tag reads.
 
 The browser runtime's `rest` vocabulary is GET and POST only, so update and

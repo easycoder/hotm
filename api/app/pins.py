@@ -344,6 +344,11 @@ def _own(conn: sqlite3.Connection, pin_id: int, user_id: int) -> sqlite3.Row:
         raise HTTPException(status_code=404, detail="Pin not found")
     if row["user_id"] != user_id:
         raise HTTPException(status_code=403, detail="That pin belongs to somebody else")
+    if row["suspended"]:
+        raise HTTPException(
+            status_code=403,
+            detail="This pin is suspended while a report is investigated",
+        )
     return row
 
 
