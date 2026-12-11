@@ -457,17 +457,65 @@ def get_pin(pin_id: int, conn: DB, user: CurrentUser) -> PinDetail:
 
 
 @router.get("/tags", response_model=list[TagCount])
-def list_tags(conn: DB) -> list[TagCount]:
+def list_tags(
+    conn: DB,
+    user: CurrentUser,
+    north: float | None = Query(None, ge=-90, le=90),
+    south: float | None = Query(None, ge=-90, le=90),
+    east: float | None = Query(None, ge=-180, le=180),
+    west: float | None = Query(None, ge=-180, le=180),
+    zoom: int | None = Query(None, ge=0, le=22),
+    limit: int = Query(20, ge=1, le=100),
+) -> list[TagCount]:
+    """Tag counts, optionally scoped to the pins a viewport could show.
+
+    With bounds, this is the filter list for the current map: it counts the
+    candidate pins before the 40-pin display sample, so a tag offered here has
+    at least one pin reachable by selecting it. Without bounds it is the
+    global popularity list the editor's tag picker uses.
+    """
     purge_empty_pins(conn)
+
+    bounds = (north, south, east, west)
+    if any(value is not None for value in bounds) and not all(
+        value is not None for value in bounds
+    ):
+        raise HTTPException(status_code=400, detail="Supply all four bounds or none")
+    if north is not None and south is not None and south > north:
+        raise HTTPException(status_code=400, detail="south must not exceed north")
+    if west is not None and east is not None and west > east:
+        raise HTTPException(status_code=400, detail="west must not exceed east")
+
+    viewer_id = user["id"] if user else None
+    where: list[str] = []
+    params: list[float | int] = []
+    if viewer_id:
+        where.append("(p.private = 0 OR p.user_id = ?)")
+        params.append(viewer_id)
+    else:
+        where.append("p.private = 0")
+    if north is not None:
+        where.append("p.latitude BETWEEN ? AND ?")
+        params.extend([south, north])
+        where.append("p.longitude BETWEEN ? AND ?")
+        params.extend([west, east])
+    if zoom is not None:
+        where.append("p.zoom >= ?")
+        params.append(max(0, zoom - settings.zoom_window))
+
+    params.append(limit)
     rows = conn.execute(
-        """
+        f"""
         SELECT t.name, count(*) AS count
           FROM tags t
           JOIN pin_tags pt ON pt.tag_id = t.id
-          JOIN pins p ON p.id = pt.pin_id AND p.private = 0
+          JOIN pins p ON p.id = pt.pin_id
+         WHERE {' AND '.join(where)}
          GROUP BY t.id
          ORDER BY count DESC, t.name ASC
-        """
+         LIMIT ?
+        """,
+        params,
     ).fetchall()
     return [TagCount(name=row["name"], count=row["count"]) for row in rows]
 

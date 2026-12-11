@@ -166,6 +166,64 @@ def test_tags_are_counted_from_public_pins(client):
     assert "apricale" not in tags
 
 
+def test_tags_follow_the_viewport(client):
+    client.post("/auth/logout")
+    email = "tag-scope@example.test"
+    register(client, email)
+    login(client, email)
+    near = client.post(
+        "/pins",
+        json={
+            "latitude": 20, "longitude": 20, "zoom": 4,
+            "title": "Near tag pin", "tags": ["scope_near"],
+        },
+    ).json()
+    far = client.post(
+        "/pins",
+        json={
+            "latitude": 50, "longitude": 50, "zoom": 4,
+            "title": "Far tag pin", "tags": ["scope_far"],
+        },
+    ).json()
+
+    params = {"north": 21, "south": 19, "west": 19, "east": 21, "zoom": 4, "limit": 100}
+    names = {tag["name"] for tag in client.get("/tags", params=params).json()}
+    assert "scope_near" in names
+    assert "scope_far" not in names
+    assert client.get("/tags", params={"north": 21}).status_code == 400
+
+    global_names = {tag["name"] for tag in client.get("/tags", params={"limit": 100}).json()}
+    assert {"scope_near", "scope_far"} <= global_names
+
+    client.post(f"/pins/{near['id']}/delete")
+    client.post(f"/pins/{far['id']}/delete")
+    client.post("/auth/logout")
+
+
+def test_private_pin_tags_are_visible_only_to_their_owner(client):
+    email = "tag-private-owner@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 30, "longitude": 30, "zoom": 4,
+            "title": "Private tag pin", "tags": ["scope_private"], "private": True,
+        },
+    ).json()
+    params = {"north": 31, "south": 29, "west": 29, "east": 31, "zoom": 4, "limit": 100}
+    names = {tag["name"] for tag in client.get("/tags", params=params).json()}
+    assert "scope_private" in names
+
+    client.post("/auth/logout")
+    names = {tag["name"] for tag in client.get("/tags", params=params).json()}
+    assert "scope_private" not in names
+
+    login(client, email)
+    client.post(f"/pins/{pin['id']}/delete")
+    client.post("/auth/logout")
+
+
 def test_legacy_photo_is_served(client):
     response = client.get("/media/legacy/2019/037/2/UK/Leeds/Leeds.jpg")
     assert response.status_code == 200

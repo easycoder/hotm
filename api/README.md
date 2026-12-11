@@ -120,10 +120,11 @@ pin with none or with more than five. Tags are lower-cased and trimmed, and a
 tag is at most 40 characters.
 
 `GET /pins?tags=a,b` returns the pins carrying **any** of the listed tags. The
-UI's filter bar shows the 20 most-used tags (`GET /tags` is ordered by count),
-wrapping onto more lines on a phone, keeps the selection in browser storage
-under `hotm.tags`, and sends it with each scan. The editor offers the same 20
-as tappable chips, while its text field still accepts a new tag.
+UI's filter bar shows the 20 most-used tags in the current viewport (`GET
+/tags` with the same bounds and zoom), wrapping onto more lines on a phone,
+keeps the selection in browser storage under `hotm.tags`, and sends it with
+each scan. The editor offers the global 20 as tappable chips, while its text
+field still accepts a new tag.
 
 Country pins are tagged `country`, by the importer and by the startup backfill.
 A pin with no tags gets `story`; the archive's ordinary pins were given a
@@ -180,7 +181,10 @@ recipient; otherwise the first user with `is_admin = 1` is used.
   seed gives the same pins while panning. A new seed reshuffles. `has_more` is
   true when pins were omitted.
 - `GET /pins/{id}` — one pin with joined `story`, safe `story_html`, and `rows`.
-- `GET /tags` — tag counts across public pins.
+- `GET /tags?north=&south=&east=&west=&zoom=&limit=` — tag counts. With the
+  viewport, counts cover the candidate pins the map could show (plus the
+  reader's own private pins) before the 40-pin sample; without it, the list is
+  the global popularity list used by the editor.
 - Any read of pins or tags first removes empty pins older than
   `HOTM_EMPTY_PIN_DAYS`; the age is measured from `created_at`. A pin that has
   gained a story is no longer a candidate. This is a lazy sweep, not a cron job.

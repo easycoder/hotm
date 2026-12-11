@@ -146,6 +146,15 @@
     variable FilterTags
     variable FilterCount
     variable FilterIndex
+    variable PopularTags
+    variable PopularCount
+    variable ChipCount
+    variable ChipTags
+    variable SelectedList
+    variable SelectedJson
+    variable SelectedCount
+    variable MaxFilterChips
+    variable TagUrl
     variable TagRow
     variable TagName
     variable TagWanted
@@ -281,7 +290,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 3b892803
+!! @hash e61203af
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -414,35 +423,35 @@
 !! @hash 3423488a
 !! @verified 3423488a
 !!!
-!! Build the tag filter from the tags in use.
+!! Build the tag filter and the editor's popular-tag list.
 !!
-!! The selection is a comma-delimited string — `,a,b,` — so it can be compared, stored and sent as the `tags` query without parsing. It starts empty (every pin) and persists until the reader presses All.
+!! The selection is a comma-delimited string — `,a,b,` — so it can be compared, stored and sent as the `tags` query without parsing. The filter bar has a fixed set of slots, created once so their click handlers survive; the viewport scan fills them later. The editor's picker uses the global popularity list, which does not move with the map.
     put `,` into SelectedTags
     get SelectedTags from storage as `hotm.tags`
     if SelectedTags is empty put `,` into SelectedTags
+    put 60 into MaxFilterChips
+    set the elements of FilterChip to MaxFilterChips
+    put 0 into FilterIndex
+    while FilterIndex is less than MaxFilterChips
+    begin
+        index FilterChip to FilterIndex
+        create FilterChip in FilterChips
+        set the style `display` of FilterChip to `none`
+        add 1 to FilterIndex
+    end
     set Success
-    rest get FilterTags from Api cat `/tags` on failure clear Success
+    rest get PopularTags from Api cat `/tags?limit=20` on failure clear Success
     if Success
     begin
-        put the json count of FilterTags into FilterCount
-        if FilterCount is greater than 20 put 20 into FilterCount
-        set the elements of FilterChip to FilterCount
-        put 0 into FilterIndex
-        while FilterIndex is less than FilterCount
-        begin
-            index FilterChip to FilterIndex
-            put element FilterIndex of FilterTags into TagRow
-            put property `name` of TagRow into TagName
-            create FilterChip in FilterChips
-            set the content of FilterChip to TagName
-            set property `tag` of FilterChip to TagName
-            gosub StyleTagChip
-            add 1 to FilterIndex
-        end
+        put the json count of PopularTags into PopularCount
+        if PopularCount is greater than 20 put 20 into PopularCount
+        put PopularTags into FilterTags
+        put PopularCount into FilterCount
+        gosub FillFilterChips
     end
     gosub StyleAllFilter
-!! @hash 7f316238
-!! @verified 7f316238
+!! @hash 1bf2083f
+!! @verified 1bf2083f
 !!!
 !! Create the map and put it above the story panel.
 !!
@@ -768,7 +777,7 @@ ClearTags:
     put `,` into SelectedTags
     put SelectedTags into storage as `hotm.tags`
     put 0 into FilterIndex
-    while FilterIndex is less than FilterCount
+    while FilterIndex is less than ChipCount
     begin
         index FilterChip to FilterIndex
         put property `tag` of FilterChip into TagName
@@ -778,8 +787,8 @@ ClearTags:
     gosub StyleAllFilter
     go to QueueScan
     stop
-!! @hash 17bf66f9
-!! @verified 17bf66f9
+!! @hash 2d567a43
+!! @verified 2d567a43
 !!!
 !! Paint one tag chip for its selected state.
 StyleTagChip:
@@ -799,6 +808,61 @@ StyleAllFilter:
     return
 !! @hash d6133026
 !! @verified d6133026
+!!!
+!! Fill the fixed filter slots from the viewport tags.
+!!
+!! The top tags take the first slots; selected tags from an earlier view are appended so an active filter never loses its chip. `ChipTags` is a `,tag,` membership string that stops a tag appearing twice. Unused slots are hidden, and `ChipCount` is how many are visible for the All button's loop.
+FillFilterChips:
+    put `,` into ChipTags
+    put 0 into FilterIndex
+    while FilterIndex is less than FilterCount
+    begin
+        index FilterChip to FilterIndex
+        put element FilterIndex of FilterTags into TagRow
+        put property `name` of TagRow into TagName
+        set the content of FilterChip to TagName
+        set property `tag` of FilterChip to TagName
+        gosub StyleTagChip
+        put ChipTags cat TagName cat `,` into ChipTags
+        add 1 to FilterIndex
+    end
+    put SelectedTags into SelectedList
+    split SelectedList on `,`
+    join SelectedList as json into SelectedJson
+    put the json count of SelectedJson into SelectedCount
+    put 0 into Index
+    while Index is less than SelectedCount
+    begin
+        put element Index of SelectedJson into TagName
+        if TagName is not empty
+        begin
+            put `,` cat TagName cat `,` into TagWanted
+            if ChipTags includes TagWanted put `` into TagName
+            if TagName is not empty
+            begin
+                if FilterIndex is less than MaxFilterChips
+                begin
+                    index FilterChip to FilterIndex
+                    set the content of FilterChip to TagName
+                    set property `tag` of FilterChip to TagName
+                    gosub StyleTagChip
+                    put ChipTags cat TagName cat `,` into ChipTags
+                    add 1 to FilterIndex
+                end
+            end
+        end
+        add 1 to Index
+    end
+    put FilterIndex into ChipCount
+    while FilterIndex is less than MaxFilterChips
+    begin
+        index FilterChip to FilterIndex
+        set the style `display` of FilterChip to `none`
+        add 1 to FilterIndex
+    end
+    gosub StyleAllFilter
+    return
+!! @hash d96ca5c8
 !!!
 !! Remember the map view, in storage and on the map itself.
 !!
@@ -1312,17 +1376,17 @@ DoEmailChange:
 !!
 !! The list is the same one the filter bar uses: the twenty tags carried by the most pins. A chip adds or removes its tag in the text field, so a reader can tap rather than type; a new tag is still typed into the field.
 BuildTagPicker:
-    if FilterCount is empty or FilterCount is 0
+    if PopularCount is empty or PopularCount is 0
     begin
         set the style `display` of EditTagPicker to `none`
         return
     end
-    set the elements of TagPickChip to FilterCount
+    set the elements of TagPickChip to PopularCount
     put 0 into Index
-    while Index is less than FilterCount
+    while Index is less than PopularCount
     begin
         index TagPickChip to Index
-        put element Index of FilterTags into TagRow
+        put element Index of PopularTags into TagRow
         put property `name` of TagRow into TagName
         create TagPickChip in EditTagChips
         set attribute `class` of TagPickChip to `tag-pick-chip`
@@ -1332,16 +1396,16 @@ BuildTagPicker:
     end
     return
 
-!! @hash 331d4a31
+!! @hash f0957c35
 !!!
 !! Mark the chips that are already in the Tags field.
 StyleTagPicker:
-    if FilterCount is empty or FilterCount is 0 return
+    if PopularCount is empty or PopularCount is 0 return
     put the content of EditTags into TagText
     replace `, ` with `,` in TagText
     put `,` cat TagText cat `,` into TagList
     put 0 into Index
-    while Index is less than FilterCount
+    while Index is less than PopularCount
     begin
         index TagPickChip to Index
         put property `tag` of TagPickChip into TagName
@@ -1354,7 +1418,7 @@ StyleTagPicker:
     end
     return
 
-!! @hash d7e91288
+!! @hash ff546409
 !!!
 !! Add or remove one popular tag, leaving room for a typed new one.
 ToggleTagPick:
@@ -2735,7 +2799,25 @@ NewPin:
 !! @hash f8e66dc7
 !! @verified f8e66dc7
 !!!
-!! Wait for the map to settle, then fetch the pins in view.
+!! Fetch the tags for the current viewport and refill the filter chips.
+!!
+!! The counts use the same viewport and zoom as the pin scan, before the 40-pin sample, so every offered tag has at least one pin the filter can reach. A failed request leaves the previous chips in place rather than emptying the bar.
+RefreshTags:
+    put Api cat `/tags?north=` cat North into TagUrl
+    put TagUrl cat `&south=` cat South into TagUrl
+    put TagUrl cat `&east=` cat East into TagUrl
+    put TagUrl cat `&west=` cat West into TagUrl
+    put TagUrl cat `&zoom=` cat ZoomLevel cat `&limit=20` into TagUrl
+    set Success
+    rest get FilterTags from TagUrl on failure clear Success
+    if not Success return
+    put the json count of FilterTags into FilterCount
+    if FilterCount is greater than 20 put 20 into FilterCount
+    gosub FillFilterChips
+    return
+!! @hash 236e804d
+!!!
+!! Wait for the map to settle, then fetch the pins and the tags for the view.
 !!
 !! Every move resets `Counter`; the loop waits until it has counted down, so a drag produces one request rather than one per animation frame. `Scanning` stops a second scan starting while this one is still in flight.
 !!
@@ -2819,6 +2901,7 @@ ScanPins:
             set the style `display` of MoreButton to `inline-block`
         end
         else set the style `display` of MoreButton to `none`
+        gosub RefreshTags
         clear Scanning
     end
     stop
@@ -2838,6 +2921,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash ff2c62db
-!! @verified ff2c62db
+!! @hash 31628e9a
+!! @verified 31628e9a
 !!!
