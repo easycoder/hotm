@@ -1,9 +1,10 @@
-"""Messages: the map's contact form and in-app messages between users.
+"""Messages: the map's contact form and in-app conversations between users.
 
 A message without a pin is the contact form; it goes to the map's admin by
-email and may be anonymous. A message with a pin must be signed in and is
-stored for that pin's owner, never emailed. User-to-user rows keep a display
-name snapshot only: no username or email is exposed to the recipient.
+email and may be anonymous. A message with a pin must be signed in and starts a
+thread for that pin's owner. Replies stay in the same thread and are never
+emailed. User-to-user rows keep display names only: no username or email is
+exposed to the other person.
 """
 from __future__ import annotations
 
@@ -16,11 +17,20 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from .config import settings
 from .deps import Admin, CurrentUser, DB, User
 from .mailer import MailError, send_contact
-from .models import InboxMessage, InboxPage, MessageIn, MessageOut, Ok, ReplyIn
+from .models import (
+    InboxPage,
+    MessageIn,
+    MessageOut,
+    Ok,
+    ReplyIn,
+    ThreadMessage,
+    ThreadSummary,
+)
 
 router = APIRouter()
 
 MAX_MESSAGE = 2000
+THREAD_PREVIEW = 4
 
 _attempts: dict[str, list[float]] = {}
 
@@ -60,6 +70,77 @@ def _pin_owner(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row:
     if row is None or row["private"]:
         raise HTTPException(status_code=404, detail="No such pin")
     return row
+
+
+def _thread_rows(conn: sqlite3.Connection, thread_id: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        """
+        SELECT m.id, m.thread_id, m.pin_id, m.sender_id, m.sender_name,
+               m.to_user_id, m.body, m.created_at, m.read_at,
+               p.title AS pin_title
+          FROM messages m
+          LEFT JOIN pins p ON p.id = m.pin_id
+         WHERE m.thread_id = ?
+         ORDER BY m.id
+        """,
+        (thread_id,),
+    ).fetchall()
+
+
+def _thread_message(row: sqlite3.Row, user_id: int) -> ThreadMessage:
+    sender = html.escape(row["sender_name"] or "")
+    body = html.escape(row["body"] or "").replace("\n", "<br>")
+    return ThreadMessage(
+        id=row["id"],
+        meta_html=f"<strong>{sender}</strong>",
+        body_html=body,
+        created_at=row["created_at"],
+        mine=row["sender_id"] == user_id,
+        read=row["sender_id"] == user_id or row["read_at"] is not None,
+    )
+
+
+def _thread_summary(
+    rows: list[sqlite3.Row], user_id: int, preview: int | None = THREAD_PREVIEW
+) -> ThreadSummary | None:
+    if not rows:
+        return None
+    other_name = ""
+    for row in rows:
+        if row["sender_id"] != user_id:
+            other_name = row["sender_name"] or ""
+            break
+    pin_id = next((row["pin_id"] for row in rows if row["pin_id"] is not None), None)
+    pin_title = next((row["pin_title"] for row in rows if row["pin_title"]), "")
+    shown = rows[-preview:] if preview else rows
+    unread = sum(
+        1 for row in rows
+        if row["to_user_id"] == user_id and row["read_at"] is None
+    )
+    meta = f"<strong>{html.escape(other_name)}</strong>"
+    if pin_title:
+        meta += f" — {html.escape(pin_title)}"
+    return ThreadSummary(
+        thread_id=rows[0]["thread_id"],
+        pin_id=pin_id,
+        pin_title=pin_title,
+        other_name=other_name,
+        meta_html=meta,
+        preview_html=_thread_message(rows[-1], user_id).body_html,
+        messages=[_thread_message(row, user_id) for row in shown],
+        total=len(rows),
+        has_more=len(shown) < len(rows),
+        unread=unread,
+    )
+
+
+def _user_has_thread(
+    conn: sqlite3.Connection, thread_id: int, user_id: int
+) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM messages WHERE thread_id = ? AND to_user_id = ? LIMIT 1",
+        (thread_id, user_id),
+    ).fetchone() is not None
 
 
 @router.post("/messages", response_model=Ok)
@@ -118,7 +199,7 @@ def send_message(
     if owner["user_id"] == user["id"]:
         raise HTTPException(status_code=400, detail="That is your own pin")
 
-    conn.execute(
+    cursor = conn.execute(
         """
         INSERT INTO messages
             (pin_id, to_user_id, to_email, body, sender_id, sender_name,
@@ -126,6 +207,10 @@ def send_message(
         VALUES (?, ?, '', ?, ?, ?, '', 0)
         """,
         (payload.pin_id, owner["user_id"], body, user["id"], user["name"]),
+    )
+    message_id = cursor.lastrowid
+    conn.execute(
+        "UPDATE messages SET thread_id = ? WHERE id = ?", (message_id, message_id)
     )
     conn.commit()
     return Ok(message="Your message has been sent.")
@@ -137,42 +222,104 @@ def inbox(
     conn: DB,
     limit: int = Query(50, ge=1, le=100),
 ) -> InboxPage:
+    threads = []
     rows = conn.execute(
         """
-        SELECT m.id, m.pin_id, m.sender_name, m.body, m.created_at,
-               m.read_at, p.title AS pin_title
-          FROM messages m
-          LEFT JOIN pins p ON p.id = m.pin_id
-         WHERE m.to_user_id = ?
-         ORDER BY m.id DESC
+        SELECT thread_id, max(id) AS last_id
+          FROM messages
+         WHERE to_user_id = ? AND thread_id IS NOT NULL
+         GROUP BY thread_id
+         ORDER BY last_id DESC
          LIMIT ?
         """,
         (user["id"], limit),
     ).fetchall()
+    for row in rows:
+        summary = _thread_summary(
+            _thread_rows(conn, row["thread_id"]), user["id"], THREAD_PREVIEW
+        )
+        if summary is not None:
+            threads.append(summary)
     unread = conn.execute(
         "SELECT count(*) FROM messages WHERE to_user_id = ? AND read_at IS NULL",
         (user["id"],),
     ).fetchone()[0]
+    return InboxPage(threads=threads, unread=unread)
 
-    messages = []
-    for row in rows:
-        sender = html.escape(row["sender_name"] or "")
-        meta = f"<strong>{sender}</strong>"
-        if row["pin_title"]:
-            meta += f" — {html.escape(row['pin_title'])}"
-        body = html.escape(row["body"] or "").replace("\n", "<br>")
-        messages.append(
-            InboxMessage(
-                id=row["id"],
-                pin_id=row["pin_id"],
-                sender_name=row["sender_name"] or "",
-                meta_html=meta,
-                body_html=body,
-                created_at=row["created_at"],
-                read=row["read_at"] is not None,
-            )
+
+@router.get("/messages/threads/{thread_id}", response_model=ThreadSummary)
+def thread(thread_id: int, user: User, conn: DB) -> ThreadSummary:
+    if not _user_has_thread(conn, thread_id, user["id"]):
+        raise HTTPException(status_code=404, detail="Thread not found")
+    summary = _thread_summary(_thread_rows(conn, thread_id), user["id"], None)
+    if summary is None:
+        raise HTTPException(status_code=404, detail="Thread not found")
+    return summary
+
+
+@router.post("/messages/threads/{thread_id}/read", response_model=Ok)
+def mark_thread_read(thread_id: int, user: User, conn: DB) -> Ok:
+    if not _user_has_thread(conn, thread_id, user["id"]):
+        raise HTTPException(status_code=404, detail="Thread not found")
+    conn.execute(
+        "UPDATE messages SET read_at = datetime('now')"
+        " WHERE thread_id = ? AND to_user_id = ? AND read_at IS NULL",
+        (thread_id, user["id"]),
+    )
+    conn.commit()
+    return Ok(message="Thread marked read.")
+
+
+@router.post("/messages/threads/{thread_id}/reply", response_model=Ok)
+def reply_to_thread(
+    thread_id: int,
+    payload: ReplyIn,
+    request: Request,
+    conn: DB,
+    user: User,
+) -> Ok:
+    _allow(request, "reply", limit=20, window=600)
+    body = payload.message.strip()
+    if not body:
+        raise HTTPException(status_code=400, detail="Write a reply before sending.")
+    if len(body) > MAX_MESSAGE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The message must be under {MAX_MESSAGE} characters.",
         )
-    return InboxPage(messages=messages, unread=unread)
+    if not _user_has_thread(conn, thread_id, user["id"]):
+        raise HTTPException(status_code=404, detail="Thread not found")
+
+    rows = _thread_rows(conn, thread_id)
+    other_id = next(
+        (row["sender_id"] for row in rows if row["sender_id"] != user["id"]),
+        None,
+    )
+    if other_id is None:
+        other_id = next(
+            (row["to_user_id"] for row in rows if row["to_user_id"] != user["id"]),
+            None,
+        )
+    if other_id is None or other_id == user["id"]:
+        raise HTTPException(status_code=400, detail="That thread cannot be replied to")
+    pin_id = next((row["pin_id"] for row in rows if row["pin_id"] is not None), None)
+
+    conn.execute(
+        """
+        INSERT INTO messages
+            (pin_id, thread_id, to_user_id, to_email, body, sender_id,
+             sender_name, sender_email, emailed)
+        VALUES (?, ?, ?, '', ?, ?, ?, '', 0)
+        """,
+        (pin_id, thread_id, other_id, body, user["id"], user["name"]),
+    )
+    conn.execute(
+        "UPDATE messages SET read_at = COALESCE(read_at, datetime('now'))"
+        " WHERE thread_id = ? AND to_user_id = ?",
+        (thread_id, user["id"]),
+    )
+    conn.commit()
+    return Ok(message="Your reply has been sent.")
 
 
 @router.post("/messages/{message_id}/reply", response_model=Ok)
@@ -195,7 +342,7 @@ def reply(
 
     original = conn.execute(
         """
-        SELECT id, pin_id, sender_id
+        SELECT id, pin_id, sender_id, thread_id
           FROM messages
          WHERE id = ? AND to_user_id = ?
         """,
@@ -206,15 +353,17 @@ def reply(
     if original["sender_id"] is None or original["sender_id"] == user["id"]:
         raise HTTPException(status_code=400, detail="That message cannot be replied to")
 
+    thread_id = original["thread_id"] or original["id"]
     conn.execute(
         """
         INSERT INTO messages
-            (pin_id, to_user_id, to_email, body, sender_id, sender_name,
-             sender_email, emailed)
-        VALUES (?, ?, '', ?, ?, ?, '', 0)
+            (pin_id, thread_id, to_user_id, to_email, body, sender_id,
+             sender_name, sender_email, emailed)
+        VALUES (?, ?, ?, '', ?, ?, ?, '', 0)
         """,
         (
             original["pin_id"],
+            thread_id,
             original["sender_id"],
             body,
             user["id"],
@@ -222,9 +371,9 @@ def reply(
         ),
     )
     conn.execute(
-        "UPDATE messages SET read_at = COALESCE(read_at, datetime('now'))"
-        " WHERE id = ?",
-        (message_id,),
+        "UPDATE messages SET read_at = COALESCE(read_at, datetime('now')),"
+        " thread_id = ? WHERE id = ?",
+        (thread_id, message_id),
     )
     conn.commit()
     return Ok(message="Your reply has been sent.")

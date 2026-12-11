@@ -1,8 +1,9 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** Inbox messages now have a **Reply** button.
+**Reload the page (or close and reopen the installed app).** Messages are now conversations: the inbox lists one card per thread, and opening it shows the chain.
 
-- The inbox reader builds a fixed card once per message: sender display name and pin title, body, and **Reply**. Reply opens a dialog headed **Reply** with "Reply to <display name>", a box, **Send** and **Cancel**.
-- `POST /messages/{id}/reply` finds a message the signed-in reader received and sends the reply to that message's sender on the same pin, with no email. The original is marked read.
-- `GET /messages` now includes the sender's display name for the reply heading. Users are still identified only by display name.
-- 48 API tests pass; `asdoc-check` is clean. Local end-to-end: owner opened the inbox, replied, the sender saw the reply unread with the owner's display name, and the reply body. No production test login was available for the signed-in live check.
+- `messages` gained `thread_id`; new pin messages start a thread and every reply stays in it. Existing user messages were given their own thread on migration.
+- `GET /messages` returns threads with the other display name, pin title, latest preview, the newest four messages, `total`, `has_more` and unread count. `GET /messages/threads/{id}` returns the full chain; opening a thread marks only that thread read.
+- The reader lists conversations. **View** opens the chain with the newest four; **Show all** fetches the rest. **Reply** answers the other participant and refreshes the chain after sending.
+- The Messages button counts all unread messages, including replies, and only drops the threads you have opened.
+- 48 API tests pass; `asdoc-check` is clean. Local checks: a six-message chain showed four then all six; a reply refreshed to seven; the sender saw **Messages (2)** for unread replies and it cleared after opening the thread. Live signed-in flow was not exercised because there is no production test login.

@@ -142,10 +142,20 @@
     div InboxList
     div InboxEmpty
     button InboxClose
+    div ThreadOverlay
+    div ThreadTitle
+    div ThreadMeta
+    div ThreadList
+    button ThreadShowAll
+    button ThreadReply
+    button ThreadClose
     div InboxCard
     div InboxMeta
     div InboxBody
-    button InboxReply
+    button InboxOpen
+    div ThreadMessage
+    div ThreadMessageMeta
+    div ThreadText
     div PinMessageOverlay
     div PinMessageTitle
     div PinMessageHint
@@ -250,14 +260,23 @@
     variable NewPassword
     variable NewPassword2
     variable InboxData
-    variable InboxMessages
+    variable InboxThreads
     variable InboxUnread
+    variable ThreadData
+    variable ThreadMessages
+    variable ThreadCount
+    variable ThreadIndex
+    variable ThreadRow
+    variable ThreadId
+    variable ThreadOther
+    variable ThreadUnread
+    variable ThreadHasMore
     variable InboxCount
     variable InboxIndex
     variable InboxRow
     variable MaxInboxCards
     variable PinMessageText
-    variable ReplyMessageId
+    variable ReplyThreadId
     variable ReplyName
     variable ReplyText
     variable Payload
@@ -326,7 +345,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 13b9f61c
+!! @hash 7611752e
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -416,6 +435,13 @@
     attach InboxList to `inbox-list`
     attach InboxClose to `inbox-close`
     attach InboxEmpty to `inbox-empty`
+    attach ThreadOverlay to `thread-overlay`
+    attach ThreadTitle to `thread-title`
+    attach ThreadMeta to `thread-meta`
+    attach ThreadList to `thread-list`
+    attach ThreadShowAll to `thread-show-all`
+    attach ThreadReply to `thread-reply`
+    attach ThreadClose to `thread-close`
     attach ReplyOverlay to `reply-overlay`
     attach ReplyTitle to `reply-title`
     attach ReplyHint to `reply-hint`
@@ -430,8 +456,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash 9f93b12e
-!! @verified 9f93b12e
+!! @hash 357adf19
+!! @verified 357adf19
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -687,9 +713,14 @@
     set the content of ReplySend to property `messageSend` of T
     set the content of ReplyCancel to property `cancel` of T
     set attribute `placeholder` of ReplyInput to property `messagePlaceholder` of T
+    set the content of ThreadTitle to property `conversation` of T
+    set the content of ThreadMeta to ``
+    set the content of ThreadShowAll to property `showAll` of T
+    set the content of ThreadReply to property `reply` of T
+    set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
-!! @hash c2d1d21e
-!! @verified c2d1d21e
+!! @hash 583dc7a4
+!! @verified 583dc7a4
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -716,7 +747,10 @@
     on click MessageSend go to SendMessage
     on click MessagesButton go to OpenInbox
     on click InboxClose go to CloseInbox
-    on click InboxReply go to OpenReply
+    on click InboxOpen go to OpenThread
+    on click ThreadShowAll go to ShowAllThread
+    on click ThreadReply go to OpenReply
+    on click ThreadClose go to CloseThread
     on click ReplySend go to SendReply
     on click ReplyCancel go to CloseReply
     on click MessageOwnerButton go to OpenPinMessage
@@ -749,7 +783,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 191587f7
+!! @hash b3613261
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1293,7 +1327,7 @@ DoLogout:
     set the style `display` of MessagesButton to `none`
     set the style `display` of InboxOverlay to `none`
     clear InboxUnread
-    clear InboxMessages
+    clear InboxThreads
     set the content of AccountButton to property `login` of T
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -1307,7 +1341,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash 69e8d322
+!! @hash 9fa6ed69
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -2574,7 +2608,7 @@ BuildInboxCards:
     set the elements of InboxCard to MaxInboxCards
     set the elements of InboxMeta to MaxInboxCards
     set the elements of InboxBody to MaxInboxCards
-    set the elements of InboxReply to MaxInboxCards
+    set the elements of InboxOpen to MaxInboxCards
     put 0 into InboxIndex
     while InboxIndex is less than MaxInboxCards
     begin
@@ -2588,14 +2622,14 @@ BuildInboxCards:
         index InboxBody to InboxIndex
         create InboxBody in InboxCard
         set attribute `class` of InboxBody to `inbox-body`
-        index InboxReply to InboxIndex
-        create InboxReply in InboxCard
-        set attribute `class` of InboxReply to `inbox-reply`
-        set the content of InboxReply to property `reply` of T
+        index InboxOpen to InboxIndex
+        create InboxOpen in InboxCard
+        set attribute `class` of InboxOpen to `inbox-open`
+        set the content of InboxOpen to property `view` of T
         add 1 to InboxIndex
     end
     return
-!! @hash f55ee0bd
+!! @hash 544600c5
 !!!
 !! Fetch the signed-in reader's messages and update the notification count.
 !!
@@ -2617,10 +2651,10 @@ RefreshInbox:
     end
     put property `unread` of InboxData into InboxUnread
     if InboxUnread is empty put 0 into InboxUnread
-    put property `messages` of InboxData into InboxMessages
+    put property `threads` of InboxData into InboxThreads
     gosub ShowInboxButton
     return
-!! @hash f2dce2e8
+!! @hash 190f5ad3
 !!!
 !! Show the unread count on the Messages button.
 ShowInboxButton:
@@ -2633,26 +2667,16 @@ ShowInboxButton:
     return
 !! @hash 352f0fea
 !!!
-!! Open the inbox, refresh it, and mark everything read.
+!! Open the inbox and refresh the thread list.
 !!
-!! The reader shows the messages as they arrived; marking read happens after the list is displayed, so a failed mark does not hide the content.
+!! Opening a thread marks only that thread read, so other conversations keep their notification count.
 OpenInbox:
     if not LoggedIn stop
     set the style `display` of InboxOverlay to `flex`
     gosub RefreshInbox
     gosub FillInbox
-    if InboxUnread is greater than 0
-    begin
-        set Success
-        rest post to Api cat `/messages/read` on failure clear Success
-        if Success
-        begin
-            put 0 into InboxUnread
-            gosub ShowInboxButton
-        end
-    end
     stop
-!! @hash 44a97ef1
+!! @hash 77b0477e
 !!!
 !! Close the inbox.
 CloseInbox:
@@ -2660,11 +2684,11 @@ CloseInbox:
     stop
 !! @hash 05b73a88
 !!!
-!! Fill the reader with one card per message.
+!! Fill the inbox with one card per conversation.
 !!
-!! Sender and pin title arrive as safe HTML in `meta_html`; the body arrives escaped in `body_html`. The list is cleared first so reopening does not duplicate cards.
+!! Each card carries the other display name and pin title as safe HTML, plus the latest message as a preview. The buttons open the conversation; the chain itself is drawn in the thread panel.
 FillInbox:
-    put the json count of InboxMessages into InboxCount
+    put the json count of InboxThreads into InboxCount
     if InboxCount is 0
         set the style `display` of InboxEmpty to `block`
     else
@@ -2676,41 +2700,129 @@ FillInbox:
         if InboxIndex is less than InboxCount
         begin
             set the style `display` of InboxCard to `block`
-            put element InboxIndex of InboxMessages into InboxRow
+            put element InboxIndex of InboxThreads into InboxRow
             index InboxMeta to InboxIndex
             set the content of InboxMeta to property `meta_html` of InboxRow
             index InboxBody to InboxIndex
-            set the content of InboxBody to property `body_html` of InboxRow
-            index InboxReply to InboxIndex
-            set the style `display` of InboxReply to `inline-block`
+            set the content of InboxBody to property `preview_html` of InboxRow
+            index InboxOpen to InboxIndex
+            set the style `display` of InboxOpen to `inline-block`
         end
         else
             set the style `display` of InboxCard to `none`
         add 1 to InboxIndex
     end
     return
-!! @hash 6e564375
+!! @hash c29ec92f
 !!!
-!! Open a reply to the message whose Reply button was pressed.
+!! Open a conversation from the inbox.
 !!
-!! The button's index matches the message list, so the original sender's display name comes straight from the message; no username or email is needed.
-OpenReply:
-    put the index of InboxReply into InboxIndex
+!! The summary carries the newest four messages; opening the thread marks its unread messages read and takes their count off the Messages button.
+OpenThread:
+    put the index of InboxOpen into InboxIndex
     if InboxIndex is less than InboxCount
     begin
-        put element InboxIndex of InboxMessages into InboxRow
-        put property `id` of InboxRow into ReplyMessageId
-        put property `sender_name` of InboxRow into ReplyName
-        set the content of ReplyTitle to property `reply` of T
-        set the content of ReplyHint to property `replyTo` of T cat ReplyName
-        set the content of ReplyInput to ``
-        set the content of ReplyFeedback to ``
-        set the style `color` of ReplyFeedback to `#a12222`
-        set the style `display` of ReplySend to `inline-block`
-        set the style `display` of ReplyOverlay to `flex`
+        put element InboxIndex of InboxThreads into ThreadData
+        put property `thread_id` of ThreadData into ThreadId
+        put property `other_name` of ThreadData into ThreadOther
+        put property `unread` of ThreadData into ThreadUnread
+        if ThreadUnread is empty put 0 into ThreadUnread
+        gosub ShowThread
+        set the style `display` of ThreadOverlay to `flex`
+        if ThreadUnread is greater than 0
+        begin
+            set Success
+            rest post to Api cat `/messages/threads/` cat ThreadId cat `/read` on failure clear Success
+            if Success
+            begin
+                subtract ThreadUnread from InboxUnread
+                if InboxUnread is less than 0 put 0 into InboxUnread
+                set property `unread` of ThreadData to 0
+                gosub ShowInboxButton
+            end
+        end
     end
     stop
-!! @hash b9d4af1f
+!! @hash bd60c827
+!!!
+!! Draw the messages already in ThreadData.
+!!
+!! The four from the summary are the newest; Show all replaces ThreadData with the full thread and draws that instead. Each message carries escaped meta and body HTML from the API.
+ShowThread:
+    set the content of ThreadTitle to property `conversation` of T
+    set the content of ThreadMeta to property `meta_html` of ThreadData
+    put property `messages` of ThreadData into ThreadMessages
+    put property `has_more` of ThreadData into ThreadHasMore
+    put the json count of ThreadMessages into ThreadCount
+    set the content of ThreadList to ``
+    if ThreadCount is 0
+    begin
+        set the content of ThreadList to property `noMessages` of T
+        set the style `display` of ThreadShowAll to `none`
+        return
+    end
+    set the elements of ThreadMessage to ThreadCount
+    set the elements of ThreadMessageMeta to ThreadCount
+    set the elements of ThreadText to ThreadCount
+    put 0 into ThreadIndex
+    while ThreadIndex is less than ThreadCount
+    begin
+        put element ThreadIndex of ThreadMessages into ThreadRow
+        index ThreadMessage to ThreadIndex
+        create ThreadMessage in ThreadList
+        if property `mine` of ThreadRow
+            set attribute `class` of ThreadMessage to `thread-message thread-mine`
+        else
+            set attribute `class` of ThreadMessage to `thread-message`
+        index ThreadMessageMeta to ThreadIndex
+        create ThreadMessageMeta in ThreadMessage
+        set attribute `class` of ThreadMessageMeta to `thread-meta`
+        set the content of ThreadMessageMeta to property `meta_html` of ThreadRow
+        index ThreadText to ThreadIndex
+        create ThreadText in ThreadMessage
+        set attribute `class` of ThreadText to `thread-text`
+        set the content of ThreadText to property `body_html` of ThreadRow
+        add 1 to ThreadIndex
+    end
+    if ThreadHasMore
+        set the style `display` of ThreadShowAll to `inline-block`
+    else
+        set the style `display` of ThreadShowAll to `none`
+    return
+!! @hash c5603d06
+!!!
+!! Replace the newest four with the full conversation.
+ShowAllThread:
+    if ThreadId is empty stop
+    set Success
+    rest get ThreadData from Api cat `/messages/threads/` cat ThreadId on failure clear Success
+    if not Success return
+    gosub ShowThread
+    stop
+!! @hash 2ed1fdd4
+!!!
+!! Close the conversation and return to the inbox.
+CloseThread:
+    set the style `display` of ThreadOverlay to `none`
+    stop
+!! @hash 5ccee427
+!!!
+!! Open a reply to the conversation's other participant.
+!!
+!! The other name comes from the thread summary; no username or email is needed.
+OpenReply:
+    if ThreadId is empty stop
+    set ReplyThreadId to ThreadId
+    set ReplyName to ThreadOther
+    set the content of ReplyTitle to property `reply` of T
+    set the content of ReplyHint to property `replyTo` of T cat ReplyName
+    set the content of ReplyInput to ``
+    set the content of ReplyFeedback to ``
+    set the style `color` of ReplyFeedback to `#a12222`
+    set the style `display` of ReplySend to `inline-block`
+    set the style `display` of ReplyOverlay to `flex`
+    stop
+!! @hash 613a7ddf
 !!!
 !! Close the reply dialog.
 CloseReply:
@@ -2739,7 +2851,7 @@ SendReply:
     put `` into Payload
     set property `message` of Payload to ReplyText
     set Success
-    rest post Payload to Api cat `/messages/` cat ReplyMessageId cat `/reply` on failure clear Success
+    rest post Payload to Api cat `/messages/threads/` cat ReplyThreadId cat `/reply` on failure clear Success
     if not Success
     begin
         set the content of ReplyFeedback to property `messageFailed` of T
@@ -2749,8 +2861,9 @@ SendReply:
     set the content of ReplyFeedback to property `messageSent` of T
     set the style `color` of ReplyFeedback to `#2f6b2f`
     set the content of ReplyInput to ``
+    gosub ShowAllThread
     stop
-!! @hash ef517084
+!! @hash ae534c6d
 !!!
 !! Open the message dialog for the pin's owner.
 !!

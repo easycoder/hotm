@@ -318,7 +318,7 @@
             line-height: 1.5;
             overflow-wrap: anywhere;
         }
-        .inbox-reply {
+        .inbox-open {
             margin-top: 0.5em;
             padding: 0.3em 0.7em;
             border: 1px solid #c9c3b6;
@@ -327,6 +327,22 @@
             font: inherit;
             font-size: 85%;
             cursor: pointer;
+        }
+        .thread-message {
+            padding: 0.6em 0;
+            border-bottom: 1px solid #eee;
+        }
+        .thread-message:last-child { border-bottom: 0; }
+        .thread-message.thread-mine { margin-left: 2em; }
+        .thread-meta {
+            margin-bottom: 0.25em;
+            color: #5b574f;
+            font-size: 85%;
+            overflow-wrap: anywhere;
+        }
+        .thread-text {
+            line-height: 1.5;
+            overflow-wrap: anywhere;
         }
 
         #page.viewing #map-panel,

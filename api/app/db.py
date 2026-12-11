@@ -85,9 +85,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE messages ADD COLUMN to_user_id INTEGER")
     if "read_at" not in message_columns:
         conn.execute("ALTER TABLE messages ADD COLUMN read_at TEXT")
+    if "thread_id" not in message_columns:
+        conn.execute("ALTER TABLE messages ADD COLUMN thread_id INTEGER")
+    conn.execute(
+        "UPDATE messages SET thread_id = id"
+        " WHERE to_user_id IS NOT NULL AND thread_id IS NULL"
+    )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_messages_to_user"
         " ON messages (to_user_id, read_at)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_messages_thread"
+        " ON messages (thread_id, id)"
     )
     _convert_stories(conn)
 

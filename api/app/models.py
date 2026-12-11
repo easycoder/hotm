@@ -168,18 +168,30 @@ class ReplyIn(BaseModel):
     message: str
 
 
-class InboxMessage(BaseModel):
+class ThreadMessage(BaseModel):
     id: int
-    pin_id: int | None = None
-    sender_name: str = ""
     meta_html: str
     body_html: str
     created_at: str
+    mine: bool = False
     read: bool = False
 
 
+class ThreadSummary(BaseModel):
+    thread_id: int
+    pin_id: int | None = None
+    pin_title: str = ""
+    other_name: str = ""
+    meta_html: str = ""
+    preview_html: str = ""
+    messages: list[ThreadMessage]
+    total: int
+    has_more: bool = False
+    unread: int = 0
+
+
 class InboxPage(BaseModel):
-    messages: list[InboxMessage]
+    threads: list[ThreadSummary]
     unread: int
 
 

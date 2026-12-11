@@ -107,6 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_email_changes_user ON email_changes (user_id);
 CREATE TABLE IF NOT EXISTS messages (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     pin_id       INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+    thread_id    INTEGER,
     to_user_id   INTEGER REFERENCES users(id) ON DELETE CASCADE,
     to_email     TEXT    NOT NULL DEFAULT '',
     body         TEXT    NOT NULL,

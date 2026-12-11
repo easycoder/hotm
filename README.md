@@ -72,8 +72,8 @@ account has a unique username; existing archive users are given one from their
 name. **Account** opens a dialog for changing the display name, username,
 password or email; a new email is confirmed by a link before it takes effect.
 Someone else's pin has a **Message** button that sends its owner an in-app
-message; signed-in readers get a **Messages** count, a reader and a **Reply**
-button on each received message.
+message; signed-in readers get a **Messages** count and a conversation reader
+with **Show all** and **Reply**.
 
 The UI is an installable PWA: add it to a phone's home screen and the shell
 opens offline. Pins, photographs and map tiles still need the network.

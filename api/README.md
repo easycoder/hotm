@@ -223,12 +223,16 @@ recipient; otherwise the first user with `is_admin = 1` is used.
   not their own, and the message is stored for that pin's owner with
   `to_user_id`; it is never emailed. User messages keep only the sender's
   display name.
-- `GET /messages` — the signed-in reader's inbox, newest first:
-  `{messages, unread}`. Each message carries the sender's display name, a
-  display-name/pin-title heading and an escaped body, never a username or
-  email.
-- `POST /messages/{id}/reply` — reply to a message you received; it goes to
-  that message's sender on the same pin, with no email.
+- `GET /messages` — the signed-in reader's inbox as conversations, newest
+  first: `{threads, unread}`. Each thread carries the other display name, pin
+  title, latest preview, the newest four messages, `total`, `has_more` and its
+  unread count. Message bodies are escaped; no username or email is exposed.
+- `GET /messages/threads/{id}` — the full conversation, for **Show all**.
+- `POST /messages/threads/{id}/read` — mark that conversation read.
+- `POST /messages/threads/{id}/reply` — reply to the other participant in the
+  conversation; it stays in the same thread and is not emailed.
+- `POST /messages/{id}/reply` — the older single-message reply route; it joins
+  the message's thread.
 - `POST /messages/read` — mark all of the signed-in reader's messages read.
 - `GET /admin/messages` — the last 50 contact-form messages only (admin only).
 

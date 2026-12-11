@@ -1201,7 +1201,7 @@ def test_pin_message_reaches_the_owner_in_the_app(client):
 
     # The sender has no inbox from their own message, and cannot message
     # themselves on a pin they own.
-    assert client.get("/messages").json()["messages"] == []
+    assert client.get("/messages").json()["threads"] == []
     own = client.post(
         "/pins",
         json={
@@ -1225,22 +1225,28 @@ def test_pin_message_reaches_the_owner_in_the_app(client):
     assert inbox.status_code == 200, inbox.text
     payload = inbox.json()
     assert payload["unread"] == 1
-    assert len(payload["messages"]) == 1
-    message = payload["messages"][0]
-    assert message["pin_id"] == pin["id"]
+    assert len(payload["threads"]) == 1
+    thread = payload["threads"][0]
+    assert thread["pin_id"] == pin["id"]
+    assert thread["pin_title"] == "A pin to ask about"
+    assert thread["other_name"] == "Sender Name"
+    assert thread["total"] == 1
+    assert thread["has_more"] is False
+    message = thread["messages"][0]
     assert "Sender Name" in message["meta_html"]
-    assert "A pin to ask about" in message["meta_html"]
     assert "A question about your pin" in message["body_html"]
     assert sender_email not in inbox.text
     assert "messagesender" not in inbox.text
 
-    assert client.post("/messages/read").status_code == 200
+    assert client.post(
+        f"/messages/threads/{thread['thread_id']}/read"
+    ).status_code == 200
     payload = client.get("/messages").json()
     assert payload["unread"] == 0
-    assert payload["messages"][0]["read"] is True
+    assert payload["threads"][0]["messages"][0]["read"] is True
 
     reply = client.post(
-        f"/messages/{message['id']}/reply",
+        f"/messages/threads/{thread['thread_id']}/reply",
         json={"message": "The answer to your question"},
     )
     assert reply.status_code == 200, reply.text
@@ -1255,14 +1261,21 @@ def test_pin_message_reaches_the_owner_in_the_app(client):
     ).status_code == 404
     sender_inbox = client.get("/messages").json()
     assert sender_inbox["unread"] == 1
-    reply_message = sender_inbox["messages"][0]
-    assert reply_message["sender_name"] == "Test Person"
+    sender_thread = sender_inbox["threads"][0]
+    assert sender_thread["other_name"] == "Test Person"
+    assert sender_thread["pin_title"] == "A pin to ask about"
+    assert sender_thread["total"] == 2
+    reply_message = sender_thread["messages"][-1]
     assert "Test Person" in reply_message["meta_html"]
-    assert "A pin to ask about" in reply_message["meta_html"]
     assert "The answer to your question" in reply_message["body_html"]
     assert "The answer to your question" not in (TMP / "mail.log").read_text(
         encoding="utf-8"
     )
+    full_thread = client.get(
+        f"/messages/threads/{thread['thread_id']}"
+    ).json()
+    assert full_thread["total"] == 2
+    assert full_thread["has_more"] is False
     client.post("/auth/logout")
 
     # User-to-user messages are not admin contact rows.

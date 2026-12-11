@@ -140,7 +140,10 @@
   "messageSent": "Your message has been sent.",
   "registerToMessage": "Create an account to send a message.",
   "reply": "Reply",
-  "replyTo": "Reply to "
+  "replyTo": "Reply to ",
+  "view": "View",
+  "conversation": "Conversation",
+  "showAll": "Show all"
  },
  "fr": {
   "login": "Se connecter",
@@ -283,7 +286,10 @@
   "messageSent": "Votre message a été envoyé.",
   "registerToMessage": "Créez un compte pour envoyer un message.",
   "reply": "Répondre",
-  "replyTo": "Répondre à "
+  "replyTo": "Répondre à ",
+  "view": "Voir",
+  "conversation": "Conversation",
+  "showAll": "Tout afficher"
  },
  "de": {
   "login": "Anmelden",
@@ -426,7 +432,10 @@
   "messageSent": "Ihre Nachricht wurde gesendet.",
   "registerToMessage": "Erstellen Sie ein Konto, um eine Nachricht zu senden.",
   "reply": "Antworten",
-  "replyTo": "Antwort an "
+  "replyTo": "Antwort an ",
+  "view": "Ansehen",
+  "conversation": "Unterhaltung",
+  "showAll": "Alle anzeigen"
  },
  "it": {
   "login": "Accedi",
@@ -569,7 +578,10 @@
   "messageSent": "Il tuo messaggio è stato inviato.",
   "registerToMessage": "Crea un account per inviare un messaggio.",
   "reply": "Rispondi",
-  "replyTo": "Rispondi a "
+  "replyTo": "Rispondi a ",
+  "view": "Vedi",
+  "conversation": "Conversazione",
+  "showAll": "Mostra tutto"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -712,7 +724,10 @@
   "messageSent": "Tu mensaje se ha enviado.",
   "registerToMessage": "Crea una cuenta para enviar un mensaje.",
   "reply": "Responder",
-  "replyTo": "Responder a "
+  "replyTo": "Responder a ",
+  "view": "Ver",
+  "conversation": "Conversación",
+  "showAll": "Mostrar todo"
  },
  "pt": {
   "login": "Entrar",
@@ -855,6 +870,9 @@
   "messageSent": "A sua mensagem foi enviada.",
   "registerToMessage": "Crie uma conta para enviar uma mensagem.",
   "reply": "Responder",
-  "replyTo": "Responder a "
+  "replyTo": "Responder a ",
+  "view": "Ver",
+  "conversation": "Conversa",
+  "showAll": "Mostrar tudo"
  }
 }
