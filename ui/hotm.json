@@ -687,8 +687,8 @@
     "overflow-y": "auto",
     "-webkit-overflow-scrolling": "touch",
     "#": [
-      "$AccountTitle", "$AccountNameSection", "$AccountUsernameSection",
-      "$AccountEmailSection", "$AccountPasswordSection"
+      "$AccountTitle", "$AccountUsageSection", "$AccountNameSection",
+      "$AccountUsernameSection", "$AccountEmailSection", "$AccountPasswordSection"
     ]
   },
 
@@ -699,6 +699,40 @@
     "font-size": "120%",
     "font-weight": "600",
     "margin-bottom": "0.8em"
+  },
+
+  "$AccountUsageSection": {
+    "#element": "div",
+    "margin-bottom": "1em",
+    "padding-bottom": "0.8em",
+    "border-bottom": "1px solid #eee",
+    "#": ["$AccountUsageLabel", "$AccountUsageText", "$AccountUsageHint"]
+  },
+
+  "$AccountUsageLabel": {
+    "#element": "div",
+    "@id": "account-usage-label",
+    "#content": "Image storage",
+    "font-size": "85%",
+    "font-weight": "600",
+    "margin-bottom": "0.2em"
+  },
+
+  "$AccountUsageText": {
+    "#element": "div",
+    "@id": "account-usage-text",
+    "#content": "",
+    "font-size": "95%",
+    "margin-bottom": "0.2em"
+  },
+
+  "$AccountUsageHint": {
+    "#element": "div",
+    "@id": "account-usage-hint",
+    "#content": "Text and image links are free.",
+    "font-size": "80%",
+    "color": "#6b655a",
+    "line-height": "1.4"
   },
 
   "$AccountNameSection": {

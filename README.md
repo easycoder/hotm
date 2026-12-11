@@ -63,7 +63,9 @@ create/edit/delete for your own pins are live. Sign in, click the map to add a
 pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts
 the story on the whole panel, with Close, Edit and Delete fixed at the bottom;
-the map returns when you close it. Images are resized and stripped of metadata
+the map returns when you close it. Images are resized and stripped of metadata,
+or an image row can point at a direct `http(s)` URL and use no account storage;
+the Account dialog shows uploaded-image use against a 20 MB free allowance.
 in the browser before they are uploaded, and the 20 most-used tags in the
 current view are offered as tappable chips. Keep a pin private if you prefer. **Message admin** under
 the map opens a contact panel; the message is stored and emailed to the map's

@@ -63,6 +63,12 @@ class Health(BaseModel):
     database: str
 
 
+class ImageUsage(BaseModel):
+    bytes: int
+    limit_bytes: int
+    photos: int
+
+
 class UserOut(BaseModel):
     id: int
     email: str

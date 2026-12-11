@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from .config import settings
+from . import storage
 from .deps import DB, User
 from .models import MediaOut
 
@@ -62,6 +63,17 @@ def upload_media(
     if identified is None:
         raise HTTPException(status_code=400, detail="That is not a JPEG, PNG or WebP image")
     mime, extension = identified
+
+    used, _ = storage.image_usage(conn, user["id"])
+    if settings.free_image_bytes > 0 and used + len(data) > settings.free_image_bytes:
+        limit_mb = settings.free_image_bytes // (1024 * 1024)
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Your {limit_mb} MB image storage is full; "
+                "use an image link instead"
+            ),
+        )
 
     now = datetime.now(timezone.utc)
     folder = settings.media_dir / "uploads" / f"{now.year:04d}" / f"{now.month:02d}"

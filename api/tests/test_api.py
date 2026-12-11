@@ -1070,6 +1070,24 @@ def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
         stored = Path(settings.media_dir) / relative
         assert stored.read_bytes() == PNG_1PX
 
+        usage = client.get("/auth/usage")
+        assert usage.status_code == 200, usage.text
+        usage_body = usage.json()
+        assert usage_body["bytes"] >= len(PNG_1PX)
+        assert usage_body["photos"] >= 1
+        assert usage_body["limit_bytes"] == settings.free_image_bytes
+
+        original_limit = settings.free_image_bytes
+        object.__setattr__(settings, "free_image_bytes", 10)
+        try:
+            full = client.post(
+                "/media",
+                files={"file": ("two.png", PNG_1PX, "image/png")},
+            )
+            assert full.status_code == 413
+        finally:
+            object.__setattr__(settings, "free_image_bytes", original_limit)
+
         rejected = client.post(
             "/media",
             files={"file": ("notes.txt", b"not a picture", "text/plain")},

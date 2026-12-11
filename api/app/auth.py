@@ -11,7 +11,8 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import security
+from . import security, storage
+from .config import settings
 from .deps import DB, CurrentUser, User
 from .mailer import (
     MailError,
@@ -22,6 +23,7 @@ from .mailer import (
 )
 from .models import (
     EmailChangeIn,
+    ImageUsage,
     EmailIn,
     LangIn,
     LoginIn,
@@ -363,6 +365,14 @@ def confirm_email_change(payload: TokenIn, request: Request, conn: DB) -> UserOu
     except MailError:
         pass
     return _out(_full_user(conn, row["id"]))
+
+
+@router.get("/usage", response_model=ImageUsage)
+def image_usage(user: User, conn: DB) -> ImageUsage:
+    used, photos = storage.image_usage(conn, user["id"])
+    return ImageUsage(
+        bytes=used, limit_bytes=settings.free_image_bytes, photos=photos
+    )
 
 
 @router.post("/forgot", response_model=Ok)

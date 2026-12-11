@@ -34,6 +34,7 @@ Open <http://localhost:8000/docs> for the API reference.
 | `HOTM_SEED` | `api/seed/legacy.json` | Public archive import |
 | `HOTM_PRIVATE_SEED` | `api/seed/legacy-private.json` | Local-only private pin import |
 | `HOTM_PUBLIC_API_URL` | `http://localhost:8000` | Browser-facing base for `/media` links |
+| `HOTM_FREE_IMAGE_BYTES` | `20971520` | Uploaded-image allowance per account (20 MB) |
 | `HOTM_UI_ORIGIN` | localhost origins | Allowed CORS origins, comma-separated |
 | `HOTM_UI_URL` | `https://hotm.eclecity.net` | Base of verification and reset links |
 | `HOTM_SECRET` | development placeholder | Session signing secret |
@@ -91,7 +92,11 @@ rows.
 `height`) and returns `{id, url, width, height}`. The browser resizes to 1600
 pixels and re-encodes first, so EXIF and GPS do not travel. The endpoint checks
 the bytes are JPEG, PNG or WebP, caps the file at 12 MB, writes it under
-`HOTM_MEDIA_DIR/uploads/YYYY/MM/`, and serves it from `/media`.
+`HOTM_MEDIA_DIR/uploads/YYYY/MM/`, and serves it from `/media`. An upload
+counts toward the account's free image allowance; once the next file would
+exceed `HOTM_FREE_IMAGE_BYTES`, the endpoint returns 413. Image rows may also
+use an absolute `http://` or `https://` URL, which stores no bytes and does not
+count against the allowance.
 
 ## Country pins
 
@@ -202,6 +207,8 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /auth/verify` — consume a verification token and sign that browser in, unless it already has a session.
 - `POST /auth/resend` — send another verification link.
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
+- `GET /auth/usage` — uploaded-image bytes, the account allowance and photo
+  count for the Account dialog; remote image links are not counted.
 - `POST /auth/lang` — the signed-in reader's language (`{"lang": "fr"}`).
 - `POST /auth/name` — change the display name shown on pins.
 - `POST /auth/username` — change the signed-in account's username.

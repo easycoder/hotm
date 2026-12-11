@@ -143,7 +143,15 @@
   "replyTo": "Reply to ",
   "view": "View",
   "conversation": "Conversation",
-  "showAll": "Show all"
+  "showAll": "Show all",
+  "imageUrlLabel": "Or use a direct image link",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Use link",
+  "imageUrlInvalid": "Use a full http:// or https:// image link.",
+  "imageStorage": "Image storage",
+  "storageFree": "Text and image links are free.",
+  "photos": "photos",
+  "photo": "photo"
  },
  "fr": {
   "login": "Se connecter",
@@ -289,7 +297,15 @@
   "replyTo": "Répondre à ",
   "view": "Voir",
   "conversation": "Conversation",
-  "showAll": "Tout afficher"
+  "showAll": "Tout afficher",
+  "imageUrlLabel": "Ou utilisez un lien direct vers une image",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Utiliser le lien",
+  "imageUrlInvalid": "Utilisez un lien d’image complet http:// ou https://.",
+  "imageStorage": "Stockage d’images",
+  "storageFree": "Le texte et les liens d’images sont gratuits.",
+  "photos": "photos",
+  "photo": "photo"
  },
  "de": {
   "login": "Anmelden",
@@ -435,7 +451,15 @@
   "replyTo": "Antwort an ",
   "view": "Ansehen",
   "conversation": "Unterhaltung",
-  "showAll": "Alle anzeigen"
+  "showAll": "Alle anzeigen",
+  "imageUrlLabel": "Oder einen direkten Bildlink verwenden",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Link verwenden",
+  "imageUrlInvalid": "Verwenden Sie einen vollständigen http://- oder https://-Bildlink.",
+  "imageStorage": "Bildspeicher",
+  "storageFree": "Text und Bildlinks sind kostenlos.",
+  "photos": "Fotos",
+  "photo": "Foto"
  },
  "it": {
   "login": "Accedi",
@@ -581,7 +605,15 @@
   "replyTo": "Rispondi a ",
   "view": "Vedi",
   "conversation": "Conversazione",
-  "showAll": "Mostra tutto"
+  "showAll": "Mostra tutto",
+  "imageUrlLabel": "Oppure usa un link diretto a un’immagine",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Usa link",
+  "imageUrlInvalid": "Usa un link immagine completo http:// o https://.",
+  "imageStorage": "Spazio immagini",
+  "storageFree": "Testo e link alle immagini sono gratuiti.",
+  "photos": "foto",
+  "photo": "foto"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -727,7 +759,15 @@
   "replyTo": "Responder a ",
   "view": "Ver",
   "conversation": "Conversación",
-  "showAll": "Mostrar todo"
+  "showAll": "Mostrar todo",
+  "imageUrlLabel": "O usa un enlace directo a una imagen",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Usar enlace",
+  "imageUrlInvalid": "Usa un enlace de imagen completo http:// o https://.",
+  "imageStorage": "Almacenamiento de imágenes",
+  "storageFree": "El texto y los enlaces a imágenes son gratuitos.",
+  "photos": "fotos",
+  "photo": "foto"
  },
  "pt": {
   "login": "Entrar",
@@ -873,6 +913,14 @@
   "replyTo": "Responder a ",
   "view": "Ver",
   "conversation": "Conversa",
-  "showAll": "Mostrar tudo"
+  "showAll": "Mostrar tudo",
+  "imageUrlLabel": "Ou use um link direto para uma imagem",
+  "imageUrlPlaceholder": "https://…",
+  "useImageUrl": "Usar link",
+  "imageUrlInvalid": "Use um link de imagem completo http:// ou https://.",
+  "imageStorage": "Armazenamento de imagens",
+  "storageFree": "Texto e links de imagens são gratuitos.",
+  "photos": "fotos",
+  "photo": "foto"
  }
 }

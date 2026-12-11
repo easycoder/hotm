@@ -46,6 +46,9 @@
     div RowImageArea
     span RowImageLabel
     input RowFile
+    span RowUrlLabel
+    input RowUrl
+    button RowUrlUse
     img RowPreview
     span RowAltLabel
     input RowAltInput
@@ -109,6 +112,9 @@
     button MessageClose
     div AccountOverlay
     div AccountTitle
+    div AccountUsageLabel
+    div AccountUsageText
+    div AccountUsageHint
     label AccountNameLabel
     div AccountNameHint
     input AccountNameInput
@@ -285,6 +291,16 @@
     variable ReplyThreadId
     variable ReplyName
     variable ReplyText
+    variable Usage
+    variable UsedBytes
+    variable LimitBytes
+    variable PhotoCount
+    variable UsedTenths
+    variable UsedMB
+    variable MBPart
+    variable UsedText
+    variable LimitMB
+    variable PhotoWord
     variable Payload
     variable Success
     variable Mine
@@ -351,7 +367,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 0a42848c
+!! @hash a8ba6c22
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -408,6 +424,9 @@
     attach MessageClose to `message-close`
     attach AccountOverlay to `account-overlay`
     attach AccountTitle to `account-title`
+    attach AccountUsageLabel to `account-usage-label`
+    attach AccountUsageText to `account-usage-text`
+    attach AccountUsageHint to `account-usage-hint`
     attach AccountNameLabel to `account-name-label`
     attach AccountNameHint to `account-name-hint`
     attach AccountNameInput to `account-name-input`
@@ -462,8 +481,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash 357adf19
-!! @verified 357adf19
+!! @hash ca736b11
+!! @verified ca736b11
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -691,6 +710,9 @@
     set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
     set the content of AccountDetailsButton to property `accountButton` of T
     set the content of AccountTitle to property `accountTitle` of T
+    set the content of AccountUsageLabel to property `imageStorage` of T
+    set the content of AccountUsageText to ``
+    set the content of AccountUsageHint to property `storageFree` of T
     set the content of AccountNameLabel to property `displayName` of T
     set the content of AccountNameHint to property `displayNameHint` of T
     set the content of AccountNameSave to property `saveName` of T
@@ -725,8 +747,8 @@
     set the content of ThreadReply to property `reply` of T
     set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
-!! @hash 583dc7a4
-!! @verified 583dc7a4
+!! @hash 2022dfc5
+!! @verified 2022dfc5
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -777,6 +799,7 @@
     on change RowStyle go to StyleChanged
     on change RowWidthSelect go to WidthChanged
     on change RowFile go to ImageChosen
+    on click RowUrlUse go to UseRowUrl
     on click RowUp go to MoveRowUp
     on click RowDown go to MoveRowDown
     on click RowDelete go to DeleteRow
@@ -789,7 +812,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash b3613261
+!! @hash 7f5d2b4f
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1617,6 +1640,9 @@ BuildRowEditor:
     set the elements of RowImageArea to MaxRows
     set the elements of RowImageLabel to MaxRows
     set the elements of RowFile to MaxRows
+    set the elements of RowUrlLabel to MaxRows
+    set the elements of RowUrl to MaxRows
+    set the elements of RowUrlUse to MaxRows
     set the elements of RowPreview to MaxRows
     set the elements of RowAltLabel to MaxRows
     set the elements of RowAltInput to MaxRows
@@ -1704,6 +1730,19 @@ BuildRowEditor:
         set attribute `class` of RowFile to `story-edit-file`
         set attribute `type` of RowFile to `file`
         set attribute `accept` of RowFile to `image/*`
+        index RowUrlLabel to RowIndex
+        create RowUrlLabel in RowImageArea
+        set attribute `class` of RowUrlLabel to `story-edit-label`
+        set the content of RowUrlLabel to property `imageUrlLabel` of T
+        index RowUrl to RowIndex
+        create RowUrl in RowImageArea
+        set attribute `class` of RowUrl to `story-edit-url`
+        set attribute `type` of RowUrl to `text`
+        set attribute `placeholder` of RowUrl to property `imageUrlPlaceholder` of T
+        index RowUrlUse to RowIndex
+        create RowUrlUse in RowImageArea
+        set attribute `class` of RowUrlUse to `story-edit-action`
+        set the content of RowUrlUse to property `useImageUrl` of T
         index RowPreview to RowIndex
         create RowPreview in RowImageArea
         set attribute `class` of RowPreview to `story-edit-preview`
@@ -1764,7 +1803,7 @@ BuildRowEditor:
     end
     return
 
-!! @hash 63f7dd8e
+!! @hash e047b411
 !!!
 !! Name one option in a row's style chooser.
 SetStyleOption:
@@ -2000,6 +2039,8 @@ RenderRows:
             end
             index RowSrc to Index
             put RowSrc into RowSrcValue
+            index RowUrl to Index
+            set the content of RowUrl to RowSrcValue
             index RowPreview to Index
             if RowSrcValue is empty
                 set the style `display` of RowPreview to `none`
@@ -2024,7 +2065,7 @@ RenderRows:
     end
     return
 
-!! @hash 6eb6a71e
+!! @hash e4e7b75e
 !!!
 !! Turn a style key into the words shown on the row's header.
 RowStyleName:
@@ -2270,6 +2311,32 @@ MoveRowDown:
 !! @hash 6f1c797a
 !!!
 !! A picture was chosen in one row: upload it and show it.
+!! Use a remote image link for a row.
+!!
+!! Only http(s) URLs are accepted; the bytes stay at the source and are not counted against the account's image storage.
+UseRowUrl:
+    put the index of RowUrlUse into RowIndex
+    index RowUrl to RowIndex
+    put the content of RowUrl into ImageUrl
+    put trim ImageUrl into ImageUrl
+    if ImageUrl starts with `http://` or ImageUrl starts with `https://`
+    begin
+        index RowSrc to RowIndex
+        put ImageUrl into RowSrc
+        index RowPreview to RowIndex
+        set attribute `src` of RowPreview to ImageUrl
+        set the style `display` of RowPreview to `block`
+        index RowStatus to RowIndex
+        set the content of RowStatus to ``
+        stop
+    end
+    index RowStatus to RowIndex
+    set the content of RowStatus to property `imageUrlInvalid` of T
+    set the style `display` of RowStatus to `inline`
+    stop
+!! @hash 6b7e254e
+!!!
+!! Upload the chosen image and preview the result.
 ImageChosen:
     put the index of RowFile into RowIndex
     put RowIndex into UploadRow
@@ -2282,6 +2349,8 @@ ImageChosen:
     upload file RowFile to Url giving RowSrc on failure go to UploadFailed
     index RowSrc to UploadRow
     put RowSrc into ImageUrl
+    index RowUrl to UploadRow
+    set the content of RowUrl to ImageUrl
     index RowPreview to UploadRow
     set attribute `src` of RowPreview to ImageUrl
     set the style `display` of RowPreview to `block`
@@ -2299,7 +2368,7 @@ UploadFailed:
     set the style `display` of RowStatus to `inline`
     stop
 
-!! @hash 9c77f476
+!! @hash d5fcf170
 !!!
 !! Footer buttons for reading and editing.
 !!
@@ -2448,9 +2517,36 @@ OpenAccountDetails:
     set the style `color` of AccountUsernameFeedback to `#a12222`
     set the style `color` of AccountEmailFeedback to `#a12222`
     set the style `color` of AccountPasswordFeedback to `#a12222`
+    gosub LoadUsage
     set the style `display` of AccountOverlay to `flex`
     stop
-!! @hash 19367a06
+!! @hash fe2e8fca
+!!!
+!! Show the account's uploaded-image use against the free allowance.
+!!
+!! Remote image links add no stored bytes, so they do not appear here. The tenths are rounded by adding half a megabyte before the integer divide.
+LoadUsage:
+    set Success
+    rest get Usage from Api cat `/auth/usage` on failure clear Success
+    if not Success return
+    put property `bytes` of Usage into UsedBytes
+    put property `limit_bytes` of Usage into LimitBytes
+    put property `photos` of Usage into PhotoCount
+    put UsedBytes into UsedTenths
+    multiply UsedTenths by 10
+    add 524288 to UsedTenths
+    divide UsedTenths by 1048576
+    divide UsedTenths by 10 giving UsedMB
+    put UsedTenths modulo 10 into MBPart
+    put UsedMB cat `.` cat MBPart into UsedText
+    divide LimitBytes by 1048576 giving LimitMB
+    if PhotoCount is 1
+        put property `photo` of T into PhotoWord
+    else
+        put property `photos` of T into PhotoWord
+    set the content of AccountUsageText to UsedText cat ` MB of ` cat LimitMB cat ` MB used (` cat PhotoCount cat ` ` cat PhotoWord cat `)`
+    return
+!! @hash 564dd635
 !!!
 !! Close the account dialog without changing anything.
 CloseAccountDetails:

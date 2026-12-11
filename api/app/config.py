@@ -60,6 +60,12 @@ class Settings:
     empty_pin_days: int = field(
         default_factory=lambda: int(os.environ.get("HOTM_EMPTY_PIN_DAYS", "30"))
     )
+    # Uploaded image storage per account. Remote image links are not counted.
+    free_image_bytes: int = field(
+        default_factory=lambda: int(
+            os.environ.get("HOTM_FREE_IMAGE_BYTES", str(20 * 1024 * 1024))
+        )
+    )
 
     # The public page, used in verification and reset links.
     ui_url: str = field(
