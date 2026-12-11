@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import sqlite3
 import time
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
@@ -87,6 +88,17 @@ def _thread_rows(conn: sqlite3.Connection, thread_id: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+def _as_timestamp(value: str | None) -> int:
+    """SQLite stores UTC without a zone; turn it into Unix milliseconds."""
+    try:
+        parsed = datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return 0
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return int(parsed.timestamp() * 1000)
+
+
 def _thread_message(row: sqlite3.Row, user_id: int) -> ThreadMessage:
     sender = html.escape(row["sender_name"] or "")
     body = html.escape(row["body"] or "").replace("\n", "<br>")
@@ -95,6 +107,7 @@ def _thread_message(row: sqlite3.Row, user_id: int) -> ThreadMessage:
         meta_html=f"<strong>{sender}</strong>",
         body_html=body,
         created_at=row["created_at"],
+        timestamp=_as_timestamp(row["created_at"]),
         mine=row["sender_id"] == user_id,
         read=row["sender_id"] == user_id or row["read_at"] is not None,
     )

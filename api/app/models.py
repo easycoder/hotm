@@ -173,6 +173,7 @@ class ThreadMessage(BaseModel):
     meta_html: str
     body_html: str
     created_at: str
+    timestamp: int = 0
     mine: bool = False
     read: bool = False
 

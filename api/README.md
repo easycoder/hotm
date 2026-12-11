@@ -226,7 +226,9 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `GET /messages` — the signed-in reader's inbox as conversations, newest
   first: `{threads, unread}`. Each thread carries the other display name, pin
   title, latest preview, the newest four messages, `total`, `has_more` and its
-  unread count. Message bodies are escaped; no username or email is exposed.
+  unread count. Each message carries `timestamp` (Unix milliseconds), so the
+  UI can show local time; bodies are escaped and no username or email is
+  exposed.
 - `GET /messages/threads/{id}` — the full conversation, for **Show all**.
 - `POST /messages/threads/{id}/read` — mark that conversation read.
 - `POST /messages/threads/{id}/reply` — reply to the other participant in the

@@ -1233,6 +1233,7 @@ def test_pin_message_reaches_the_owner_in_the_app(client):
     assert thread["total"] == 1
     assert thread["has_more"] is False
     message = thread["messages"][0]
+    assert message["timestamp"] > 0
     assert "Sender Name" in message["meta_html"]
     assert "A question about your pin" in message["body_html"]
     assert sender_email not in inbox.text

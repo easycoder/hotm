@@ -271,6 +271,12 @@
     variable ThreadOther
     variable ThreadUnread
     variable ThreadHasMore
+    variable Stamp
+    variable Month
+    variable Day
+    variable Hour
+    variable Minute
+    variable TimeText
     variable InboxCount
     variable InboxIndex
     variable InboxRow
@@ -345,7 +351,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 7611752e
+!! @hash 0a42848c
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -2777,7 +2783,19 @@ ShowThread:
         index ThreadMessageMeta to ThreadIndex
         create ThreadMessageMeta in ThreadMessage
         set attribute `class` of ThreadMessageMeta to `thread-meta`
-        set the content of ThreadMessageMeta to property `meta_html` of ThreadRow
+        put property `timestamp` of ThreadRow into Stamp
+        put the year of Stamp into TimeText
+        put the month of Stamp into Month
+        add 1 to Month
+        if Month is less than 10 put `0` cat Month into Month
+        put the day number of Stamp into Day
+        if Day is less than 10 put `0` cat Day into Day
+        put the hour of Stamp into Hour
+        if Hour is less than 10 put `0` cat Hour into Hour
+        put the minute of Stamp into Minute
+        if Minute is less than 10 put `0` cat Minute into Minute
+        put TimeText cat `-` cat Month cat `-` cat Day cat ` ` cat Hour cat `:` cat Minute into TimeText
+        set the content of ThreadMessageMeta to property `meta_html` of ThreadRow cat ` <span class="thread-time">` cat TimeText cat `</span>`
         index ThreadText to ThreadIndex
         create ThreadText in ThreadMessage
         set attribute `class` of ThreadText to `thread-text`
@@ -2789,7 +2807,7 @@ ShowThread:
     else
         set the style `display` of ThreadShowAll to `none`
     return
-!! @hash c5603d06
+!! @hash b9626214
 !!!
 !! Replace the newest four with the full conversation.
 ShowAllThread:
@@ -2820,9 +2838,10 @@ OpenReply:
     set the content of ReplyFeedback to ``
     set the style `color` of ReplyFeedback to `#a12222`
     set the style `display` of ReplySend to `inline-block`
+    set the content of ReplyCancel to property `cancel` of T
     set the style `display` of ReplyOverlay to `flex`
     stop
-!! @hash 613a7ddf
+!! @hash 41fdfdee
 !!!
 !! Close the reply dialog.
 CloseReply:
@@ -2861,9 +2880,10 @@ SendReply:
     set the content of ReplyFeedback to property `messageSent` of T
     set the style `color` of ReplyFeedback to `#2f6b2f`
     set the content of ReplyInput to ``
+    set the content of ReplyCancel to property `close` of T
     gosub ShowAllThread
     stop
-!! @hash ae534c6d
+!! @hash 44289bc3
 !!!
 !! Open the message dialog for the pin's owner.
 !!
@@ -2891,9 +2911,10 @@ OpenPinMessage:
     set the content of PinMessageFeedback to ``
     set the style `color` of PinMessageFeedback to `#a12222`
     set the style `display` of PinMessageSend to `inline-block`
+    set the content of PinMessageCancel to property `cancel` of T
     set the style `display` of PinMessageOverlay to `flex`
     stop
-!! @hash be3d40bf
+!! @hash 6d388d91
 !!!
 !! Close the pin message dialog.
 ClosePinMessage:
@@ -2933,8 +2954,9 @@ SendPinMessage:
     set the content of PinMessageFeedback to property `messageSent` of T
     set the style `color` of PinMessageFeedback to `#2f6b2f`
     set the content of PinMessageInput to ``
+    set the content of PinMessageCancel to property `close` of T
     stop
-!! @hash 9765890a
+!! @hash 7b7d6876
 !!!
 !! Leave the pin and bring the map back.
 ClosePin:
