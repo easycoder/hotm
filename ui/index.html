@@ -286,19 +286,27 @@
         .story-footer {
             display: flex;
             flex: 0 0 auto;
-            align-items: center;
+            flex-wrap: wrap;
+            align-items: stretch;
             gap: 0.5em;
             padding: 0.55em 1em calc(0.55em + env(safe-area-inset-bottom));
             border-top: 1px solid #e2ded4;
             background: #faf9f6;
         }
         .story-footer button {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
             padding: 0.45em 0.9em;
             border: 1px solid #c9c3b6;
             border-radius: 4px;
             background: #fff;
             font: inherit;
             font-size: 92%;
+            line-height: 1.2;
+            white-space: nowrap;
             cursor: pointer;
         }
         .story-footer .story-footer-primary { font-weight: 600; }
