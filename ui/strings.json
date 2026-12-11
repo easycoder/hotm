@@ -178,7 +178,11 @@
   "reportUpdated": "The report has been updated.",
   "reportActionFailed": "The report could not be updated.",
   "showPassword": "Show password",
-  "hidePassword": "Hide password"
+  "hidePassword": "Hide password",
+  "pinId": "Pin",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyPinId": "Copy pin ID"
  },
  "fr": {
   "login": "Se connecter",
@@ -359,7 +363,11 @@
   "reportUpdated": "Le signalement a été mis à jour.",
   "reportActionFailed": "Le signalement n’a pas pu être mis à jour.",
   "showPassword": "Afficher le mot de passe",
-  "hidePassword": "Masquer le mot de passe"
+  "hidePassword": "Masquer le mot de passe",
+  "pinId": "Épingle",
+  "copy": "Copier",
+  "copied": "Copié",
+  "copyPinId": "Copier l’identifiant de l’épingle"
  },
  "de": {
   "login": "Anmelden",
@@ -540,7 +548,11 @@
   "reportUpdated": "Die Meldung wurde aktualisiert.",
   "reportActionFailed": "Die Meldung konnte nicht aktualisiert werden.",
   "showPassword": "Passwort anzeigen",
-  "hidePassword": "Passwort verbergen"
+  "hidePassword": "Passwort verbergen",
+  "pinId": "Pin",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "copyPinId": "Pin-ID kopieren"
  },
  "it": {
   "login": "Accedi",
@@ -721,7 +733,11 @@
   "reportUpdated": "La segnalazione è stata aggiornata.",
   "reportActionFailed": "Non è stato possibile aggiornare la segnalazione.",
   "showPassword": "Mostra la password",
-  "hidePassword": "Nascondi la password"
+  "hidePassword": "Nascondi la password",
+  "pinId": "Pin",
+  "copy": "Copia",
+  "copied": "Copiato",
+  "copyPinId": "Copia ID del pin"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -902,7 +918,11 @@
   "reportUpdated": "La denuncia se ha actualizado.",
   "reportActionFailed": "No se pudo actualizar la denuncia.",
   "showPassword": "Mostrar contraseña",
-  "hidePassword": "Ocultar contraseña"
+  "hidePassword": "Ocultar contraseña",
+  "pinId": "Pin",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "copyPinId": "Copiar ID del pin"
  },
  "pt": {
   "login": "Entrar",
@@ -1083,6 +1103,10 @@
   "reportUpdated": "A denúncia foi atualizada.",
   "reportActionFailed": "Não foi possível atualizar a denúncia.",
   "showPassword": "Mostrar palavra-passe",
-  "hidePassword": "Ocultar palavra-passe"
+  "hidePassword": "Ocultar palavra-passe",
+  "pinId": "Pin",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "copyPinId": "Copiar ID do pin"
  }
 }

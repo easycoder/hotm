@@ -16,6 +16,9 @@
     div StoryHeader
     div StoryBody
     div StoryTitle
+    div StoryIdLine
+    span StoryId
+    button CopyIdButton
     div StoryText
     button HelpButton
     button MessageButton
@@ -412,7 +415,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 17e16d13
+!! @hash fe658f35
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -661,6 +664,19 @@
     create StoryTitle in StoryHeader
     set attribute `id` of StoryTitle to `story-title`
     set the style of StoryTitle to `font-size:120%;font-weight:600;line-height:1.25;margin:0`
+    create StoryIdLine in StoryHeader
+    set attribute `id` of StoryIdLine to `story-id-line`
+    set attribute `class` of StoryIdLine to `story-id-line`
+    set the style `display` of StoryIdLine to `none`
+    create StoryId in StoryIdLine
+    set attribute `id` of StoryId to `story-id`
+    set attribute `class` of StoryId to `story-id`
+    create CopyIdButton in StoryIdLine
+    set attribute `id` of CopyIdButton to `copy-pin-id`
+    set attribute `class` of CopyIdButton to `story-id-copy`
+    set the content of CopyIdButton to property `copy` of T
+    set attribute `aria-label` of CopyIdButton to property `copyPinId` of T
+    set attribute `title` of CopyIdButton to property `copyPinId` of T
     create StoryText in StoryBody
     set attribute `id` of StoryText to `story-text`
     set the style of StoryText to `line-height:1.55;max-width:52em`
@@ -751,7 +767,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash cfef8db6
+!! @hash 3821bda1
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -865,6 +881,7 @@
     on click ReportUpheld go to ApplyUpheld
     on click ReportDismiss go to ApplyDismiss
     on click ReportButton go to OpenReport
+    on click CopyIdButton go to CopyPinId
     on click ReportSend go to SendReport
     on click ReportCancel go to CloseReport
     on click InboxClose go to CloseInbox
@@ -905,7 +922,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash bcd004ef
+!! @hash 48a2e228
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -3495,10 +3512,20 @@ SendPinMessage:
     stop
 !! @hash 7b7d6876
 !!!
+!! Copy the selected pin's numeric id to the clipboard.
+CopyPinId:
+    if PinIdText is empty stop
+    clipboard copy PinIdText
+    set the content of CopyIdButton to property `copied` of T
+    stop
+!! @hash 336731f0
+!!!
 !! Leave the pin and bring the map back.
 ClosePin:
     clear Selected
     clear Mine
+    clear PinIdText
+    set the style `display` of StoryIdLine to `none`
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
     set the style `display` of StoryText to `block`
@@ -3511,7 +3538,7 @@ ClosePin:
     show Map
     stop
 
-!! @hash ffab3f63
+!! @hash c07afb14
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
 !!
@@ -3531,6 +3558,7 @@ LoadSelected:
     gosub HideFooter
     set the content of StoryTitle to property `loading` of T
     set the content of StoryText to ``
+    set the style `display` of StoryIdLine to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
     put Api cat `/pins/` cat Selected into Url
@@ -3549,6 +3577,10 @@ LoadSelected:
     put property `story_format` of Pin into StoryFormat
     put property `private` of Pin into Private
     put property `mine` of Pin into Mine
+    put Selected into PinIdText
+    set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
+    set the content of CopyIdButton to property `copy` of T
+    set the style `display` of StoryIdLine to `flex`
     gosub SetStoryTitle
     remove attribute `data-markdown` of StoryText
     if StoryHTML is empty
@@ -3557,7 +3589,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 94818bb1
+!! @hash ec6d0108
 !!!
 !! Open the editor for the selected pin.
 !!
