@@ -164,6 +164,20 @@ class MessageIn(BaseModel):
     pin_id: int | None = None
 
 
+class InboxMessage(BaseModel):
+    id: int
+    pin_id: int | None = None
+    meta_html: str
+    body_html: str
+    created_at: str
+    read: bool = False
+
+
+class InboxPage(BaseModel):
+    messages: list[InboxMessage]
+    unread: int
+
+
 class MessageOut(BaseModel):
     id: int
     pin_id: int | None = None

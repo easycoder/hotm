@@ -61,6 +61,7 @@
     button AddRowButton
     div EditorMessage
     button CloseButton
+    button MessageOwnerButton
     button EditButton
     button DeleteButton
     button SaveButton
@@ -135,6 +136,21 @@
     div AccountPasswordFeedback
     button AccountClose
     button AccountDetailsButton
+    button MessagesButton
+    div InboxOverlay
+    div InboxTitle
+    div InboxList
+    button InboxClose
+    div InboxCard
+    div InboxMeta
+    div InboxBody
+    div PinMessageOverlay
+    div PinMessageTitle
+    div PinMessageHint
+    textarea PinMessageInput
+    div PinMessageFeedback
+    button PinMessageSend
+    button PinMessageCancel
     osm Map
     marker Marker
     variable Layout
@@ -224,6 +240,13 @@
     variable CurrentPassword
     variable NewPassword
     variable NewPassword2
+    variable InboxData
+    variable InboxMessages
+    variable InboxUnread
+    variable InboxCount
+    variable InboxIndex
+    variable InboxRow
+    variable PinMessageText
     variable Payload
     variable Success
     variable Mine
@@ -290,7 +313,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash e61203af
+!! @hash 79af525e
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -374,8 +397,20 @@
     attach AccountPasswordFeedback to `account-password-feedback`
     attach AccountClose to `account-close`
     attach AccountDetailsButton to `account-details-button`
-!! @hash 26020d78
-!! @verified 26020d78
+    attach MessagesButton to `messages-button`
+    attach InboxOverlay to `inbox-overlay`
+    attach InboxTitle to `inbox-title`
+    attach InboxList to `inbox-list`
+    attach InboxClose to `inbox-close`
+    attach PinMessageOverlay to `pin-message-overlay`
+    attach PinMessageTitle to `pin-message-title`
+    attach PinMessageHint to `pin-message-hint`
+    attach PinMessageInput to `pin-message-input`
+    attach PinMessageFeedback to `pin-message-feedback`
+    attach PinMessageSend to `pin-message-send`
+    attach PinMessageCancel to `pin-message-cancel`
+!! @hash e37759c5
+!! @verified e37759c5
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -511,6 +546,10 @@
     set attribute `id` of CloseButton to `close-pin`
     set attribute `class` of CloseButton to `story-footer-secondary`
     set the content of CloseButton to property `close` of T
+    create MessageOwnerButton in StoryActions
+    set attribute `id` of MessageOwnerButton to `message-owner`
+    set attribute `class` of MessageOwnerButton to `story-footer-secondary`
+    set the content of MessageOwnerButton to property `message` of T
     create EditButton in StoryActions
     set attribute `id` of EditButton to `edit-button`
     set attribute `class` of EditButton to `story-footer-primary`
@@ -571,7 +610,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 3533c514
+!! @hash 5042c397
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -613,8 +652,16 @@
     set the content of AccountEmailSave to property `sendEmailConfirmation` of T
     set the content of AccountPasswordSave to property `savePassword` of T
     set the content of AccountClose to property `close` of T
-!! @hash 7ab7da75
-!! @verified 7ab7da75
+    set the content of MessagesButton to property `messages` of T
+    set the content of InboxTitle to property `messages` of T
+    set the content of InboxClose to property `close` of T
+    set the content of PinMessageTitle to property `message` of T
+    set the content of PinMessageHint to property `messageFor` of T
+    set the content of PinMessageSend to property `messageSend` of T
+    set the content of PinMessageCancel to property `cancel` of T
+    set attribute `placeholder` of PinMessageInput to property `messagePlaceholder` of T
+!! @hash c35c05db
+!! @verified c35c05db
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -639,6 +686,11 @@
     on click MessageButton go to OpenMessage
     on click MessageClose go to CloseMessage
     on click MessageSend go to SendMessage
+    on click MessagesButton go to OpenInbox
+    on click InboxClose go to CloseInbox
+    on click MessageOwnerButton go to OpenPinMessage
+    on click PinMessageSend go to SendPinMessage
+    on click PinMessageCancel go to ClosePinMessage
     on click AccountDetailsButton go to OpenAccountDetails
     on click AccountClose go to CloseAccountDetails
     on click AccountNameSave go to SaveName
@@ -666,7 +718,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash dc03ef3c
+!! @hash 57b334c0
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -691,17 +743,22 @@ AuthCheck:
         set the content of AccountButton to property `logout` of T
         put property `lang` of Me into UserLang
         gosub AdoptAccountLanguage
+        gosub RefreshInbox
     end
     fork to ScanPins
     stop
-!! @hash 89fe0d2b
-!! @verified 89fe0d2b
+!! @hash 0e808980
+!! @verified 0e808980
 !!!
 !! Notice a sign-in that happened in the verification tab.
 !!
 !! The emailed link opens its own tab. Opening it signs the browser in through the shared session cookie, so when this tab becomes visible again the account is already there. `resume` is that moment: refresh the bar, close the overlay and rescan, because the account can now see its own private pins.
 ResumeCheck:
-    if LoggedIn stop
+    if LoggedIn
+    begin
+        gosub RefreshInbox
+        stop
+    end
     put `` into Me
     rest get Me from Api cat `/auth/me` on failure stop
     if Me is empty stop
@@ -718,10 +775,11 @@ ResumeCheck:
     set the style `display` of AuthOverlay to `none`
     put property `lang` of Me into UserLang
     gosub AdoptAccountLanguage
+    gosub RefreshInbox
     go to QueueScan
     stop
-!! @hash bd54740f
-!! @verified bd54740f
+!! @hash a10a8c7e
+!! @verified a10a8c7e
 !!!
 !! Switch the interface language and reload.
 !!
@@ -1187,6 +1245,7 @@ DoLogin:
     set the style `display` of AuthOverlay to `none`
     put property `lang` of User into UserLang
     gosub AdoptAccountLanguage
+    gosub RefreshInbox
     go to QueueScan
     stop
 
@@ -1200,6 +1259,10 @@ DoLogout:
     set the content of AccountHandle to ``
     set the style `display` of AccountHandle to `none`
     set the style `display` of AccountDetailsButton to `none`
+    set the style `display` of MessagesButton to `none`
+    set the style `display` of InboxOverlay to `none`
+    clear InboxUnread
+    clear InboxMessages
     set the content of AccountButton to property `login` of T
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -1213,7 +1276,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash 167c6ff1
+!! @hash 69e8d322
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -1340,6 +1403,7 @@ DoVerify:
     set the style `display` of AccountHandle to `inline`
     set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
+    gosub RefreshInbox
     put property `email` of Me into Email2
     if Email2 is Email
         put property `verifiedSignedIn` of T into AuthNotice
@@ -1347,8 +1411,8 @@ DoVerify:
         put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
     go to SetAuthMode
     stop
-!! @hash f9ea0995
-!! @verified f9ea0995
+!! @hash 1a3c0006
+!! @verified 1a3c0006
 !!!
 !! Confirm a change of email address from the link sent to the new address.
 !!
@@ -2182,23 +2246,28 @@ ShowReadFooter:
         set the style `display` of EditButton to `none`
         set the style `display` of DeleteButton to `none`
     end
+    if Mine or Author is empty
+        set the style `display` of MessageOwnerButton to `none`
+    else
+        set the style `display` of MessageOwnerButton to `inline-block`
     set the style `display` of SaveButton to `none`
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 5f90bf37
+!! @hash cc083a4d
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `none`
+    set the style `display` of MessageOwnerButton to `none`
     set the style `display` of EditButton to `none`
     set the style `display` of DeleteButton to `none`
     set the style `display` of SaveButton to `inline-block`
     set the style `display` of CancelButton to `inline-block`
     return
 
-!! @hash 19d3e052
+!! @hash c9694679
 !!!
 !! No pin is open, so there is no footer.
 HideFooter:
@@ -2466,6 +2535,174 @@ PasswordChangeFailed:
     stop
 !! @hash 428bbdfd
 !!!
+!! Fetch the signed-in reader's messages and update the notification count.
+!!
+!! The inbox response carries the messages and the unread count. A failed request leaves the previous count in place but keeps the button usable; opening the inbox fetches again.
+RefreshInbox:
+    if not LoggedIn
+    begin
+        put 0 into InboxUnread
+        set the style `display` of MessagesButton to `none`
+        return
+    end
+    set Success
+    rest get InboxData from Api cat `/messages` on failure clear Success
+    if not Success
+    begin
+        set the style `display` of MessagesButton to `inline-block`
+        set the content of MessagesButton to property `messages` of T
+        return
+    end
+    put property `unread` of InboxData into InboxUnread
+    if InboxUnread is empty put 0 into InboxUnread
+    put property `messages` of InboxData into InboxMessages
+    gosub ShowInboxButton
+    return
+!! @hash f2dce2e8
+!!!
+!! Show the unread count on the Messages button.
+ShowInboxButton:
+    if not LoggedIn return
+    set the style `display` of MessagesButton to `inline-block`
+    if InboxUnread is 0
+        set the content of MessagesButton to property `messages` of T
+    else
+        set the content of MessagesButton to property `messages` of T cat ` (` cat InboxUnread cat `)`
+    return
+!! @hash 352f0fea
+!!!
+!! Open the inbox, refresh it, and mark everything read.
+!!
+!! The reader shows the messages as they arrived; marking read happens after the list is displayed, so a failed mark does not hide the content.
+OpenInbox:
+    if not LoggedIn stop
+    set the style `display` of InboxOverlay to `flex`
+    gosub RefreshInbox
+    gosub FillInbox
+    if InboxUnread is greater than 0
+    begin
+        set Success
+        rest post to Api cat `/messages/read` on failure clear Success
+        if Success
+        begin
+            put 0 into InboxUnread
+            gosub ShowInboxButton
+        end
+    end
+    stop
+!! @hash 44a97ef1
+!!!
+!! Close the inbox.
+CloseInbox:
+    set the style `display` of InboxOverlay to `none`
+    stop
+!! @hash 05b73a88
+!!!
+!! Fill the reader with one card per message.
+!!
+!! Sender and pin title arrive as safe HTML in `meta_html`; the body arrives escaped in `body_html`. The list is cleared first so reopening does not duplicate cards.
+FillInbox:
+    set the content of InboxList to ``
+    put the json count of InboxMessages into InboxCount
+    if InboxCount is 0
+    begin
+        set the content of InboxList to property `noMessages` of T
+        return
+    end
+    set the elements of InboxCard to InboxCount
+    set the elements of InboxMeta to InboxCount
+    set the elements of InboxBody to InboxCount
+    put 0 into InboxIndex
+    while InboxIndex is less than InboxCount
+    begin
+        put element InboxIndex of InboxMessages into InboxRow
+        index InboxCard to InboxIndex
+        create InboxCard in InboxList
+        set attribute `class` of InboxCard to `inbox-card`
+        index InboxMeta to InboxIndex
+        create InboxMeta in InboxCard
+        set attribute `class` of InboxMeta to `inbox-meta`
+        set the content of InboxMeta to property `meta_html` of InboxRow
+        index InboxBody to InboxIndex
+        create InboxBody in InboxCard
+        set attribute `class` of InboxBody to `inbox-body`
+        set the content of InboxBody to property `body_html` of InboxRow
+        add 1 to InboxIndex
+    end
+    return
+!! @hash b1f2e825
+!!!
+!! Open the message dialog for the pin's owner.
+!!
+!! A signed-out reader is invited to register; the pin dialog waits until they have an account and are signed in. The recipient is the pin's display name, never a username or email.
+OpenPinMessage:
+    if Selected is empty stop
+    if not LoggedIn
+    begin
+        put `register` into AuthMode
+        put property `registerToMessage` of T into AuthNotice
+        set the content of AuthEmail to ``
+        set the content of AuthUsername to ``
+        set the content of AuthName to ``
+        set the content of AuthPassword to ``
+        set the content of AuthPassword2 to ``
+        set the style `display` of AuthOverlay to `flex`
+        go to SetAuthMode
+        stop
+    end
+    if Mine stop
+    if Author is empty stop
+    set the content of PinMessageHint to property `messageFor` of T cat Author
+    set the content of PinMessageTitle to property `message` of T
+    set the content of PinMessageInput to ``
+    set the content of PinMessageFeedback to ``
+    set the style `color` of PinMessageFeedback to `#a12222`
+    set the style `display` of PinMessageSend to `inline-block`
+    set the style `display` of PinMessageOverlay to `flex`
+    stop
+!! @hash be3d40bf
+!!!
+!! Close the pin message dialog.
+ClosePinMessage:
+    set the style `display` of PinMessageOverlay to `none`
+    stop
+!! @hash ebab9af7
+!!!
+!! Send the message to the pin's owner.
+!!
+!! The API resolves the owner from the pin id and stores the message for the in-app inbox; no email is sent. Success clears the box and leaves the dialog open for a second message or Cancel.
+SendPinMessage:
+    put the content of PinMessageInput into PinMessageText
+    put trim PinMessageText into PinMessageText
+    if PinMessageText is empty
+    begin
+        set the content of PinMessageFeedback to property `messageEmpty` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    if the length of PinMessageText is greater than 2000
+    begin
+        set the content of PinMessageFeedback to property `messageTooLong` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `pin_id` of Payload to Selected
+    set property `message` of Payload to PinMessageText
+    set Success
+    rest post Payload to Api cat `/messages` on failure clear Success
+    if not Success
+    begin
+        set the content of PinMessageFeedback to property `messageFailed` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    set the content of PinMessageFeedback to property `messageSent` of T
+    set the style `color` of PinMessageFeedback to `#2f6b2f`
+    set the content of PinMessageInput to ``
+    stop
+!! @hash 9765890a
+!!!
 !! Leave the pin and bring the map back.
 ClosePin:
     clear Selected
@@ -2498,6 +2735,7 @@ LoadSelected:
     set the style `display` of HelpButton to `none`
     set the style `display` of MessageButton to `none`
     clear Mine
+    clear Author
     gosub HideFooter
     set the content of StoryTitle to property `loading` of T
     set the content of StoryText to ``
@@ -2527,7 +2765,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 6fd88494
+!! @hash 94818bb1
 !!!
 !! Open the editor for the selected pin.
 !!

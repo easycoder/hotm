@@ -215,15 +215,19 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 
 **Messages**
 
-- `POST /messages` — the public contact form: `{"message": "..."}`. Messages
-  go to the first admin user unless `HOTM_ADMIN_ALERT_EMAIL` is set. When the
-  sender is signed in, their user id, name and email are snapshotted into the
-  row and shown in the email; an anonymous sender is marked as such. A pin
-  message passes `pin_id` and is stored for the in-app inbox rather than
-  emailed, to keep other users out of email spam.
-- `GET /admin/messages` — the last 50 stored messages (admin only), including
-  the sender details and whether the email was delivered. A row is written
-  before the mail is tried, so a mail failure does not lose the message.
+- `POST /messages` — without `pin_id`, the public contact form
+  `{"message": "..."}`. It goes to the first admin user unless
+  `HOTM_ADMIN_ALERT_EMAIL` is set; a signed-in sender's id, name and email are
+  snapshotted into the row and the email, and an anonymous sender is marked as
+  such. With `pin_id`, the sender must be signed in, the pin must be public and
+  not their own, and the message is stored for that pin's owner with
+  `to_user_id`; it is never emailed. User messages keep only the sender's
+  display name.
+- `GET /messages` — the signed-in reader's inbox, newest first:
+  `{messages, unread}`. Each message carries a display-name/pin-title heading
+  and an escaped body, never a username or email.
+- `POST /messages/read` — mark all of the signed-in reader's messages read.
+- `GET /admin/messages` — the last 50 contact-form messages only (admin only).
 
 The browser runtime's `rest` vocabulary is GET and POST only, so update and
 delete have POST aliases beside the PATCH and DELETE routes. The UI uses the

@@ -9,7 +9,7 @@
   "position": "relative",
   "background": "#faf9f6",
   "color": "#1d1d1b",
-  "#": ["$Banner", "$MapPanel", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay"],
+  "#": ["$Banner", "$MapPanel", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay", "$InboxOverlay", "$PinMessageOverlay"],
 
   "$Banner": {
     "#element": "div",
@@ -56,7 +56,7 @@
         "display": "flex",
         "align-items": "center",
         "gap": "0.5em",
-        "#": ["$AccountName", "$AccountHandle", "$AccountDetailsButton", "$AccountButton"],
+        "#": ["$AccountName", "$AccountHandle", "$MessagesButton", "$AccountDetailsButton", "$AccountButton"],
 
         "$AccountName": {
           "#element": "span",
@@ -71,6 +71,16 @@
           "font-size": "80%",
           "color": "#7a756b",
           "display": "none"
+        },
+
+        "$MessagesButton": {
+          "#element": "button",
+          "@id": "messages-button",
+          "#content": "Messages",
+          "display": "none",
+          "font-size": "85%",
+          "padding": "0.3em 0.7em",
+          "cursor": "pointer"
         },
 
         "$AccountDetailsButton": {
@@ -1027,6 +1037,214 @@
     "background": "#fff",
     "font-family": "inherit",
     "font-size": "95%",
+    "cursor": "pointer"
+  }
+,
+
+  "$InboxOverlay": {
+    "#element": "div",
+    "@id": "inbox-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "inbox-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$InboxPanel"]
+  },
+
+  "$InboxPanel": {
+    "#element": "div",
+    "@id": "inbox-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "width": "100%",
+    "max-width": "440px",
+    "max-height": "90dvh",
+    "display": "flex",
+    "flex-direction": "column",
+    "overflow": "hidden",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": ["$InboxHeader", "$InboxList", "$InboxButtons"]
+  },
+
+  "$InboxHeader": {
+    "#element": "div",
+    "padding": "1.25em 1.25em 0.4em 1.25em",
+    "#": ["$InboxTitle"]
+  },
+
+  "$InboxTitle": {
+    "#element": "div",
+    "@id": "inbox-title",
+    "#content": "Messages",
+    "font-size": "120%",
+    "font-weight": "600"
+  },
+
+  "$InboxList": {
+    "#element": "div",
+    "@id": "inbox-list",
+    "flex": "1 1 auto",
+    "min-height": "0",
+    "overflow-y": "auto",
+    "padding": "0 1.25em 0.5em 1.25em",
+    "-webkit-overflow-scrolling": "touch"
+  },
+
+  "$InboxButtons": {
+    "#element": "div",
+    "display": "flex",
+    "flex": "0 0 auto",
+    "justify-content": "flex-end",
+    "padding": "0.75em 1.25em calc(0.75em + env(safe-area-inset-bottom))",
+    "border-top": "1px solid #eee",
+    "background": "#fff",
+    "#": ["$InboxClose"]
+  },
+
+  "$InboxClose": {
+    "#element": "button",
+    "@id": "inbox-close",
+    "#content": "Close",
+    "padding": "0.45em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$PinMessageOverlay": {
+    "#element": "div",
+    "@id": "pin-message-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "pin-message-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$PinMessagePanel"]
+  },
+
+  "$PinMessagePanel": {
+    "#element": "div",
+    "@id": "pin-message-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "padding": "1.25em",
+    "width": "100%",
+    "max-width": "420px",
+    "max-height": "90dvh",
+    "overflow-y": "auto",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": [
+      "$PinMessageTitle", "$PinMessageHint", "$PinMessageInput",
+      "$PinMessageFeedback", "$PinMessageButtons"
+    ]
+  },
+
+  "$PinMessageTitle": {
+    "#element": "div",
+    "@id": "pin-message-title",
+    "#content": "Message",
+    "font-size": "120%",
+    "font-weight": "600",
+    "margin-bottom": "0.4em"
+  },
+
+  "$PinMessageHint": {
+    "#element": "div",
+    "@id": "pin-message-hint",
+    "#content": "This message is for ",
+    "font-size": "88%",
+    "line-height": "1.45",
+    "color": "#5b574f",
+    "margin-bottom": "0.6em",
+    "overflow-wrap": "anywhere"
+  },
+
+  "$PinMessageInput": {
+    "#element": "textarea",
+    "@id": "pin-message-input",
+    "@rows": "5",
+    "@maxlength": "2000",
+    "@placeholder": "Write your message",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.5em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "min-height": "7em",
+    "resize": "vertical"
+  },
+
+  "$PinMessageFeedback": {
+    "#element": "div",
+    "@id": "pin-message-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin": "0.5em 0",
+    "color": "#a12222",
+    "line-height": "1.4"
+  },
+
+  "$PinMessageButtons": {
+    "#element": "div",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "gap": "0.5em",
+    "margin-top": "0.4em",
+    "#": ["$PinMessageSend", "$PinMessageCancel"]
+  },
+
+  "$PinMessageSend": {
+    "#element": "button",
+    "@id": "pin-message-send",
+    "@type": "button",
+    "#content": "Send",
+    "padding": "0.5em 1em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "cursor": "pointer"
+  },
+
+  "$PinMessageCancel": {
+    "#element": "button",
+    "@id": "pin-message-cancel",
+    "@type": "button",
+    "#content": "Cancel",
+    "padding": "0.5em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
     "cursor": "pointer"
   }
 }

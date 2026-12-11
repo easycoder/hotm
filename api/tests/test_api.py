@@ -1150,10 +1150,13 @@ def test_contact_message_is_emailed_and_stored(client):
     )
 
 
-def test_contact_message_about_a_pin_is_stored_for_the_in_app_inbox(client):
-    owner = "pin-owner@example.test"
-    register(client, owner)
-    login(client, owner)
+def test_pin_message_reaches_the_owner_in_the_app(client):
+    client.post("/auth/logout")
+    owner_email = "message-owner@example.test"
+    sender_email = "message-sender@example.test"
+
+    register(client, owner_email)
+    login(client, owner_email)
     pin = client.post(
         "/pins",
         json={
@@ -1164,22 +1167,92 @@ def test_contact_message_about_a_pin_is_stored_for_the_in_app_inbox(client):
             "tags": ["test"],
         },
     ).json()
+    with db.connect() as conn:
+        owner_id = conn.execute(
+            "SELECT id FROM users WHERE email = ?", (owner_email,)
+        ).fetchone()["id"]
     client.post("/auth/logout")
 
-    response = client.post(
+    register(client, sender_email)
+    login(client, sender_email)
+    renamed = client.post("/auth/name", json={"name": "Sender Name"})
+    assert renamed.status_code == 200, renamed.text
+    sent = client.post(
         "/messages",
         json={"message": "A question about your pin", "pin_id": pin["id"]},
     )
-    assert response.status_code == 200, response.text
+    assert sent.status_code == 200, sent.text
 
     with db.connect() as conn:
         row = conn.execute(
-            "SELECT pin_id, to_email, emailed FROM messages ORDER BY id DESC LIMIT 1"
+            """
+            SELECT pin_id, to_user_id, to_email, emailed, sender_name
+              FROM messages ORDER BY id DESC LIMIT 1
+            """
         ).fetchone()
     assert row["pin_id"] == pin["id"]
-    assert row["to_email"] == owner
+    assert row["to_user_id"] == owner_id
+    assert row["to_email"] == ""
     assert row["emailed"] == 0
-    assert "A question about your pin" not in (TMP / "mail.log").read_text(encoding="utf-8")
+    assert row["sender_name"] == "Sender Name"
+    assert "A question about your pin" not in (TMP / "mail.log").read_text(
+        encoding="utf-8"
+    )
+
+    # The sender has no inbox from their own message, and cannot message
+    # themselves on a pin they own.
+    assert client.get("/messages").json()["messages"] == []
+    own = client.post(
+        "/pins",
+        json={
+            "latitude": 10, "longitude": 10, "zoom": 4,
+            "title": "Sender's own pin", "tags": ["test"],
+        },
+    ).json()
+    assert client.post(
+        "/messages",
+        json={"message": "Talking to myself", "pin_id": own["id"]},
+    ).status_code == 400
+    client.post("/auth/logout")
+
+    assert client.post(
+        "/messages",
+        json={"message": "Anonymous", "pin_id": pin["id"]},
+    ).status_code == 401
+
+    login(client, owner_email)
+    inbox = client.get("/messages")
+    assert inbox.status_code == 200, inbox.text
+    payload = inbox.json()
+    assert payload["unread"] == 1
+    assert len(payload["messages"]) == 1
+    message = payload["messages"][0]
+    assert message["pin_id"] == pin["id"]
+    assert "Sender Name" in message["meta_html"]
+    assert "A pin to ask about" in message["meta_html"]
+    assert "A question about your pin" in message["body_html"]
+    assert sender_email not in inbox.text
+    assert "messagesender" not in inbox.text
+
+    assert client.post("/messages/read").status_code == 200
+    payload = client.get("/messages").json()
+    assert payload["unread"] == 0
+    assert payload["messages"][0]["read"] is True
+
+    # User-to-user messages are not admin contact rows.
+    admin_email = "pin-message-admin@example.test"
+    register(client, admin_email)
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,)
+        )
+        conn.commit()
+    login(client, admin_email)
+    admin_inbox = client.get("/admin/messages").json()
+    assert all(
+        "A question about your pin" not in row["body"] for row in admin_inbox
+    )
+    client.post("/auth/logout")
 
 
 def test_contact_message_checks_and_rate_limit(client):
@@ -1208,11 +1281,14 @@ def test_contact_message_cannot_address_a_private_pin(client):
         private_id = cursor.lastrowid
         conn.commit()
     try:
+        register(client, "private-message-sender@example.test")
+        login(client, "private-message-sender@example.test")
         response = client.post(
             "/messages",
             json={"message": "Should not arrive", "pin_id": private_id},
         )
         assert response.status_code == 404
+        client.post("/auth/logout")
     finally:
         with db.connect() as conn:
             conn.execute("DELETE FROM pins WHERE id = ?", (private_id,))

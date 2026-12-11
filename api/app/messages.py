@@ -1,24 +1,22 @@
-"""Messages from the map's contact form.
+"""Messages: the map's contact form and in-app messages between users.
 
-The form does not require an account: it carries a body and, for a future pin
-message, an optional pin id. When the sender is signed in, their user id, name
-and email are snapshotted with the message so the admin can reply. A row is
-written before any mail is attempted, so a mail failure loses nothing; the
-admin inbox at `GET /admin/messages` can still read it. Rate limiting is
-in-process, like the auth endpoints, because one uvicorn worker serves this
-app.
+A message without a pin is the contact form; it goes to the map's admin by
+email and may be anonymous. A message with a pin must be signed in and is
+stored for that pin's owner, never emailed. User-to-user rows keep a display
+name snapshot only: no username or email is exposed to the recipient.
 """
 from __future__ import annotations
 
+import html
 import sqlite3
 import time
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from .config import settings
-from .deps import Admin, CurrentUser, DB
+from .deps import Admin, CurrentUser, DB, User
 from .mailer import MailError, send_contact
-from .models import MessageIn, MessageOut, Ok
+from .models import InboxMessage, InboxPage, MessageIn, MessageOut, Ok
 
 router = APIRouter()
 
@@ -27,8 +25,8 @@ MAX_MESSAGE = 2000
 _attempts: dict[str, list[float]] = {}
 
 
-def _allow(request: Request, limit: int = 3, window: int = 600) -> None:
-    key = request.client.host if request.client else "unknown"
+def _allow(request: Request, scope: str, limit: int, window: int) -> None:
+    key = f"{scope}:{request.client.host if request.client else 'unknown'}"
     now = time.time()
     bucket = [stamp for stamp in _attempts.get(key, []) if now - stamp < window]
     if len(bucket) >= limit:
@@ -52,7 +50,7 @@ def _admin_email(conn: sqlite3.Connection) -> str:
 def _pin_owner(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row:
     row = conn.execute(
         """
-        SELECT p.title, p.private, u.email
+        SELECT p.title, p.private, u.id AS user_id, u.name AS owner_name
           FROM pins p JOIN users u ON u.id = p.user_id
          WHERE p.id = ?
         """,
@@ -68,8 +66,6 @@ def _pin_owner(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row:
 def send_message(
     payload: MessageIn, request: Request, conn: DB, user: CurrentUser
 ) -> Ok:
-    _allow(request)
-
     body = payload.message.strip()
     if not body:
         raise HTTPException(status_code=400, detail="Write a message before sending.")
@@ -79,48 +75,114 @@ def send_message(
             detail=f"The message must be under {MAX_MESSAGE} characters.",
         )
 
-    pin_title = ""
     if payload.pin_id is None:
+        _allow(request, "contact", limit=3, window=600)
         to_email = _admin_email(conn)
-    else:
-        owner = _pin_owner(conn, payload.pin_id)
-        to_email = owner["email"]
-        pin_title = owner["title"]
+        sender_id = user["id"] if user is not None else None
+        sender_name = user["name"] if user is not None else ""
+        sender_email = user["email"] if user is not None else ""
+        cursor = conn.execute(
+            """
+            INSERT INTO messages
+                (pin_id, to_email, body, sender_id, sender_name, sender_email)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (None, to_email, body, sender_id, sender_name, sender_email),
+        )
+        message_id = cursor.lastrowid
+        conn.commit()
 
-    sender_id = user["id"] if user is not None else None
-    sender_name = user["name"] if user is not None else ""
-    sender_email = user["email"] if user is not None else ""
+        if not to_email:
+            print(f"[messages] message {message_id} has no recipient")
+        else:
+            try:
+                send_contact(
+                    to_email, body, "", sender_name, sender_email, sender_id
+                )
+            except MailError as error:
+                # The row is the record; the journal line explains the failure.
+                print(f"[messages] could not email message {message_id}: {error}")
+            else:
+                conn.execute(
+                    "UPDATE messages SET emailed = 1 WHERE id = ?", (message_id,)
+                )
+                conn.commit()
+        return Ok(message="Your message has been received.")
 
-    cursor = conn.execute(
+    _allow(request, "pin", limit=20, window=600)
+    if user is None:
+        raise HTTPException(
+            status_code=401, detail="Sign in to message the pin's owner"
+        )
+    owner = _pin_owner(conn, payload.pin_id)
+    if owner["user_id"] == user["id"]:
+        raise HTTPException(status_code=400, detail="That is your own pin")
+
+    conn.execute(
         """
         INSERT INTO messages
-            (pin_id, to_email, body, sender_id, sender_name, sender_email)
-        VALUES (?, ?, ?, ?, ?, ?)
+            (pin_id, to_user_id, to_email, body, sender_id, sender_name,
+             sender_email, emailed)
+        VALUES (?, ?, '', ?, ?, ?, '', 0)
         """,
-        (payload.pin_id, to_email, body, sender_id, sender_name, sender_email),
+        (payload.pin_id, owner["user_id"], body, user["id"], user["name"]),
     )
-    message_id = cursor.lastrowid
     conn.commit()
+    return Ok(message="Your message has been sent.")
 
-    if payload.pin_id is not None:
-        # Other users' messages are for the in-app inbox, not their email.
-        # The row is ready for that pass; nothing is emailed to the owner yet.
-        print(f"[messages] message {message_id} stored for the pin owner's inbox")
-    elif not to_email:
-        print(f"[messages] message {message_id} has no recipient")
-    else:
-        try:
-            send_contact(
-                to_email, body, pin_title, sender_name, sender_email, sender_id
+
+@router.get("/messages", response_model=InboxPage)
+def inbox(
+    user: User,
+    conn: DB,
+    limit: int = Query(50, ge=1, le=100),
+) -> InboxPage:
+    rows = conn.execute(
+        """
+        SELECT m.id, m.pin_id, m.sender_name, m.body, m.created_at,
+               m.read_at, p.title AS pin_title
+          FROM messages m
+          LEFT JOIN pins p ON p.id = m.pin_id
+         WHERE m.to_user_id = ?
+         ORDER BY m.id DESC
+         LIMIT ?
+        """,
+        (user["id"], limit),
+    ).fetchall()
+    unread = conn.execute(
+        "SELECT count(*) FROM messages WHERE to_user_id = ? AND read_at IS NULL",
+        (user["id"],),
+    ).fetchone()[0]
+
+    messages = []
+    for row in rows:
+        sender = html.escape(row["sender_name"] or "")
+        meta = f"<strong>{sender}</strong>"
+        if row["pin_title"]:
+            meta += f" — {html.escape(row['pin_title'])}"
+        body = html.escape(row["body"] or "").replace("\n", "<br>")
+        messages.append(
+            InboxMessage(
+                id=row["id"],
+                pin_id=row["pin_id"],
+                meta_html=meta,
+                body_html=body,
+                created_at=row["created_at"],
+                read=row["read_at"] is not None,
             )
-        except MailError as error:
-            # The row is the record; the journal line explains the failure.
-            print(f"[messages] could not email message {message_id}: {error}")
-        else:
-            conn.execute("UPDATE messages SET emailed = 1 WHERE id = ?", (message_id,))
-            conn.commit()
+        )
+    return InboxPage(messages=messages, unread=unread)
 
-    return Ok(message="Your message has been received.")
+
+@router.post("/messages/read", response_model=Ok)
+def mark_read(user: User, conn: DB) -> Ok:
+    conn.execute(
+        "UPDATE messages SET read_at = datetime('now')"
+        " WHERE to_user_id = ? AND read_at IS NULL",
+        (user["id"],),
+    )
+    conn.commit()
+    return Ok(message="Messages marked read.")
 
 
 @router.get("/admin/messages", response_model=list[MessageOut])
@@ -130,7 +192,9 @@ def list_messages(_admin: Admin, conn: DB, limit: int = 50) -> list[MessageOut]:
         """
         SELECT id, pin_id, to_email, body, emailed,
                sender_id, sender_name, sender_email, created_at
-          FROM messages ORDER BY id DESC LIMIT ?
+          FROM messages
+         WHERE to_user_id IS NULL
+         ORDER BY id DESC LIMIT ?
         """,
         (limit,),
     ).fetchall()

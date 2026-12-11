@@ -107,12 +107,14 @@ CREATE INDEX IF NOT EXISTS idx_email_changes_user ON email_changes (user_id);
 CREATE TABLE IF NOT EXISTS messages (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     pin_id       INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+    to_user_id   INTEGER REFERENCES users(id) ON DELETE CASCADE,
     to_email     TEXT    NOT NULL DEFAULT '',
     body         TEXT    NOT NULL,
     emailed      INTEGER NOT NULL DEFAULT 0 CHECK (emailed IN (0, 1)),
     sender_id    INTEGER,
     sender_name  TEXT    NOT NULL DEFAULT '',
     sender_email TEXT    NOT NULL DEFAULT '',
+    read_at      TEXT,
     created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
