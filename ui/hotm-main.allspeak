@@ -2862,7 +2862,7 @@ BuildInboxCards:
 !!
 !! Each card is reused as the admin changes the date range; the three decision buttons keep their handlers because the card is never rebuilt.
 BuildReportCards:
-    put 50 into MaxReportCards
+    put 100 into MaxReportCards
     set the elements of ReportCard to MaxReportCards
     set the elements of ReportMeta to MaxReportCards
     set the elements of ReportReason to MaxReportCards
@@ -2905,7 +2905,7 @@ BuildReportCards:
         add 1 to ReportIndex
     end
     return
-!! @hash 7ecaa945
+!! @hash c0733f97
 !!!
 !! Open the admin-only Reports viewer.
 OpenReports:
