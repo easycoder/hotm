@@ -143,6 +143,7 @@
     button AccountClose
     button AccountDetailsButton
     button MessagesButton
+    button ReportsButton
     div InboxOverlay
     div InboxTitle
     div InboxList
@@ -155,6 +156,25 @@
     button ThreadShowAll
     button ThreadReply
     button ThreadClose
+    div ReportsOverlay
+    div ReportsTitle
+    label ReportsFromLabel
+    input ReportsFrom
+    label ReportsToLabel
+    input ReportsTo
+    button ReportsShow
+    div ReportsFeedback
+    div ReportsList
+    div ReportsEmpty
+    button ReportsClose
+    div ReportCard
+    div ReportMeta
+    div ReportReason
+    div ReportStatus
+    div ReportActions
+    button ReportPending
+    button ReportUpheld
+    button ReportDismiss
     div InboxCard
     div InboxMeta
     div InboxBody
@@ -176,6 +196,14 @@
     div ReplyFeedback
     button ReplySend
     button ReplyCancel
+    button ReportButton
+    div ReportOverlay
+    div ReportTitle
+    div ReportHint
+    textarea ReportReasonInput
+    div ReportFeedback
+    button ReportSend
+    button ReportCancel
     osm Map
     marker Marker
     variable Layout
@@ -301,6 +329,22 @@
     variable UsedText
     variable LimitMB
     variable PhotoWord
+    variable IsAdmin
+    variable AdminSource
+    variable ReportText
+    variable ReportRows
+    variable ReportRow
+    variable ReportCount
+    variable ReportIndex
+    variable ReportId
+    variable ReportAction
+    variable ReportData
+    variable ReportsPath
+    variable ReportStatusText
+    variable ReportDate
+    variable ReportFromText
+    variable ReportToText
+    variable MaxReportCards
     variable Payload
     variable Success
     variable Mine
@@ -367,7 +411,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash a8ba6c22
+!! @hash b6e58798
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -455,6 +499,25 @@
     attach AccountClose to `account-close`
     attach AccountDetailsButton to `account-details-button`
     attach MessagesButton to `messages-button`
+    attach ReportsButton to `reports-button`
+    attach ReportsOverlay to `reports-overlay`
+    attach ReportsTitle to `reports-title`
+    attach ReportsFromLabel to `reports-from-label`
+    attach ReportsToLabel to `reports-to-label`
+    attach ReportsFrom to `reports-from`
+    attach ReportsTo to `reports-to`
+    attach ReportsShow to `reports-show`
+    attach ReportsFeedback to `reports-feedback`
+    attach ReportsList to `reports-list`
+    attach ReportsEmpty to `reports-empty`
+    attach ReportsClose to `reports-close`
+    attach ReportOverlay to `report-overlay`
+    attach ReportTitle to `report-title`
+    attach ReportHint to `report-hint`
+    attach ReportReasonInput to `report-reason`
+    attach ReportFeedback to `report-feedback`
+    attach ReportSend to `report-send`
+    attach ReportCancel to `report-cancel`
     attach InboxOverlay to `inbox-overlay`
     attach InboxTitle to `inbox-title`
     attach InboxList to `inbox-list`
@@ -481,8 +544,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash ca736b11
-!! @verified ca736b11
+!! @hash f1b61ec9
+!! @verified f1b61ec9
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -622,6 +685,10 @@
     set attribute `id` of MessageOwnerButton to `message-owner`
     set attribute `class` of MessageOwnerButton to `story-footer-secondary`
     set the content of MessageOwnerButton to property `message` of T
+    create ReportButton in StoryActions
+    set attribute `id` of ReportButton to `report-button`
+    set attribute `class` of ReportButton to `story-footer-secondary`
+    set the content of ReportButton to property `report` of T
     create EditButton in StoryActions
     set attribute `id` of EditButton to `edit-button`
     set attribute `class` of EditButton to `story-footer-primary`
@@ -682,7 +749,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 5042c397
+!! @hash cfef8db6
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -728,6 +795,19 @@
     set the content of AccountPasswordSave to property `savePassword` of T
     set the content of AccountClose to property `close` of T
     set the content of MessagesButton to property `messages` of T
+    set the content of ReportsButton to property `reports` of T
+    set the content of ReportsTitle to property `reports` of T
+    set the content of ReportsFromLabel to property `from` of T
+    set the content of ReportsToLabel to property `to` of T
+    set the content of ReportsShow to property `show` of T
+    set the content of ReportsClose to property `close` of T
+    set the content of ReportsEmpty to property `noReports` of T
+    set the content of ReportButton to property `report` of T
+    set the content of ReportTitle to property `reportTitle` of T
+    set the content of ReportHint to property `reportHint` of T
+    set attribute `placeholder` of ReportReasonInput to property `reportPlaceholder` of T
+    set the content of ReportSend to property `reportSend` of T
+    set the content of ReportCancel to property `cancel` of T
     set the content of InboxTitle to property `messages` of T
     set the content of InboxClose to property `close` of T
     set the content of PinMessageTitle to property `message` of T
@@ -747,8 +827,9 @@
     set the content of ThreadReply to property `reply` of T
     set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
-!! @hash 2022dfc5
-!! @verified 2022dfc5
+    gosub BuildReportCards
+!! @hash 6c6eded4
+!! @verified 6c6eded4
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -774,6 +855,15 @@
     on click MessageClose go to CloseMessage
     on click MessageSend go to SendMessage
     on click MessagesButton go to OpenInbox
+    on click ReportsButton go to OpenReports
+    on click ReportsShow go to LoadReports
+    on click ReportsClose go to CloseReports
+    on click ReportPending go to ApplyPending
+    on click ReportUpheld go to ApplyUpheld
+    on click ReportDismiss go to ApplyDismiss
+    on click ReportButton go to OpenReport
+    on click ReportSend go to SendReport
+    on click ReportCancel go to CloseReport
     on click InboxClose go to CloseInbox
     on click InboxOpen go to OpenThread
     on click ThreadShowAll go to ShowAllThread
@@ -812,7 +902,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 7f5d2b4f
+!! @hash 36a0ff9d
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -835,14 +925,33 @@ AuthCheck:
         set the style `display` of AccountHandle to `inline`
         set the style `display` of AccountDetailsButton to `inline-block`
         set the content of AccountButton to property `logout` of T
+        gosub ApplyAdminState with Me
         put property `lang` of Me into UserLang
         gosub AdoptAccountLanguage
         gosub RefreshInbox
     end
     fork to ScanPins
     stop
-!! @hash 0e808980
-!! @verified 0e808980
+!! @hash ec7e750f
+!! @verified ec7e750f
+!!!
+!! Show the Reports button only to an administrator.
+!!
+!! The server still enforces admin-only reports; this only saves ordinary accounts from seeing a button they cannot use.
+ApplyAdminState:
+    put parameter 0 into AdminSource
+    if property `is_admin` of AdminSource
+    begin
+        set IsAdmin
+        set the style `display` of ReportsButton to `inline-block`
+    end
+    else
+    begin
+        clear IsAdmin
+        set the style `display` of ReportsButton to `none`
+    end
+    return
+!! @hash 353d401f
 !!!
 !! Notice a sign-in that happened in the verification tab.
 !!
@@ -866,14 +975,15 @@ ResumeCheck:
     set the style `display` of AccountHandle to `inline`
     set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
+    gosub ApplyAdminState with Me
     set the style `display` of AuthOverlay to `none`
     put property `lang` of Me into UserLang
     gosub AdoptAccountLanguage
     gosub RefreshInbox
     go to QueueScan
     stop
-!! @hash a10a8c7e
-!! @verified a10a8c7e
+!! @hash 14c76b02
+!! @verified 14c76b02
 !!!
 !! Switch the interface language and reload.
 !!
@@ -1336,6 +1446,7 @@ DoLogin:
     set the style `display` of AccountHandle to `inline`
     set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
+    gosub ApplyAdminState with User
     set the style `display` of AuthOverlay to `none`
     put property `lang` of User into UserLang
     gosub AdoptAccountLanguage
@@ -1347,7 +1458,10 @@ DoLogout:
     set Success
     rest post to Api cat `/auth/logout` on failure clear Success
     clear LoggedIn
+    clear IsAdmin
     clear UserName
+    set the style `display` of ReportsButton to `none`
+    set the style `display` of ReportsOverlay to `none`
     set the content of AccountName to ``
     set the style `display` of AccountName to `none`
     set the content of AccountHandle to ``
@@ -1370,7 +1484,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash 9fa6ed69
+!! @hash c54d2751
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -1497,6 +1611,7 @@ DoVerify:
     set the style `display` of AccountHandle to `inline`
     set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
+    gosub ApplyAdminState with Me
     gosub RefreshInbox
     put property `email` of Me into Email2
     if Email2 is Email
@@ -1505,8 +1620,8 @@ DoVerify:
         put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
     go to SetAuthMode
     stop
-!! @hash 1a3c0006
-!! @verified 1a3c0006
+!! @hash 2f6ba15f
+!! @verified 2f6ba15f
 !!!
 !! Confirm a change of email address from the link sent to the new address.
 !!
@@ -2386,28 +2501,38 @@ ShowReadFooter:
         set the style `display` of EditButton to `none`
         set the style `display` of DeleteButton to `none`
     end
-    if Mine or Author is empty
+    if Mine
+    begin
         set the style `display` of MessageOwnerButton to `none`
+        set the style `display` of ReportButton to `none`
+    end
     else
-        set the style `display` of MessageOwnerButton to `inline-block`
+    begin
+        set the style `display` of ReportButton to `inline-block`
+        if Author is empty
+            set the style `display` of MessageOwnerButton to `none`
+        else
+            set the style `display` of MessageOwnerButton to `inline-block`
+    end
     set the style `display` of SaveButton to `none`
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash cc083a4d
+!! @hash 5a532914
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `none`
     set the style `display` of MessageOwnerButton to `none`
+    set the style `display` of ReportButton to `none`
     set the style `display` of EditButton to `none`
     set the style `display` of DeleteButton to `none`
     set the style `display` of SaveButton to `inline-block`
     set the style `display` of CancelButton to `inline-block`
     return
 
-!! @hash c9694679
+!! @hash 1d768cfc
 !!!
 !! No pin is open, so there is no footer.
 HideFooter:
@@ -2733,6 +2858,205 @@ BuildInboxCards:
     return
 !! @hash 544600c5
 !!!
+!! Build the fixed report cards once, before their action handlers are wired.
+!!
+!! Each card is reused as the admin changes the date range; the three decision buttons keep their handlers because the card is never rebuilt.
+BuildReportCards:
+    put 50 into MaxReportCards
+    set the elements of ReportCard to MaxReportCards
+    set the elements of ReportMeta to MaxReportCards
+    set the elements of ReportReason to MaxReportCards
+    set the elements of ReportStatus to MaxReportCards
+    set the elements of ReportActions to MaxReportCards
+    set the elements of ReportPending to MaxReportCards
+    set the elements of ReportUpheld to MaxReportCards
+    set the elements of ReportDismiss to MaxReportCards
+    put 0 into ReportIndex
+    while ReportIndex is less than MaxReportCards
+    begin
+        index ReportCard to ReportIndex
+        create ReportCard in ReportsList
+        set attribute `class` of ReportCard to `report-card`
+        set the style `display` of ReportCard to `none`
+        index ReportMeta to ReportIndex
+        create ReportMeta in ReportCard
+        set attribute `class` of ReportMeta to `report-meta`
+        index ReportReason to ReportIndex
+        create ReportReason in ReportCard
+        set attribute `class` of ReportReason to `report-reason`
+        index ReportStatus to ReportIndex
+        create ReportStatus in ReportCard
+        set attribute `class` of ReportStatus to `report-status`
+        index ReportActions to ReportIndex
+        create ReportActions in ReportCard
+        set attribute `class` of ReportActions to `report-actions`
+        index ReportPending to ReportIndex
+        create ReportPending in ReportActions
+        set attribute `class` of ReportPending to `report-action`
+        set the content of ReportPending to property `reportPending` of T
+        index ReportUpheld to ReportIndex
+        create ReportUpheld in ReportActions
+        set attribute `class` of ReportUpheld to `report-action`
+        set the content of ReportUpheld to property `reportUpheld` of T
+        index ReportDismiss to ReportIndex
+        create ReportDismiss in ReportActions
+        set attribute `class` of ReportDismiss to `report-action`
+        set the content of ReportDismiss to property `reportDismiss` of T
+        add 1 to ReportIndex
+    end
+    return
+!! @hash 7ecaa945
+!!!
+!! Open the admin-only Reports viewer.
+OpenReports:
+    if not IsAdmin stop
+    set the content of ReportsFeedback to ``
+    set the style `display` of ReportsOverlay to `flex`
+    gosub LoadReports
+    stop
+!! @hash eb509384
+!!!
+!! Close the Reports viewer.
+CloseReports:
+    set the style `display` of ReportsOverlay to `none`
+    stop
+!! @hash 06fab80e
+!!!
+!! Fetch reports for the date range, or the latest 100 when the boxes are empty.
+LoadReports:
+    put the content of ReportsFrom into ReportFromText
+    put the content of ReportsTo into ReportToText
+    put `/reports?start=` cat ReportFromText cat `&end=` cat ReportToText into ReportsPath
+    set Success
+    rest get ReportData from Api cat ReportsPath on failure clear Success
+    if not Success
+    begin
+        set the content of ReportsFeedback to property `reportActionFailed` of T
+        set the style `color` of ReportsFeedback to `#a12222`
+        return
+    end
+    put ReportData into ReportRows
+    set the content of ReportsFeedback to ``
+    gosub FillReports
+    return
+!! @hash 505d2977
+!!!
+!! Fill the fixed cards with the reports just fetched.
+FillReports:
+    put the json count of ReportRows into ReportCount
+    if ReportCount is 0
+        set the style `display` of ReportsEmpty to `block`
+    else
+        set the style `display` of ReportsEmpty to `none`
+    put 0 into ReportIndex
+    while ReportIndex is less than MaxReportCards
+    begin
+        index ReportCard to ReportIndex
+        if ReportIndex is less than ReportCount
+        begin
+            set the style `display` of ReportCard to `block`
+            put element ReportIndex of ReportRows into ReportRow
+            index ReportMeta to ReportIndex
+            set the content of ReportMeta to property `meta_html` of ReportRow
+            index ReportReason to ReportIndex
+            set the content of ReportReason to property `reason_html` of ReportRow
+            if property `status` of ReportRow is `open`
+                put property `reportStatusOpen` of T into ReportStatusText
+            else if property `status` of ReportRow is `pending`
+                put property `reportStatusPending` of T into ReportStatusText
+            else if property `status` of ReportRow is `upheld`
+                put property `reportStatusUpheld` of T into ReportStatusText
+            else
+                put property `reportStatusDismissed` of T into ReportStatusText
+            put property `created_at` of ReportRow into ReportDate
+            put left 10 of ReportDate into ReportDate
+            index ReportStatus to ReportIndex
+            set the content of ReportStatus to ReportStatusText cat ` — ` cat ReportDate
+            index ReportPending to ReportIndex
+            index ReportUpheld to ReportIndex
+            index ReportDismiss to ReportIndex
+            if property `status` of ReportRow is `open`
+            begin
+                set the style `display` of ReportPending to `inline-block`
+                set the style `display` of ReportUpheld to `inline-block`
+                set the style `display` of ReportDismiss to `inline-block`
+            end
+            else if property `status` of ReportRow is `pending`
+            begin
+                set the style `display` of ReportPending to `none`
+                set the style `display` of ReportUpheld to `inline-block`
+                set the style `display` of ReportDismiss to `inline-block`
+            end
+            else
+            begin
+                set the style `display` of ReportPending to `none`
+                set the style `display` of ReportUpheld to `none`
+                set the style `display` of ReportDismiss to `none`
+            end
+        end
+        else
+            set the style `display` of ReportCard to `none`
+        add 1 to ReportIndex
+    end
+    return
+!! @hash bd25f216
+!!!
+!! Remember which report a decision button belongs to.
+SelectReport:
+    if ReportIndex is less than ReportCount
+    begin
+        put element ReportIndex of ReportRows into ReportRow
+        put property `id` of ReportRow into ReportId
+    end
+    return
+!! @hash 6ddbf9ff
+!!!
+!! Apply the chosen decision and refresh the list.
+DoReportAction:
+    if ReportId is empty return
+    put `` into Payload
+    set property `action` of Payload to ReportAction
+    set Success
+    rest post Payload to Api cat `/reports/` cat ReportId cat `/action` on failure clear Success
+    if not Success
+    begin
+        set the content of ReportsFeedback to property `reportActionFailed` of T
+        set the style `color` of ReportsFeedback to `#a12222`
+        return
+    end
+    set the content of ReportsFeedback to property `reportUpdated` of T
+    set the style `color` of ReportsFeedback to `#2f6b2f`
+    gosub LoadReports
+    return
+!! @hash 3486222f
+!!!
+!! Suspend a reported pin pending investigation.
+ApplyPending:
+    put the index of ReportPending into ReportIndex
+    gosub SelectReport
+    put `pending` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash c8916513
+!!!
+!! Uphold the complaint and suspend the pin.
+ApplyUpheld:
+    put the index of ReportUpheld into ReportIndex
+    gosub SelectReport
+    put `upheld` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash b214b76b
+!!!
+!! Dismiss the complaint and restore the pin if this report suspended it.
+ApplyDismiss:
+    put the index of ReportDismiss into ReportIndex
+    gosub SelectReport
+    put `dismiss` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash f0c0e525
+!!!
 !! Fetch the signed-in reader's messages and update the notification count.
 !!
 !! The inbox response carries the messages and the unread count. A failed request leaves the previous count in place but keeps the button usable; opening the inbox fetches again.
@@ -2990,6 +3314,78 @@ SendReply:
     gosub ShowAllThread
     stop
 !! @hash 44289bc3
+!!!
+!! Open the report dialog, inviting a signed-out reader to register first.
+!!
+!! Reporting needs an account so the admin can answer the reporter through the normal internal messages.
+OpenReport:
+    if Selected is empty stop
+    if not LoggedIn
+    begin
+        put `register` into AuthMode
+        put property `reportToSignIn` of T into AuthNotice
+        set the content of AuthEmail to ``
+        set the content of AuthUsername to ``
+        set the content of AuthName to ``
+        set the content of AuthPassword to ``
+        set the content of AuthPassword2 to ``
+        set the style `display` of AuthOverlay to `flex`
+        go to SetAuthMode
+        stop
+    end
+    if Mine stop
+    set the content of ReportTitle to property `reportTitle` of T
+    set the content of ReportHint to property `reportHint` of T
+    set the content of ReportReasonInput to ``
+    set the content of ReportFeedback to ``
+    set the style `color` of ReportFeedback to `#a12222`
+    set the content of ReportSend to property `reportSend` of T
+    set the content of ReportCancel to property `cancel` of T
+    set the style `display` of ReportOverlay to `flex`
+    stop
+!! @hash a19cf1ee
+!!!
+!! Close the report dialog.
+CloseReport:
+    set the style `display` of ReportOverlay to `none`
+    stop
+!! @hash 71cc02e5
+!!!
+!! Send the complaint to the admin.
+!!
+!! The API stores the report, emails the admin, and shows it in the admin's Reports viewer; success leaves the dialog open with Close.
+SendReport:
+    put the content of ReportReasonInput into ReportText
+    put trim ReportText into ReportText
+    if ReportText is empty
+    begin
+        set the content of ReportFeedback to property `reportEmpty` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    if the length of ReportText is greater than 2000
+    begin
+        set the content of ReportFeedback to property `reportTooLong` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `pin_id` of Payload to Selected
+    set property `reason` of Payload to ReportText
+    set Success
+    rest post Payload to Api cat `/reports` on failure clear Success
+    if not Success
+    begin
+        set the content of ReportFeedback to property `reportFailed` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    set the content of ReportFeedback to property `reportSent` of T
+    set the style `color` of ReportFeedback to `#2f6b2f`
+    set the content of ReportReasonInput to ``
+    set the content of ReportCancel to property `close` of T
+    stop
+!! @hash 438f30be
 !!!
 !! Open the message dialog for the pin's owner.
 !!

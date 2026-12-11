@@ -159,6 +159,31 @@ def send_contact(
     )
 
 
+def send_report(
+    to: str,
+    pin_title: str,
+    reason: str,
+    reporter_name: str,
+    reporter_email: str,
+    reporter_id: int,
+    pin_id: int,
+) -> None:
+    """Deliver a complaint to the map's admin."""
+    title = " ".join((pin_title or "").split())[:100]
+    clean_name = " ".join((reporter_name or "").split())[:80]
+    send_mail(
+        to,
+        f"Here On The Map: report about {title or 'a pin'}",
+        (
+            "A reader reported a pin on Here On The Map.\n\n"
+            f"Pin: {title or '(no title)'} (#{pin_id})\n"
+            f"Reporter: {clean_name} <{reporter_email}> (user #{reporter_id})\n\n"
+            f"{reason}\n\n"
+            "Open the Reports viewer in the app to investigate this report.\n"
+        ),
+    )
+
+
 def send_email_change(to: str, name: str, token: str) -> None:
     link = f"{settings.ui_url}/?email={token}"
     send_mail(

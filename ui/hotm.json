@@ -9,7 +9,8 @@
   "position": "relative",
   "background": "#faf9f6",
   "color": "#1d1d1b",
-  "#": ["$Banner", "$MapPanel", "$MapReadout", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay", "$InboxOverlay", "$ThreadOverlay", "$PinMessageOverlay", "$ReplyOverlay"],
+  "#": ["$Banner", "$MapPanel", "$MapReadout", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay", "$InboxOverlay", "$ThreadOverlay", "$ReportsOverlay", "$ReportOverlay",
+    "$PinMessageOverlay", "$ReplyOverlay"],
 
   "$Banner": {
     "#element": "div",
@@ -1555,6 +1556,316 @@
     "background": "#fff",
     "font-family": "inherit",
     "font-size": "95%",
+    "cursor": "pointer"
+  }
+,
+
+  "$ReportsButton": {
+    "#element": "button",
+    "@id": "reports-button",
+    "@type": "button",
+    "#content": "Reports",
+    "display": "none",
+    "padding": "0.4em 0.6em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "90%",
+    "cursor": "pointer"
+  },
+
+  "$ReportsOverlay": {
+    "#element": "div",
+    "@id": "reports-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "reports-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$ReportsPanel"]
+  },
+
+  "$ReportsPanel": {
+    "#element": "div",
+    "@id": "reports-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "width": "100%",
+    "max-width": "560px",
+    "max-height": "90dvh",
+    "display": "flex",
+    "flex-direction": "column",
+    "overflow": "hidden",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": [
+      "$ReportsHeader", "$ReportsFeedback", "$ReportsList", "$ReportsFooter"
+    ]
+  },
+
+  "$ReportsHeader": {
+    "#element": "div",
+    "padding": "1.25em 1.25em 0.5em 1.25em",
+    "#": ["$ReportsTitle", "$ReportsRange"]
+  },
+
+  "$ReportsTitle": {
+    "#element": "div",
+    "@id": "reports-title",
+    "#content": "Reports",
+    "font-size": "120%",
+    "font-weight": "600",
+    "margin-bottom": "0.5em"
+  },
+
+  "$ReportsRange": {
+    "#element": "div",
+    "display": "flex",
+    "flex-wrap": "wrap",
+    "align-items": "center",
+    "gap": "0.4em",
+    "#": [
+      "$ReportsFromLabel", "$ReportsFrom", "$ReportsToLabel",
+      "$ReportsTo", "$ReportsShow"
+    ]
+  },
+
+  "$ReportsFromLabel": {
+    "#element": "label",
+    "@id": "reports-from-label",
+    "@for": "reports-from",
+    "#content": "From",
+    "font-size": "85%"
+  },
+
+  "$ReportsFrom": {
+    "#element": "input",
+    "@id": "reports-from",
+    "@type": "date",
+    "padding": "0.3em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "3px",
+    "font": "inherit",
+    "font-size": "90%"
+  },
+
+  "$ReportsToLabel": {
+    "#element": "label",
+    "@id": "reports-to-label",
+    "@for": "reports-to",
+    "#content": "To",
+    "font-size": "85%"
+  },
+
+  "$ReportsTo": {
+    "#element": "input",
+    "@id": "reports-to",
+    "@type": "date",
+    "padding": "0.3em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "3px",
+    "font": "inherit",
+    "font-size": "90%"
+  },
+
+  "$ReportsShow": {
+    "#element": "button",
+    "@id": "reports-show",
+    "@type": "button",
+    "#content": "Show",
+    "padding": "0.35em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "90%",
+    "cursor": "pointer"
+  },
+
+  "$ReportsFeedback": {
+    "#element": "div",
+    "@id": "reports-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "padding": "0 1.25em",
+    "color": "#a12222",
+    "font-size": "90%"
+  },
+
+  "$ReportsList": {
+    "#element": "div",
+    "@id": "reports-list",
+    "flex": "1 1 auto",
+    "min-height": "0",
+    "overflow-y": "auto",
+    "padding": "0 1.25em 0.5em 1.25em",
+    "-webkit-overflow-scrolling": "touch",
+    "#": ["$ReportsEmpty"]
+  },
+
+  "$ReportsEmpty": {
+    "#element": "div",
+    "@id": "reports-empty",
+    "#content": "No reports in this range.",
+    "display": "none",
+    "padding": "0.5em 0"
+  },
+
+  "$ReportsFooter": {
+    "#element": "div",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "padding": "0.75em 1.25em calc(0.75em + env(safe-area-inset-bottom))",
+    "border-top": "1px solid #eee",
+    "background": "#fff",
+    "#": ["$ReportsClose"]
+  },
+
+  "$ReportsClose": {
+    "#element": "button",
+    "@id": "reports-close",
+    "@type": "button",
+    "#content": "Close",
+    "padding": "0.45em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  }
+,
+
+  "$ReportOverlay": {
+    "#element": "div",
+    "@id": "report-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "report-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$ReportPanel"]
+  },
+
+  "$ReportPanel": {
+    "#element": "div",
+    "@id": "report-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "padding": "1.25em",
+    "width": "100%",
+    "max-width": "420px",
+    "max-height": "90dvh",
+    "overflow-y": "auto",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": [
+      "$ReportTitle", "$ReportHint", "$ReportReasonInput",
+      "$ReportFeedback", "$ReportButtons"
+    ]
+  },
+
+  "$ReportTitle": {
+    "#element": "div",
+    "@id": "report-title",
+    "#content": "Report this pin",
+    "font-size": "120%",
+    "font-weight": "600",
+    "margin-bottom": "0.4em"
+  },
+
+  "$ReportHint": {
+    "#element": "div",
+    "@id": "report-hint",
+    "#content": "Tell the admin what is wrong with this pin. Include anything that helps them check it.",
+    "font-size": "88%",
+    "line-height": "1.45",
+    "color": "#5b574f",
+    "margin-bottom": "0.6em"
+  },
+
+  "$ReportReasonInput": {
+    "#element": "textarea",
+    "@id": "report-reason",
+    "@rows": "5",
+    "@maxlength": "2000",
+    "@placeholder": "What is the problem?",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.5em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "min-height": "7em",
+    "resize": "vertical"
+  },
+
+  "$ReportFeedback": {
+    "#element": "div",
+    "@id": "report-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin": "0.5em 0",
+    "color": "#a12222",
+    "line-height": "1.4"
+  },
+
+  "$ReportButtons": {
+    "#element": "div",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "gap": "0.5em",
+    "margin-top": "0.4em",
+    "#": ["$ReportSend", "$ReportCancel"]
+  },
+
+  "$ReportSend": {
+    "#element": "button",
+    "@id": "report-send",
+    "@type": "button",
+    "#content": "Send report",
+    "padding": "0.5em 1em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "cursor": "pointer"
+  },
+
+  "$ReportCancel": {
+    "#element": "button",
+    "@id": "report-cancel",
+    "@type": "button",
+    "#content": "Cancel",
+    "padding": "0.5em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
     "cursor": "pointer"
   }
 }

@@ -76,6 +76,7 @@ class UserOut(BaseModel):
     email_verified: bool
     username: str = ""
     lang: str = "en"
+    is_admin: bool = False
 
 
 class RegisterIn(BaseModel):
@@ -200,6 +201,33 @@ class ThreadSummary(BaseModel):
 class InboxPage(BaseModel):
     threads: list[ThreadSummary]
     unread: int
+
+
+class ReportIn(BaseModel):
+    pin_id: int
+    reason: str
+
+
+class ReportActionIn(BaseModel):
+    action: str
+
+
+class ReportOut(BaseModel):
+    id: int
+    pin_id: int | None = None
+    pin_title: str = ""
+    owner_id: int | None = None
+    owner_name: str = ""
+    reporter_id: int
+    reporter_name: str = ""
+    reason_html: str = ""
+    meta_html: str = ""
+    status: str = "open"
+    pin_private: bool = False
+    pin_suspended: bool = False
+    pin_was_suspended: bool = False
+    created_at: str = ""
+    resolved_at: str | None = None
 
 
 class MessageOut(BaseModel):

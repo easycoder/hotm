@@ -1133,6 +1133,9 @@ def test_contact_message_is_emailed_and_stored(client):
     admin_email = "contact-admin@example.test"
     register(client, admin_email)
     with db.connect() as conn:
+        # Other tests leave admins behind; this test needs the contact admin to
+        # be the first/admin recipient.
+        conn.execute("UPDATE users SET is_admin = 0")
         conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
         conn.commit()
 
@@ -1152,20 +1155,46 @@ def test_contact_message_is_emailed_and_stored(client):
     assert "Hello from the contact form" in log
     assert f"Sender: {sender['name']} <{sender_email}> (user #{sender['id']})" in log
 
+    with db.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT to_user_id, to_email, emailed, sender_id, sender_name,
+                   sender_email
+              FROM messages ORDER BY id DESC LIMIT 1
+            """
+        ).fetchone()
+        admin_id = conn.execute(
+            "SELECT id FROM users WHERE email = ?", (admin_email,)
+        ).fetchone()["id"]
+    assert row["to_user_id"] == admin_id
+    assert row["to_email"] == "admin@example.test"
+    assert bool(row["emailed"]) is True
+    assert row["sender_id"] == sender["id"]
+    assert row["sender_name"] == sender["name"]
+    assert row["sender_email"] == sender_email
+
     client.post("/auth/logout")
     login(client, admin_email)
-    inbox = client.get("/admin/messages")
+    inbox = client.get("/messages")
     assert inbox.status_code == 200, inbox.text
-    rows = inbox.json()
-    assert any(
-        row["body"] == "Hello from the contact form"
-        and row["to_email"] == "admin@example.test"
-        and row["emailed"] is True
-        and row["sender_id"] == sender["id"]
-        and row["sender_name"] == sender["name"]
-        and row["sender_email"] == sender_email
-        for row in rows
+    payload = inbox.json()
+    assert payload["unread"] == 1
+    thread = payload["threads"][0]
+    assert thread["other_name"] == sender["name"]
+    assert "Hello from the contact form" in thread["messages"][0]["body_html"]
+    reply = client.post(
+        f"/messages/threads/{thread['thread_id']}/reply",
+        json={"message": "The admin answer"},
     )
+    assert reply.status_code == 200, reply.text
+    client.post("/auth/logout")
+
+    login(client, sender_email)
+    sender_inbox = client.get("/messages").json()
+    assert sender_inbox["unread"] == 1
+    assert "The admin answer" in sender_inbox["threads"][0]["messages"][-1][
+        "body_html"
+    ]
 
 
 def test_pin_message_reaches_the_owner_in_the_app(client):
@@ -1351,3 +1380,143 @@ def test_contact_message_cannot_address_a_private_pin(client):
         with db.connect() as conn:
             conn.execute("DELETE FROM pins WHERE id = ?", (private_id,))
             conn.commit()
+
+
+def test_reports_and_admin_actions(client):
+    client.post("/auth/logout")
+    admin_email = "reports-admin@example.test"
+    owner_email = "reports-owner@example.test"
+    reporter_email = "reports-reporter@example.test"
+
+    register(client, admin_email)
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 0")
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
+        conn.commit()
+
+    register(client, owner_email)
+    auth._attempts.clear()
+    login(client, owner_email)
+    client.post("/auth/name", json={"name": "Reported Owner"})
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 11, "longitude": 11, "zoom": 4,
+            "title": "Reported pin", "tags": ["test"],
+        },
+    ).json()
+    pin2 = client.post(
+        "/pins",
+        json={
+            "latitude": 12, "longitude": 12, "zoom": 4,
+            "title": "Dismissed pin", "tags": ["test"],
+        },
+    ).json()
+    client.post("/auth/logout")
+
+    register(client, reporter_email)
+    auth._attempts.clear()
+    login(client, reporter_email)
+    client.post("/auth/name", json={"name": "Complainant"})
+    # Reporting needs an account.
+    client.post("/auth/logout")
+    assert client.post(
+        "/reports", json={"pin_id": pin["id"], "reason": "Anonymous complaint"}
+    ).status_code == 401
+
+    login(client, reporter_email)
+    reported = client.post(
+        "/reports",
+        json={"pin_id": pin["id"], "reason": "This pin is abusive"},
+    )
+    assert reported.status_code == 200, reported.text
+    log = (TMP / "mail.log").read_text(encoding="utf-8")
+    assert "This pin is abusive" in log
+    assert "Complainant" in log
+    assert "Reported pin" in log
+    assert client.post(
+        "/reports", json={"pin_id": pin["id"], "reason": "Again"}
+    ).status_code == 400
+    assert client.get("/reports").status_code == 403
+    client.post("/auth/logout")
+
+    login(client, admin_email)
+    reports = client.get("/reports")
+    assert reports.status_code == 200, reports.text
+    first = reports.json()[0]
+    assert first["status"] == "open"
+    assert first["pin_title"] == "Reported pin"
+    assert first["reporter_name"] == "Complainant"
+    assert first["owner_name"] == "Reported Owner"
+    assert "This pin is abusive" in first["reason_html"]
+    today = __import__("datetime").date.today().isoformat()
+    assert len(client.get(f"/reports?start={today}&end={today}").json()) >= 1
+    assert client.get("/reports?start=2999-01-01").json() == []
+
+    assert client.post(
+        f"/reports/{first['id']}/action", json={"action": "pending"}
+    ).status_code == 200
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT private, suspended FROM pins WHERE id = ?", (pin["id"],)
+        ).fetchone()
+        assert row["suspended"] == 1
+    assert client.get("/reports").json()[0]["status"] == "pending"
+    client.post("/auth/logout")
+
+    login(client, reporter_email)
+    reporter_inbox = client.get("/messages").json()
+    assert reporter_inbox["unread"] == 1
+    assert "being investigated" in reporter_inbox["threads"][0]["messages"][0][
+        "body_html"
+    ]
+    client.post("/auth/logout")
+    auth._attempts.clear()
+    auth._attempts.clear()
+    login(client, owner_email)
+    owner_inbox = client.get("/messages").json()
+    assert "suspended" in owner_inbox["threads"][0]["messages"][0]["body_html"]
+    # The owner cannot undo the suspension by changing privacy.
+    assert client.patch(
+        f"/pins/{pin['id']}", json={"private": False}
+    ).status_code == 200
+    assert client.get(f"/pins/{pin['id']}").status_code == 404
+    client.post("/auth/logout")
+
+    login(client, admin_email)
+    assert client.post(
+        f"/reports/{first['id']}/action", json={"action": "upheld"}
+    ).status_code == 200
+    assert client.get("/reports").json()[0]["status"] == "upheld"
+    client.post("/auth/logout")
+
+    login(client, reporter_email)
+    reporter_inbox = client.get("/messages").json()
+    assert "upheld" in reporter_inbox["threads"][0]["messages"][0]["body_html"]
+    client.post("/auth/logout")
+
+    # A separate report is dismissed and the pin stays public.
+    login(client, reporter_email)
+    second = client.post(
+        "/reports",
+        json={"pin_id": pin2["id"], "reason": "A mistaken complaint"},
+    )
+    assert second.status_code == 200, second.text
+    client.post("/auth/logout")
+    auth._attempts.clear()
+    login(client, admin_email)
+    report_id = client.get("/reports").json()[0]["id"]
+    assert client.post(
+        f"/reports/{report_id}/action", json={"action": "dismiss"}
+    ).status_code == 200
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT suspended FROM pins WHERE id = ?", (pin2["id"],)
+        ).fetchone()
+        assert row["suspended"] == 0
+    client.post("/auth/logout")
+
+    login(client, reporter_email)
+    reporter_inbox = client.get("/messages").json()
+    assert "dismissed" in reporter_inbox["threads"][0]["messages"][0]["body_html"]
+    client.post("/auth/logout")

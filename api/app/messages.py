@@ -15,8 +15,9 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from .config import settings
 from .deps import Admin, CurrentUser, DB, User
+from .internal import admin_email as _admin_email
+from .internal import admin_user
 from .mailer import MailError, send_contact
 from .models import (
     InboxPage,
@@ -49,26 +50,18 @@ def _allow(request: Request, scope: str, limit: int, window: int) -> None:
     _attempts[key] = bucket
 
 
-def _admin_email(conn: sqlite3.Connection) -> str:
-    if settings.admin_alert_email:
-        return settings.admin_alert_email
-    row = conn.execute(
-        "SELECT email FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1"
-    ).fetchone()
-    return row["email"] if row else ""
-
-
 def _pin_owner(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row:
     row = conn.execute(
         """
-        SELECT p.title, p.private, u.id AS user_id, u.name AS owner_name
+        SELECT p.title, p.private, p.suspended, u.id AS user_id,
+               u.name AS owner_name
           FROM pins p JOIN users u ON u.id = p.user_id
          WHERE p.id = ?
         """,
         (pin_id,),
     ).fetchone()
     # A private pin must not become a way to message its owner by guessing ids.
-    if row is None or row["private"]:
+    if row is None or row["private"] or row["suspended"]:
         raise HTTPException(status_code=404, detail="No such pin")
     return row
 
@@ -172,18 +165,34 @@ def send_message(
     if payload.pin_id is None:
         _allow(request, "contact", limit=3, window=600)
         to_email = _admin_email(conn)
+        admin = admin_user(conn)
         sender_id = user["id"] if user is not None else None
         sender_name = user["name"] if user is not None else ""
         sender_email = user["email"] if user is not None else ""
+        # A signed-in note also lands in the admin's normal Messages inbox, so
+        # the admin can answer it in the app. An anonymous note has no account
+        # to reply to and stays an emailed contact row.
+        to_user_id = (
+            admin["id"]
+            if user is not None and admin is not None and admin["id"] != user["id"]
+            else None
+        )
         cursor = conn.execute(
             """
             INSERT INTO messages
-                (pin_id, to_email, body, sender_id, sender_name, sender_email)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (pin_id, to_user_id, to_email, body, sender_id, sender_name,
+                 sender_email)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (None, to_email, body, sender_id, sender_name, sender_email),
+            (None, to_user_id, to_email, body, sender_id, sender_name,
+             sender_email),
         )
         message_id = cursor.lastrowid
+        if to_user_id is not None:
+            conn.execute(
+                "UPDATE messages SET thread_id = ? WHERE id = ?",
+                (message_id, message_id),
+            )
         conn.commit()
 
         if not to_email:

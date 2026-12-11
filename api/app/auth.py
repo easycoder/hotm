@@ -62,6 +62,7 @@ def _out(row: sqlite3.Row) -> UserOut:
         username=row["username"],
         email_verified=bool(row["email_verified"]),
         lang=row["lang"],
+        is_admin=bool(row["is_admin"]),
     )
 
 

@@ -63,19 +63,23 @@ create/edit/delete for your own pins are live. Sign in, click the map to add a
 pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts
 the story on the whole panel, with Close, Edit and Delete fixed at the bottom;
-the map returns when you close it. Images are resized and stripped of metadata,
-or an image row can point at a direct `http(s)` URL and use no account storage;
-the Account dialog shows uploaded-image use against a 20 MB free allowance.
-in the browser before they are uploaded, and the 20 most-used tags in the
-current view are offered as tappable chips. Keep a pin private if you prefer. **Message admin** under
-the map opens a contact panel; the message is stored and emailed to the map's
-owner, with a signed-in sender's name and email address included. Every
-account has a unique username; existing archive users are given one from their
-name. **Account** opens a dialog for changing the display name, username,
-password or email; a new email is confirmed by a link before it takes effect.
-Someone else's pin has a **Message** button that sends its owner an in-app
-message; signed-in readers get a **Messages** count and a conversation reader
-with **Show all**, **Reply** and small timestamps.
+the map returns when you close it. Uploaded images are resized and stripped of
+metadata in the browser before they are uploaded. An image row can also point
+at a direct `http(s)` URL and use no account storage; the Account dialog shows
+uploaded-image use against a 20 MB free allowance. The 20 most-used tags in the
+current view are offered as tappable chips. Keep a pin private if you prefer.
+**Message admin** under the map opens a contact panel; a signed-in message is
+also stored as a normal thread for the admin, so they can reply in the app.
+Someone else's pin has **Message** and **Report** buttons. Signed-in readers
+get a **Messages** count and a conversation reader with **Show all**, **Reply**
+and small timestamps. A report emails the admin and opens in an admin-only
+**Reports** viewer with a date range; the admin can suspend the pin pending
+investigation, uphold and suspend it, or dismiss the complaint. Suspension is a
+separate flag from *private*, so the owner cannot undo it. Every account has a
+unique username; existing archive users are given one from their name.
+**Account** opens a dialog for changing the display name, username, password or
+email, and shows image-storage use; a new email is confirmed by a link before
+it takes effect.
 
 The UI is an installable PWA: add it to a phone's home screen and the shell
 opens offline. Pins, photographs and map tiles still need the network.

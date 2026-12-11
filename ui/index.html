@@ -350,6 +350,36 @@
             font-size: 80%;
             white-space: nowrap;
         }
+        .report-card {
+            padding: 0.7em 0;
+            border-bottom: 1px solid #eee;
+        }
+        .report-card:last-child { border-bottom: 0; }
+        .report-meta { font-weight: 600; overflow-wrap: anywhere; }
+        .report-reason {
+            margin: 0.3em 0;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+        .report-status {
+            color: #6b655a;
+            font-size: 82%;
+            margin-bottom: 0.35em;
+        }
+        .report-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4em;
+        }
+        .report-action {
+            padding: 0.3em 0.6em;
+            border: 1px solid #c9c3b6;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+            font-size: 82%;
+            cursor: pointer;
+        }
 
         #page.viewing #map-panel,
         #page.viewing #map-readout,

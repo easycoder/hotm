@@ -87,6 +87,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE messages ADD COLUMN read_at TEXT")
     if "thread_id" not in message_columns:
         conn.execute("ALTER TABLE messages ADD COLUMN thread_id INTEGER")
+    pin_columns = [row["name"] for row in conn.execute("PRAGMA table_info(pins)")]
+    if "suspended" not in pin_columns:
+        conn.execute(
+            "ALTER TABLE pins ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0"
+            " CHECK (suspended IN (0, 1))"
+        )
     conn.execute(
         "UPDATE messages SET thread_id = id"
         " WHERE to_user_id IS NOT NULL AND thread_id IS NULL"
@@ -98,6 +104,43 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_messages_thread"
         " ON messages (thread_id, id)"
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reports (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            pin_id           INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+            pin_title        TEXT    NOT NULL DEFAULT '',
+            owner_id         INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            reporter_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            reason           TEXT    NOT NULL,
+            status            TEXT    NOT NULL DEFAULT 'open'
+                             CHECK (status IN ('open', 'pending', 'upheld', 'dismissed')),
+            pin_was_private  INTEGER NOT NULL DEFAULT 0
+                             CHECK (pin_was_private IN (0, 1)),
+            pin_was_suspended INTEGER NOT NULL DEFAULT 0
+                             CHECK (pin_was_suspended IN (0, 1)),
+            created_at       TEXT    NOT NULL DEFAULT (datetime('now')),
+            resolved_at      TEXT,
+            admin_id         INTEGER REFERENCES users(id) ON DELETE SET NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_reports_created"
+        " ON reports (created_at)"
+    )
+    report_columns = [
+        row["name"] for row in conn.execute("PRAGMA table_info(reports)")
+    ]
+    if "pin_was_suspended" not in report_columns:
+        conn.execute(
+            "ALTER TABLE reports ADD COLUMN pin_was_suspended INTEGER"
+            " NOT NULL DEFAULT 0"
+        )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_reports_status"
+        " ON reports (status)"
     )
     _convert_stories(conn)
 

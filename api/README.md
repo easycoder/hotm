@@ -223,13 +223,13 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 **Messages**
 
 - `POST /messages` — without `pin_id`, the public contact form
-  `{"message": "..."}`. It goes to the first admin user unless
-  `HOTM_ADMIN_ALERT_EMAIL` is set; a signed-in sender's id, name and email are
-  snapshotted into the row and the email, and an anonymous sender is marked as
-  such. With `pin_id`, the sender must be signed in, the pin must be public and
-  not their own, and the message is stored for that pin's owner with
-  `to_user_id`; it is never emailed. User messages keep only the sender's
-  display name.
+  `{"message": "..."}`. A signed-in note is stored as a normal thread for the
+  first admin user and emailed to `HOTM_ADMIN_ALERT_EMAIL`/the admin, so the
+  admin can answer it in **Messages**. An anonymous note is email-only (there
+  is no account to reply to) and remains in `/admin/messages`. With `pin_id`,
+  the sender must be signed in, the pin must be public and not their own, and
+  the message is stored for that pin's owner with `to_user_id`; it is never
+  emailed. User messages keep only the sender's display name.
 - `GET /messages` — the signed-in reader's inbox as conversations, newest
   first: `{threads, unread}`. Each thread carries the other display name, pin
   title, latest preview, the newest four messages, `total`, `has_more` and its
@@ -243,7 +243,28 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /messages/{id}/reply` — the older single-message reply route; it joins
   the message's thread.
 - `POST /messages/read` — mark all of the signed-in reader's messages read.
-- `GET /admin/messages` — the last 50 contact-form messages only (admin only).
+- `GET /admin/messages` — the last 50 anonymous contact-form messages only
+  (admin only).
+
+## Reports
+
+- `POST /reports` — a signed-in complaint `{"pin_id": 42, "reason": "..."}`
+  about a public pin the reporter does not own. It stores a report, emails the
+  admin, and appears in the admin Reports viewer. Duplicate open/pending
+  reports by the same reader are refused.
+- `GET /reports?start=YYYY-MM-DD&end=YYYY-MM-DD` — admin only, newest first,
+  up to 100. Omit the dates for the latest reports. Each row carries the pin
+  title, reporter/owner display names, escaped reason, status and current pin
+  state.
+- `POST /reports/{id}/action` — admin only, `{"action": "pending"}`,
+  `"upheld"` or `"dismiss"`. `pending` suspends the pin for investigation,
+  `upheld` suspends it as a confirmed complaint, and `dismiss` restores it.
+  The reporter always gets a normal internal message; the owner gets one when
+  the pin is suspended and when a dismissal makes it visible again.
+
+A report suspends the pin through a separate `suspended` column, not
+`private`: the owner cannot undo it by changing the pin's privacy. Suspended
+pins are omitted from map, pin and tag reads.
 
 The browser runtime's `rest` vocabulary is GET and POST only, so update and
 delete have POST aliases beside the PATCH and DELETE routes. The UI uses the

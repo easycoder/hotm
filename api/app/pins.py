@@ -393,7 +393,7 @@ def list_pins(
     selected_seed = seed or secrets.token_hex(8)
 
     viewer_id = user["id"] if user else None
-    where: list[str] = []
+    where: list[str] = ["p.suspended = 0"]
     params: list[float | int] = []
     if viewer_id:
         where.append("(p.private = 0 OR p.user_id = ?)")
@@ -451,7 +451,11 @@ def get_pin(pin_id: int, conn: DB, user: CurrentUser) -> PinDetail:
     purge_empty_pins(conn)
     row = _fetch(conn, pin_id)
     viewer_id = user["id"] if user else None
-    if row is None or (row["private"] and row["user_id"] != viewer_id):
+    if (
+        row is None
+        or row["suspended"]
+        or (row["private"] and row["user_id"] != viewer_id)
+    ):
         raise HTTPException(status_code=404, detail="Pin not found")
     return detail(row, viewer_id)
 
@@ -487,7 +491,7 @@ def list_tags(
         raise HTTPException(status_code=400, detail="west must not exceed east")
 
     viewer_id = user["id"] if user else None
-    where: list[str] = []
+    where: list[str] = ["p.suspended = 0"]
     params: list[float | int] = []
     if viewer_id:
         where.append("(p.private = 0 OR p.user_id = ?)")
