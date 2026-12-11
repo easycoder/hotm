@@ -187,7 +187,8 @@
   "move": "Move",
   "moveHint": "Tap the map to place the pin.",
   "done": "Done",
-  "moveFailed": "The pin could not be moved."
+  "moveFailed": "The pin could not be moved.",
+  "moveZoomInvalid": "Enter a whole zoom from 0 to 22, or leave it empty."
  },
  "fr": {
   "login": "Se connecter",
@@ -377,7 +378,8 @@
   "move": "Déplacer",
   "moveHint": "Touchez la carte pour placer l’épingle.",
   "done": "Terminé",
-  "moveFailed": "L’épingle n’a pas pu être déplacée."
+  "moveFailed": "L’épingle n’a pas pu être déplacée.",
+  "moveZoomInvalid": "Saisissez un zoom entier de 0 à 22, ou laissez vide."
  },
  "de": {
   "login": "Anmelden",
@@ -567,7 +569,8 @@
   "move": "Verschieben",
   "moveHint": "Tippen Sie auf die Karte, um den Pin zu setzen.",
   "done": "Fertig",
-  "moveFailed": "Der Pin konnte nicht verschoben werden."
+  "moveFailed": "Der Pin konnte nicht verschoben werden.",
+  "moveZoomInvalid": "Geben Sie einen ganzen Zoom von 0 bis 22 ein oder lassen Sie das Feld leer."
  },
  "it": {
   "login": "Accedi",
@@ -757,7 +760,8 @@
   "move": "Sposta",
   "moveHint": "Tocca la mappa per posizionare il pin.",
   "done": "Fatto",
-  "moveFailed": "Non è stato possibile spostare il pin."
+  "moveFailed": "Non è stato possibile spostare il pin.",
+  "moveZoomInvalid": "Inserisci uno zoom intero da 0 a 22, oppure lascia vuoto."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -947,7 +951,8 @@
   "move": "Mover",
   "moveHint": "Toca el mapa para colocar el pin.",
   "done": "Hecho",
-  "moveFailed": "No se pudo mover el pin."
+  "moveFailed": "No se pudo mover el pin.",
+  "moveZoomInvalid": "Introduce un zoom entero de 0 a 22, o déjalo vacío."
  },
  "pt": {
   "login": "Entrar",
@@ -1137,6 +1142,7 @@
   "move": "Mover",
   "moveHint": "Toque no mapa para colocar o pin.",
   "done": "Concluído",
-  "moveFailed": "Não foi possível mover o pin."
+  "moveFailed": "Não foi possível mover o pin.",
+  "moveZoomInvalid": "Introduza um zoom inteiro de 0 a 22, ou deixe vazio."
  }
 }

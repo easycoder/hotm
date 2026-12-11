@@ -215,6 +215,8 @@
     marker MoveMarker
     div MoveBar
     span MoveHint
+    label MoveZoomLabel
+    input MoveZoomInput
     button MoveDone
     button MoveCancel
     variable Layout
@@ -430,8 +432,10 @@
     variable MoveOldLatitude
     variable MoveOldLongitude
     variable MoveOldZoom
+    variable MoveZoomText
+    variable MoveZoomValue
     variable UploadRow
-!! @hash 7f303adb
+!! @hash 81382370
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -443,6 +447,8 @@
     attach MapPanel to `map-panel`
     attach MoveBar to `move-bar`
     attach MoveHint to `move-hint`
+    attach MoveZoomLabel to `move-zoom-label`
+    attach MoveZoomInput to `move-zoom`
     attach MoveDone to `move-done`
     attach MoveCancel to `move-cancel`
     attach ZoomLabel to `zoom-label`
@@ -569,8 +575,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash f3fd6846
-!! @verified f3fd6846
+!! @hash e866d4c3
+!! @verified e866d4c3
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -842,6 +848,7 @@
     set the content of AccountClose to property `close` of T
     set the content of MessagesButton to property `messages` of T
     set the content of MoveHint to property `moveHint` of T
+    set the content of MoveZoomLabel to property `zoom` of T
     set the content of MoveDone to property `done` of T
     set the content of MoveCancel to property `cancel` of T
     set the content of ReportsButton to property `reports` of T
@@ -877,8 +884,8 @@
     set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
     gosub BuildReportCards
-!! @hash eefcc2f3
-!! @verified eefcc2f3
+!! @hash 593700aa
+!! @verified 593700aa
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -3571,6 +3578,7 @@ StartMove:
     put the zoom of Map into MoveOldZoom
     set attribute `class` of Page to `moving`
     set the content of MoveHint to property `moveHint` of T
+    set the content of MoveZoomInput to PinZoom
     set the style `color` of MoveHint to `#5b574f`
     show Map
     set the latitude of Map to PinLatitude
@@ -3586,20 +3594,34 @@ StartMove:
     set the title of MoveMarker to Title
     set the color of MoveMarker to `#00ff00`
     stop
-!! @hash 5e91109f
+!! @hash 67f81781
 !!!
 !! Save the pin's new location and leave the move view.
 FinishMove:
     if not Moving stop
-    put the zoom of Map into Zoom
-    put Zoom scale 10 into ZoomTenths
-    add 9 to ZoomTenths
-    divide ZoomTenths by 10 giving ZoomLevel
+    put the content of MoveZoomInput into MoveZoomText
+    put trim MoveZoomText into MoveZoomText
+    if MoveZoomText is not empty
+    begin
+        if MoveZoomText is not numeric
+        begin
+            set the content of MoveHint to property `moveZoomInvalid` of T
+            set the style `color` of MoveHint to `#a12222`
+            stop
+        end
+        put the value of MoveZoomText into MoveZoomValue
+        if MoveZoomValue is less than 0 or MoveZoomValue is greater than 22
+        begin
+            set the content of MoveHint to property `moveZoomInvalid` of T
+            set the style `color` of MoveHint to `#a12222`
+            stop
+        end
+    end
     put `` into Payload
     set property `latitude` of Payload to MoveLatitude
     set property `longitude` of Payload to MoveLongitude
-    set property `zoom` of Payload to ZoomLevel
-    set the zoom of Map to ZoomLevel
+    if MoveZoomText is not empty
+        set property `zoom` of Payload to MoveZoomValue
     set Success
     rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
     if not Success
@@ -3610,6 +3632,7 @@ FinishMove:
     end
     put MoveLatitude into PinLatitude
     put MoveLongitude into PinLongitude
+    if MoveZoomText is not empty put MoveZoomValue into PinZoom
     clear Moving
     remove attribute `class` of Page
     clear Selected
@@ -3625,10 +3648,11 @@ FinishMove:
     show Map
     set the latitude of Map to MoveLatitude
     set the longitude of Map to MoveLongitude
+    if PinZoom is not empty set the zoom of Map to PinZoom
     update Map
     fork to ScanPins
     stop
-!! @hash d84aed4d
+!! @hash eb1e2526
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:

@@ -1904,12 +1904,13 @@
     "@id": "move-bar",
     "display": "none",
     "flex": "0 0 auto",
+    "flex-wrap": "wrap",
     "align-items": "center",
     "gap": "0.5em",
     "padding": "0.6em 1em calc(0.6em + env(safe-area-inset-bottom))",
     "background": "#fff",
     "border-top": "1px solid #e2ded4",
-    "#": ["$MoveHint", "$MoveDone", "$MoveCancel"]
+    "#": ["$MoveHint", "$MoveZoomLabel", "$MoveZoomInput", "$MoveDone", "$MoveCancel"]
   },
 
   "$MoveHint": {
@@ -1919,6 +1920,30 @@
     "flex": "1 1 auto",
     "font-size": "85%",
     "color": "#5b574f"
+  },
+
+  "$MoveZoomLabel": {
+    "#element": "label",
+    "@id": "move-zoom-label",
+    "@for": "move-zoom",
+    "#content": "Zoom",
+    "font-size": "85%"
+  },
+
+  "$MoveZoomInput": {
+    "#element": "input",
+    "@id": "move-zoom",
+    "@type": "text",
+    "@inputmode": "numeric",
+    "@maxlength": "2",
+    "@placeholder": "0–22",
+    "width": "4.5em",
+    "box-sizing": "border-box",
+    "padding": "0.35em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font": "inherit",
+    "font-size": "90%"
   },
 
   "$MoveDone": {
