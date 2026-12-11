@@ -59,6 +59,7 @@ under `eclecity.net` so the session cookie stays first-party.
 ## Status
 
 Map, pins, stories, accounts, email verification, password reset, and
+all 194 UN member country pins are live.
 create/edit/delete for your own pins are live. Sign in, click the map to add a
 pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts

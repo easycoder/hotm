@@ -115,8 +115,10 @@ cd api
 
 `build_countries.py --all` generates every UN member; it fetches open data
 (mledoze countries, World Bank population, dr5hn subdivisions) so the server
-never needs network access for this. The import is idempotent: a country whose
-title already exists is skipped.
+never needs network access for this. The committed seed now carries all 194 UN
+members, and `import_countries.py` added the 176 that were missing to the 18
+already present. The import is idempotent: a country whose title already exists
+is skipped.
 
 ## Tags
 
