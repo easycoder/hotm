@@ -1,7 +1,7 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** The tag filter now sits below the map, and the opening line explains how to use it.
+**Reload the page (or close and reopen the installed app).** The **Account** dialog keeps its **Close** button pinned while the details scroll.
 
-- The page order is now banner, map, divider, tag filter, story panel. The filter still disappears when a pin or the editor opens, so the story keeps the whole panel.
-- The tagline in all six languages now says "Choose topics or tap All, then tap a pin to read its story." The manual says the tags are below the map.
-- No API change. 46 API tests pass; `asdoc-check` is clean. Desktop and mobile checks show the filter under the map, wrapping on the phone, and hiding/returning with the pin viewer.
+- The panel is now a flex column capped at `90dvh`: the title and three sections scroll in the body, and **Close** sits in a footer that stays visible.
+- Checked at 900×1000 and 390×844: the button stays inside the viewport and does not move when the body scrolls to the end.
+- No API or AllSpeak change. 46 API tests pass and `asdoc-check` is clean.
