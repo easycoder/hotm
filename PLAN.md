@@ -102,7 +102,7 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
 3. **Photos — largely done.** A browser upload plugin resizes and strips EXIF,
    `POST /media` stores the bytes, and story rows place a picture full width,
    beside text, or centred. Thumbnails and a media library remain.
-4. **Discovery** — the level-by-level pin selection, stable random sample, adjustable cap and More button are done. Topics/tags in the UI, author filter and search remain.
+4. **Discovery** — the level-by-level pin selection, stable random sample, adjustable cap, **More pins** button and viewport-scoped tag filters are done. Remaining: author filter, tag discovery beyond the top 20 (see below), and full-text search.
 5. **Mobile polish** — PWA install and offline shell done; draggable divider, portrait handling and safe areas remain.
 6. **Live and languages** — optional MQTT/SSE updates; French UI; translation cache.
 
@@ -113,6 +113,10 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
 3. **Host**: DreamHost subdomain `hotm.eclecity.net` first; Cloudflare Pages is the later move. API at `hotm-api.eclecity.net` on Hetzner.
 4. **Auth**: email + password with Argon2id and a secure session cookie. RBR's device-pairing scheme does not fit a public site.
 5. **Legacy content**: imported. 72 public pins, 15 public stories, 32 photographs, 3 attribution-only authors, 39 tags on those pins (51 tag rows in the archive). The archive’s one private pin (“Our house in Apricale”) and its two photographs are deliberately withheld from the public seed; they remain in `various/`.
+
+## Future — tag discovery at scale
+
+The filter bar offers the 20 most-used tags in the current view. If the app gains enough tags that the wanted one is outside that shortlist, add a **More tags…** button that opens a longer, searchable popup and a field to type a tag name directly. That is how a reader would find every Lidl, for example, when `lidl` is not in the top 20. `GET /tags?limit=` already takes a larger page; the next pieces are a search parameter on the API and the popup UI. Keep the top 20 as the quick list.
 
 ## Still to decide
 

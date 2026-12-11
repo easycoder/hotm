@@ -86,5 +86,5 @@ disappears when you zoom in. Pins are filled from the current level upward,
 with a stable random sample at crowded levels; a **More pins** button appears
 when some were left out. The cap defaults to 40 and is configurable.
 
-The draggable divider, topics and live updates are the next milestones in
-[PLAN.md](PLAN.md).
+The draggable divider, tag discovery beyond the top 20 and live updates are the
+next milestones in [PLAN.md](PLAN.md).
