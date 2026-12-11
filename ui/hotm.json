@@ -533,7 +533,7 @@
   "$MessageTitle": {
     "#element": "div",
     "@id": "message-title",
-    "#content": "Send a message",
+    "#content": "Message admin",
     "font-size": "120%",
     "font-weight": "600",
     "margin-bottom": "0.4em"
