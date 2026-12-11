@@ -3758,7 +3758,7 @@ LoadSelected:
     put property `longitude` of Pin into PinLongitude
     put property `zoom` of Pin into PinZoom
     put Selected into PinIdText
-    set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
+    set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText cat ` · ` cat property `zoom` of T cat ` ` cat PinZoom
     set the content of CopyIdButton to property `copy` of T
     set the style `display` of StoryIdLine to `flex`
     gosub SetStoryTitle
@@ -3769,7 +3769,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 33d24732
+!! @hash ae02774b
 !!!
 !! Open the editor for the selected pin.
 !!
