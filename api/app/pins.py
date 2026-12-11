@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from . import story as story_lib
 from .config import settings
 from .deps import DB, CurrentUser, User
+from .internal import send_internal
 from .models import (
     Ok, PinCreate, PinDetail, PinPage, PinSummary, PinUpdate, StoryRow, TagCount,
 )
@@ -339,18 +340,61 @@ def purge_empty_pins(conn: sqlite3.Connection) -> int:
     return len(doomed)
 
 
-def _own(conn: sqlite3.Connection, pin_id: int, user_id: int) -> sqlite3.Row:
+def _own(
+    conn: sqlite3.Connection,
+    pin_id: int,
+    user_id: int,
+    allow_suspended: bool = False,
+) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM pins WHERE id = ?", (pin_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Pin not found")
     if row["user_id"] != user_id:
         raise HTTPException(status_code=403, detail="That pin belongs to somebody else")
-    if row["suspended"]:
+    if row["suspended"] and not allow_suspended:
         raise HTTPException(
             status_code=403,
             detail="This pin is suspended while a report is investigated",
         )
     return row
+
+
+def _delete_pin(conn: sqlite3.Connection, pin_id: int, user: sqlite3.Row) -> None:
+    """Delete a pin and close any reports it still has open.
+
+    The owner may delete a suspended pin; that ends the investigation rather
+    than leaving an unresolvable report behind. Reporters are told through the
+    normal internal messages.
+    """
+    row = _own(conn, pin_id, user["id"], allow_suspended=True)
+    reports = conn.execute(
+        """
+        SELECT id, reporter_id, pin_title
+          FROM reports
+         WHERE pin_id = ? AND status IN ('open', 'pending')
+        """,
+        (pin_id,),
+    ).fetchall()
+    for report in reports:
+        conn.execute(
+            """
+            UPDATE reports
+               SET status = 'dismissed', resolved_at = datetime('now')
+             WHERE id = ?
+            """,
+            (report["id"],),
+        )
+        send_internal(
+            conn,
+            user["id"],
+            user["name"],
+            report["reporter_id"],
+            None,
+            f'The pin "{report["pin_title"] or row["title"]}" was deleted by '
+            "its owner, so your report has been closed.",
+        )
+    conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
+    conn.commit()
 
 
 SEED_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -617,16 +661,12 @@ def update_pin_post(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> Pi
 
 @router.delete("/pins/{pin_id}", status_code=204)
 def delete_pin(pin_id: int, conn: DB, user: User) -> Response:
-    _own(conn, pin_id, user["id"])
-    conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
-    conn.commit()
+    _delete_pin(conn, pin_id, user)
     return Response(status_code=204)
 
 
 @router.post("/pins/{pin_id}/delete", response_model=Ok)
 def delete_pin_post(pin_id: int, conn: DB, user: User) -> Ok:
     """POST alias for the browser runtime, which has no `rest delete`."""
-    _own(conn, pin_id, user["id"])
-    conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
-    conn.commit()
+    _delete_pin(conn, pin_id, user)
     return Ok(message="Pin deleted")

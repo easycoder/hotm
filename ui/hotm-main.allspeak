@@ -2597,11 +2597,20 @@ UploadFailed:
 ShowReadFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `inline-block`
-    if Mine and not Suspended
+    if Mine
     begin
-        set the style `display` of EditButton to `inline-block`
-        set the style `display` of MoveButton to `inline-block`
-        set the style `display` of DeleteButton to `inline-block`
+        if Suspended
+        begin
+            set the style `display` of EditButton to `none`
+            set the style `display` of MoveButton to `none`
+            set the style `display` of DeleteButton to `inline-block`
+        end
+        else
+        begin
+            set the style `display` of EditButton to `inline-block`
+            set the style `display` of MoveButton to `inline-block`
+            set the style `display` of DeleteButton to `inline-block`
+        end
     end
     else
     begin
@@ -2630,7 +2639,7 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 35942533
+!! @hash 6337e5ca
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
@@ -3993,6 +4002,11 @@ DeletePin:
         set the content of StoryTitle to `Here On The Map`
         set the content of StoryText to property `deleted` of T
         gosub HideFooter
+        clear PinIdText
+        clear PinZoom
+        clear Suspended
+        set the style `display` of StoryIdLine to `none`
+        set the style `display` of StoryWarning to `none`
         set the style `display` of EditForm to `none`
         set the style `display` of StoryText to `block`
         remove attribute `class` of Page
@@ -4003,7 +4017,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash a46717c1
+!! @hash 43e1484c
 !!!
 !! Create a pin where the reader clicked.
 !!

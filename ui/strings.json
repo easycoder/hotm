@@ -189,7 +189,7 @@
   "done": "Done",
   "moveFailed": "The pin could not be moved.",
   "moveZoomInvalid": "Enter a whole zoom from 0 to 22, or leave it empty.",
-  "suspendedWarning": "This pin is suspended while a complaint is reviewed. Other readers cannot see it, and you cannot edit, move or delete it until the admin resolves the report."
+  "suspendedWarning": "This pin is suspended while a complaint is reviewed. Other readers cannot see it. You can delete it, but you cannot edit or move it until the admin resolves the report."
  },
  "fr": {
   "login": "Se connecter",
@@ -381,7 +381,7 @@
   "done": "Terminé",
   "moveFailed": "L’épingle n’a pas pu être déplacée.",
   "moveZoomInvalid": "Saisissez un zoom entier de 0 à 22, ou laissez vide.",
-  "suspendedWarning": "Cette épingle est suspendue pendant l’examen d’une réclamation. Les autres lecteurs ne la voient pas, et vous ne pouvez pas la modifier, la déplacer ou la supprimer tant que l’administrateur n’a pas statué."
+  "suspendedWarning": "Cette épingle est suspendue pendant l’examen d’une réclamation. Les autres lecteurs ne la voient pas. Vous pouvez la supprimer, mais pas la modifier ni la déplacer tant que l’administrateur n’a pas statué."
  },
  "de": {
   "login": "Anmelden",
@@ -573,7 +573,7 @@
   "done": "Fertig",
   "moveFailed": "Der Pin konnte nicht verschoben werden.",
   "moveZoomInvalid": "Geben Sie einen ganzen Zoom von 0 bis 22 ein oder lassen Sie das Feld leer.",
-  "suspendedWarning": "Dieser Pin ist gesperrt, während eine Beschwerde geprüft wird. Andere Leser sehen ihn nicht, und Sie können ihn nicht bearbeiten, verschieben oder löschen, bis der Administrator entschieden hat."
+  "suspendedWarning": "Dieser Pin ist gesperrt, während eine Beschwerde geprüft wird. Andere Leser sehen ihn nicht. Sie können ihn löschen, aber nicht bearbeiten oder verschieben, bis der Administrator entschieden hat."
  },
  "it": {
   "login": "Accedi",
@@ -765,7 +765,7 @@
   "done": "Fatto",
   "moveFailed": "Non è stato possibile spostare il pin.",
   "moveZoomInvalid": "Inserisci uno zoom intero da 0 a 22, oppure lascia vuoto.",
-  "suspendedWarning": "Questo pin è sospeso mentre un reclamo è in esame. Gli altri lettori non lo vedono e non puoi modificarlo, spostarlo o eliminarlo finché l’amministratore non decide."
+  "suspendedWarning": "Questo pin è sospeso mentre un reclamo è in esame. Gli altri lettori non lo vedono. Puoi eliminarlo, ma non modificarlo o spostarlo finché l’amministratore non decide."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -957,7 +957,7 @@
   "done": "Hecho",
   "moveFailed": "No se pudo mover el pin.",
   "moveZoomInvalid": "Introduce un zoom entero de 0 a 22, o déjalo vacío.",
-  "suspendedWarning": "Este pin está suspendido mientras se revisa una denuncia. Los demás lectores no lo ven y no puedes editarlo, moverlo ni eliminarlo hasta que el administrador resuelva."
+  "suspendedWarning": "Este pin está suspendido mientras se revisa una denuncia. Los demás lectores no lo ven. Puedes eliminarlo, pero no editarlo ni moverlo hasta que el administrador resuelva."
  },
  "pt": {
   "login": "Entrar",
@@ -1149,6 +1149,6 @@
   "done": "Concluído",
   "moveFailed": "Não foi possível mover o pin.",
   "moveZoomInvalid": "Introduza um zoom inteiro de 0 a 22, ou deixe vazio.",
-  "suspendedWarning": "Este pin está suspenso enquanto uma denúncia é analisada. Os outros leitores não o veem e não pode editá-lo, movê-lo ou eliminá-lo até o administrador decidir."
+  "suspendedWarning": "Este pin está suspenso enquanto uma denúncia é analisada. Os outros leitores não o veem. Pode eliminá-lo, mas não editá-lo ou movê-lo até o administrador decidir."
  }
 }

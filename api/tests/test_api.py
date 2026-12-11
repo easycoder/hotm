@@ -1476,11 +1476,10 @@ def test_reports_and_admin_actions(client):
     login(client, owner_email)
     owner_inbox = client.get("/messages").json()
     assert "suspended" in owner_inbox["threads"][0]["messages"][0]["body_html"]
-    # The owner cannot undo the suspension by changing privacy or deleting it.
+    # The owner cannot undo the suspension by changing privacy.
     assert client.patch(
         f"/pins/{pin['id']}", json={"private": False}
     ).status_code == 403
-    assert client.delete(f"/pins/{pin['id']}").status_code == 403
     owner_view = client.get(f"/pins/{pin['id']}")
     assert owner_view.status_code == 200, owner_view.text
     assert owner_view.json()["suspended"] is True
@@ -1523,4 +1522,79 @@ def test_reports_and_admin_actions(client):
     login(client, reporter_email)
     reporter_inbox = client.get("/messages").json()
     assert "dismissed" in reporter_inbox["threads"][0]["messages"][0]["body_html"]
+    client.post("/auth/logout")
+
+
+def test_owner_delete_closes_open_reports(client):
+    client.post("/auth/logout")
+    admin_email = "delete-report-admin@example.test"
+    owner_email = "delete-report-owner@example.test"
+    reporter_email = "delete-report-reporter@example.test"
+
+    register(client, admin_email)
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 0")
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
+        conn.commit()
+
+    register(client, owner_email)
+    auth._attempts.clear()
+    login(client, owner_email)
+    client.post("/auth/name", json={"name": "Deleting Owner"})
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 13, "longitude": 13, "zoom": 4,
+            "title": "Pin to delete", "tags": ["test"],
+        },
+    ).json()
+    client.post("/auth/logout")
+
+    register(client, reporter_email)
+    auth._attempts.clear()
+    login(client, reporter_email)
+    client.post("/auth/name", json={"name": "Deletion Reporter"})
+    assert client.post(
+        "/reports",
+        json={"pin_id": pin["id"], "reason": "Needs checking"},
+    ).status_code == 200
+    client.post("/auth/logout")
+
+    auth._attempts.clear()
+    login(client, admin_email)
+    admin_report = client.get("/reports").json()[0]
+    assert client.post(
+        f"/reports/{admin_report['id']}/action", json={"action": "pending"}
+    ).status_code == 200
+    client.post("/auth/logout")
+
+    auth._attempts.clear()
+    login(client, owner_email)
+    assert client.get(f"/pins/{pin['id']}").json()["suspended"] is True
+    deleted = client.post(f"/pins/{pin['id']}/delete")
+    assert deleted.status_code == 200, deleted.text
+    assert client.get(f"/pins/{pin['id']}").status_code == 404
+    client.post("/auth/logout")
+
+    with db.connect() as conn:
+        report = conn.execute(
+            "SELECT status, pin_id FROM reports WHERE id = ?",
+            (admin_report["id"],),
+        ).fetchone()
+        assert report["status"] == "dismissed"
+        assert report["pin_id"] is None
+
+    auth._attempts.clear()
+    login(client, reporter_email)
+    inbox = client.get("/messages").json()
+    assert inbox["unread"] == 2
+    assert "was deleted by its owner" in inbox["threads"][0]["messages"][0][
+        "body_html"
+    ]
+    assert inbox["threads"][0]["other_name"] == "Deleting Owner"
+    client.post("/auth/logout")
+
+    auth._attempts.clear()
+    login(client, admin_email)
+    assert client.get("/reports").json()[0]["status"] == "dismissed"
     client.post("/auth/logout")

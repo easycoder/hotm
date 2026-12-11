@@ -263,7 +263,7 @@ recipient; otherwise the first user with `is_admin = 1` is used.
   the pin is suspended and when a dismissal makes it visible again.
 
 A report suspends the pin through a separate `suspended` column, not
-`private`: the owner cannot undo it by changing the pin's privacy, and editing or deleting the pin is refused while suspended. Suspended
+`private`: the owner cannot undo it by changing the pin's privacy; editing or moving is refused while suspended, though the owner may delete it. Deleting closes any open or pending reports, marks them dismissed and sends each reporter a standard internal message. Suspended
 pins are omitted from public map, pin and tag reads; their owner still
 receives them with `suspended: true` so the viewer can show an orange marker
 and warning.
