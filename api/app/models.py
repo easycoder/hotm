@@ -164,9 +164,14 @@ class MessageIn(BaseModel):
     pin_id: int | None = None
 
 
+class ReplyIn(BaseModel):
+    message: str
+
+
 class InboxMessage(BaseModel):
     id: int
     pin_id: int | None = None
+    sender_name: str = ""
     meta_html: str
     body_html: str
     created_at: str

@@ -138,7 +138,9 @@
   "noMessages": "No messages yet.",
   "messageFor": "This message is for ",
   "messageSent": "Your message has been sent.",
-  "registerToMessage": "Create an account to send a message."
+  "registerToMessage": "Create an account to send a message.",
+  "reply": "Reply",
+  "replyTo": "Reply to "
  },
  "fr": {
   "login": "Se connecter",
@@ -279,7 +281,9 @@
   "noMessages": "Aucun message pour le moment.",
   "messageFor": "Ce message est pour ",
   "messageSent": "Votre message a été envoyé.",
-  "registerToMessage": "Créez un compte pour envoyer un message."
+  "registerToMessage": "Créez un compte pour envoyer un message.",
+  "reply": "Répondre",
+  "replyTo": "Répondre à "
  },
  "de": {
   "login": "Anmelden",
@@ -420,7 +424,9 @@
   "noMessages": "Noch keine Nachrichten.",
   "messageFor": "Diese Nachricht ist für ",
   "messageSent": "Ihre Nachricht wurde gesendet.",
-  "registerToMessage": "Erstellen Sie ein Konto, um eine Nachricht zu senden."
+  "registerToMessage": "Erstellen Sie ein Konto, um eine Nachricht zu senden.",
+  "reply": "Antworten",
+  "replyTo": "Antwort an "
  },
  "it": {
   "login": "Accedi",
@@ -561,7 +567,9 @@
   "noMessages": "Nessun messaggio per ora.",
   "messageFor": "Questo messaggio è per ",
   "messageSent": "Il tuo messaggio è stato inviato.",
-  "registerToMessage": "Crea un account per inviare un messaggio."
+  "registerToMessage": "Crea un account per inviare un messaggio.",
+  "reply": "Rispondi",
+  "replyTo": "Rispondi a "
  },
  "es": {
   "login": "Iniciar sesión",
@@ -702,7 +710,9 @@
   "noMessages": "Todavía no hay mensajes.",
   "messageFor": "Este mensaje es para ",
   "messageSent": "Tu mensaje se ha enviado.",
-  "registerToMessage": "Crea una cuenta para enviar un mensaje."
+  "registerToMessage": "Crea una cuenta para enviar un mensaje.",
+  "reply": "Responder",
+  "replyTo": "Responder a "
  },
  "pt": {
   "login": "Entrar",
@@ -843,6 +853,8 @@
   "noMessages": "Ainda não há mensagens.",
   "messageFor": "Esta mensagem é para ",
   "messageSent": "A sua mensagem foi enviada.",
-  "registerToMessage": "Crie uma conta para enviar uma mensagem."
+  "registerToMessage": "Crie uma conta para enviar uma mensagem.",
+  "reply": "Responder",
+  "replyTo": "Responder a "
  }
 }

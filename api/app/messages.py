@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from .config import settings
 from .deps import Admin, CurrentUser, DB, User
 from .mailer import MailError, send_contact
-from .models import InboxMessage, InboxPage, MessageIn, MessageOut, Ok
+from .models import InboxMessage, InboxPage, MessageIn, MessageOut, Ok, ReplyIn
 
 router = APIRouter()
 
@@ -165,6 +165,7 @@ def inbox(
             InboxMessage(
                 id=row["id"],
                 pin_id=row["pin_id"],
+                sender_name=row["sender_name"] or "",
                 meta_html=meta,
                 body_html=body,
                 created_at=row["created_at"],
@@ -172,6 +173,61 @@ def inbox(
             )
         )
     return InboxPage(messages=messages, unread=unread)
+
+
+@router.post("/messages/{message_id}/reply", response_model=Ok)
+def reply(
+    message_id: int,
+    payload: ReplyIn,
+    request: Request,
+    conn: DB,
+    user: User,
+) -> Ok:
+    _allow(request, "reply", limit=20, window=600)
+    body = payload.message.strip()
+    if not body:
+        raise HTTPException(status_code=400, detail="Write a reply before sending.")
+    if len(body) > MAX_MESSAGE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The message must be under {MAX_MESSAGE} characters.",
+        )
+
+    original = conn.execute(
+        """
+        SELECT id, pin_id, sender_id
+          FROM messages
+         WHERE id = ? AND to_user_id = ?
+        """,
+        (message_id, user["id"]),
+    ).fetchone()
+    if original is None:
+        raise HTTPException(status_code=404, detail="Message not found")
+    if original["sender_id"] is None or original["sender_id"] == user["id"]:
+        raise HTTPException(status_code=400, detail="That message cannot be replied to")
+
+    conn.execute(
+        """
+        INSERT INTO messages
+            (pin_id, to_user_id, to_email, body, sender_id, sender_name,
+             sender_email, emailed)
+        VALUES (?, ?, '', ?, ?, ?, '', 0)
+        """,
+        (
+            original["pin_id"],
+            original["sender_id"],
+            body,
+            user["id"],
+            user["name"],
+        ),
+    )
+    conn.execute(
+        "UPDATE messages SET read_at = COALESCE(read_at, datetime('now'))"
+        " WHERE id = ?",
+        (message_id,),
+    )
+    conn.commit()
+    return Ok(message="Your reply has been sent.")
 
 
 @router.post("/messages/read", response_model=Ok)

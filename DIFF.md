@@ -1,7 +1,8 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** The zoom and location readouts now sit under the map, right-aligned, and disappear with it; the banner is left with language and account controls.
+**Reload the page (or close and reopen the installed app).** Inbox messages now have a **Reply** button.
 
-- The readout is a strip directly below the map, before the divider and tag filter. `#page.viewing` hides it along with the map, so a story still gets the whole panel.
-- On phones the `@username` handle is hidden in the banner, so the language select and account controls share one line; the handle remains in the **Account** dialog.
-- 48 API tests pass and `asdoc-check` is clean. Checked at 390px: the readout sits under the map and hides in the viewer; the signed-in controls sit on one line.
+- The inbox reader builds a fixed card once per message: sender display name and pin title, body, and **Reply**. Reply opens a dialog headed **Reply** with "Reply to <display name>", a box, **Send** and **Cancel**.
+- `POST /messages/{id}/reply` finds a message the signed-in reader received and sends the reply to that message's sender on the same pin, with no email. The original is marked read.
+- `GET /messages` now includes the sender's display name for the reply heading. Users are still identified only by display name.
+- 48 API tests pass; `asdoc-check` is clean. Local end-to-end: owner opened the inbox, replied, the sender saw the reply unread with the owner's display name, and the reply body. No production test login was available for the signed-in live check.

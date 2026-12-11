@@ -1239,6 +1239,32 @@ def test_pin_message_reaches_the_owner_in_the_app(client):
     assert payload["unread"] == 0
     assert payload["messages"][0]["read"] is True
 
+    reply = client.post(
+        f"/messages/{message['id']}/reply",
+        json={"message": "The answer to your question"},
+    )
+    assert reply.status_code == 200, reply.text
+    client.post("/auth/logout")
+
+    login(client, sender_email)
+    # The original sender cannot reply to a message they sent rather than
+    # received.
+    assert client.post(
+        f"/messages/{message['id']}/reply",
+        json={"message": "Not mine to answer"},
+    ).status_code == 404
+    sender_inbox = client.get("/messages").json()
+    assert sender_inbox["unread"] == 1
+    reply_message = sender_inbox["messages"][0]
+    assert reply_message["sender_name"] == "Test Person"
+    assert "Test Person" in reply_message["meta_html"]
+    assert "A pin to ask about" in reply_message["meta_html"]
+    assert "The answer to your question" in reply_message["body_html"]
+    assert "The answer to your question" not in (TMP / "mail.log").read_text(
+        encoding="utf-8"
+    )
+    client.post("/auth/logout")
+
     # User-to-user messages are not admin contact rows.
     admin_email = "pin-message-admin@example.test"
     register(client, admin_email)

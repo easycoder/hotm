@@ -140,10 +140,12 @@
     div InboxOverlay
     div InboxTitle
     div InboxList
+    div InboxEmpty
     button InboxClose
     div InboxCard
     div InboxMeta
     div InboxBody
+    button InboxReply
     div PinMessageOverlay
     div PinMessageTitle
     div PinMessageHint
@@ -151,6 +153,13 @@
     div PinMessageFeedback
     button PinMessageSend
     button PinMessageCancel
+    div ReplyOverlay
+    div ReplyTitle
+    div ReplyHint
+    textarea ReplyInput
+    div ReplyFeedback
+    button ReplySend
+    button ReplyCancel
     osm Map
     marker Marker
     variable Layout
@@ -246,7 +255,11 @@
     variable InboxCount
     variable InboxIndex
     variable InboxRow
+    variable MaxInboxCards
     variable PinMessageText
+    variable ReplyMessageId
+    variable ReplyName
+    variable ReplyText
     variable Payload
     variable Success
     variable Mine
@@ -313,7 +326,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 79af525e
+!! @hash 13b9f61c
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -402,6 +415,14 @@
     attach InboxTitle to `inbox-title`
     attach InboxList to `inbox-list`
     attach InboxClose to `inbox-close`
+    attach InboxEmpty to `inbox-empty`
+    attach ReplyOverlay to `reply-overlay`
+    attach ReplyTitle to `reply-title`
+    attach ReplyHint to `reply-hint`
+    attach ReplyInput to `reply-input`
+    attach ReplyFeedback to `reply-feedback`
+    attach ReplySend to `reply-send`
+    attach ReplyCancel to `reply-cancel`
     attach PinMessageOverlay to `pin-message-overlay`
     attach PinMessageTitle to `pin-message-title`
     attach PinMessageHint to `pin-message-hint`
@@ -409,8 +430,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash e37759c5
-!! @verified e37759c5
+!! @hash 9f93b12e
+!! @verified 9f93b12e
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -660,8 +681,15 @@
     set the content of PinMessageSend to property `messageSend` of T
     set the content of PinMessageCancel to property `cancel` of T
     set attribute `placeholder` of PinMessageInput to property `messagePlaceholder` of T
-!! @hash c35c05db
-!! @verified c35c05db
+    set the content of InboxEmpty to property `noMessages` of T
+    set the content of ReplyTitle to property `reply` of T
+    set the content of ReplyHint to property `replyTo` of T
+    set the content of ReplySend to property `messageSend` of T
+    set the content of ReplyCancel to property `cancel` of T
+    set attribute `placeholder` of ReplyInput to property `messagePlaceholder` of T
+    gosub BuildInboxCards
+!! @hash c2d1d21e
+!! @verified c2d1d21e
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -688,6 +716,9 @@
     on click MessageSend go to SendMessage
     on click MessagesButton go to OpenInbox
     on click InboxClose go to CloseInbox
+    on click InboxReply go to OpenReply
+    on click ReplySend go to SendReply
+    on click ReplyCancel go to CloseReply
     on click MessageOwnerButton go to OpenPinMessage
     on click PinMessageSend go to SendPinMessage
     on click PinMessageCancel go to ClosePinMessage
@@ -718,7 +749,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 57b334c0
+!! @hash 191587f7
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -2535,6 +2566,37 @@ PasswordChangeFailed:
     stop
 !! @hash 428bbdfd
 !!!
+!! Build the fixed inbox cards once, before their click handlers are wired.
+!!
+!! Each card keeps its elements for the life of the page; opening the inbox only fills and hides them. That keeps the Reply buttons' handlers attached across refreshes.
+BuildInboxCards:
+    put 50 into MaxInboxCards
+    set the elements of InboxCard to MaxInboxCards
+    set the elements of InboxMeta to MaxInboxCards
+    set the elements of InboxBody to MaxInboxCards
+    set the elements of InboxReply to MaxInboxCards
+    put 0 into InboxIndex
+    while InboxIndex is less than MaxInboxCards
+    begin
+        index InboxCard to InboxIndex
+        create InboxCard in InboxList
+        set attribute `class` of InboxCard to `inbox-card`
+        set the style `display` of InboxCard to `none`
+        index InboxMeta to InboxIndex
+        create InboxMeta in InboxCard
+        set attribute `class` of InboxMeta to `inbox-meta`
+        index InboxBody to InboxIndex
+        create InboxBody in InboxCard
+        set attribute `class` of InboxBody to `inbox-body`
+        index InboxReply to InboxIndex
+        create InboxReply in InboxCard
+        set attribute `class` of InboxReply to `inbox-reply`
+        set the content of InboxReply to property `reply` of T
+        add 1 to InboxIndex
+    end
+    return
+!! @hash f55ee0bd
+!!!
 !! Fetch the signed-in reader's messages and update the notification count.
 !!
 !! The inbox response carries the messages and the unread count. A failed request leaves the previous count in place but keeps the button usable; opening the inbox fetches again.
@@ -2602,35 +2664,93 @@ CloseInbox:
 !!
 !! Sender and pin title arrive as safe HTML in `meta_html`; the body arrives escaped in `body_html`. The list is cleared first so reopening does not duplicate cards.
 FillInbox:
-    set the content of InboxList to ``
     put the json count of InboxMessages into InboxCount
     if InboxCount is 0
-    begin
-        set the content of InboxList to property `noMessages` of T
-        return
-    end
-    set the elements of InboxCard to InboxCount
-    set the elements of InboxMeta to InboxCount
-    set the elements of InboxBody to InboxCount
+        set the style `display` of InboxEmpty to `block`
+    else
+        set the style `display` of InboxEmpty to `none`
     put 0 into InboxIndex
-    while InboxIndex is less than InboxCount
+    while InboxIndex is less than MaxInboxCards
     begin
-        put element InboxIndex of InboxMessages into InboxRow
         index InboxCard to InboxIndex
-        create InboxCard in InboxList
-        set attribute `class` of InboxCard to `inbox-card`
-        index InboxMeta to InboxIndex
-        create InboxMeta in InboxCard
-        set attribute `class` of InboxMeta to `inbox-meta`
-        set the content of InboxMeta to property `meta_html` of InboxRow
-        index InboxBody to InboxIndex
-        create InboxBody in InboxCard
-        set attribute `class` of InboxBody to `inbox-body`
-        set the content of InboxBody to property `body_html` of InboxRow
+        if InboxIndex is less than InboxCount
+        begin
+            set the style `display` of InboxCard to `block`
+            put element InboxIndex of InboxMessages into InboxRow
+            index InboxMeta to InboxIndex
+            set the content of InboxMeta to property `meta_html` of InboxRow
+            index InboxBody to InboxIndex
+            set the content of InboxBody to property `body_html` of InboxRow
+            index InboxReply to InboxIndex
+            set the style `display` of InboxReply to `inline-block`
+        end
+        else
+            set the style `display` of InboxCard to `none`
         add 1 to InboxIndex
     end
     return
-!! @hash b1f2e825
+!! @hash 6e564375
+!!!
+!! Open a reply to the message whose Reply button was pressed.
+!!
+!! The button's index matches the message list, so the original sender's display name comes straight from the message; no username or email is needed.
+OpenReply:
+    put the index of InboxReply into InboxIndex
+    if InboxIndex is less than InboxCount
+    begin
+        put element InboxIndex of InboxMessages into InboxRow
+        put property `id` of InboxRow into ReplyMessageId
+        put property `sender_name` of InboxRow into ReplyName
+        set the content of ReplyTitle to property `reply` of T
+        set the content of ReplyHint to property `replyTo` of T cat ReplyName
+        set the content of ReplyInput to ``
+        set the content of ReplyFeedback to ``
+        set the style `color` of ReplyFeedback to `#a12222`
+        set the style `display` of ReplySend to `inline-block`
+        set the style `display` of ReplyOverlay to `flex`
+    end
+    stop
+!! @hash b9d4af1f
+!!!
+!! Close the reply dialog.
+CloseReply:
+    set the style `display` of ReplyOverlay to `none`
+    stop
+!! @hash 7982cafc
+!!!
+!! Send the reply to the original sender.
+!!
+!! The API ties the reply to the original message, so it goes to the person who sent that one, not to the pin owner by guesswork.
+SendReply:
+    put the content of ReplyInput into ReplyText
+    put trim ReplyText into ReplyText
+    if ReplyText is empty
+    begin
+        set the content of ReplyFeedback to property `messageEmpty` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    if the length of ReplyText is greater than 2000
+    begin
+        set the content of ReplyFeedback to property `messageTooLong` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `message` of Payload to ReplyText
+    set Success
+    rest post Payload to Api cat `/messages/` cat ReplyMessageId cat `/reply` on failure clear Success
+    if not Success
+    begin
+        set the content of ReplyFeedback to property `messageFailed` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    set the content of ReplyFeedback to property `messageSent` of T
+    set the style `color` of ReplyFeedback to `#2f6b2f`
+    set the content of ReplyInput to ``
+    stop
+!! @hash ef517084
 !!!
 !! Open the message dialog for the pin's owner.
 !!

@@ -224,8 +224,11 @@ recipient; otherwise the first user with `is_admin = 1` is used.
   `to_user_id`; it is never emailed. User messages keep only the sender's
   display name.
 - `GET /messages` — the signed-in reader's inbox, newest first:
-  `{messages, unread}`. Each message carries a display-name/pin-title heading
-  and an escaped body, never a username or email.
+  `{messages, unread}`. Each message carries the sender's display name, a
+  display-name/pin-title heading and an escaped body, never a username or
+  email.
+- `POST /messages/{id}/reply` — reply to a message you received; it goes to
+  that message's sender on the same pin, with no email.
 - `POST /messages/read` — mark all of the signed-in reader's messages read.
 - `GET /admin/messages` — the last 50 contact-form messages only (admin only).
 
