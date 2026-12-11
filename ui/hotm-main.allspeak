@@ -661,20 +661,32 @@ StyleAllFilter:
 !! @hash d6133026
 !! @verified d6133026
 !!!
-!! Update the banner and remember the zoom whenever the map settles.
+!! Remember the map view, in storage and on the map itself.
 !!
-!! Leaflet fires the move and zoom events at the end of a gesture; both land here because a zoom can also shift the centre under the cursor. The centre and zoom are stored first, so the next launch of the installed app opens at the same place, then the readout is refreshed from the map.
-MapMoved:
+!! The centre and the fractional zoom are written to browser storage so the next launch opens where this one was left, and they are also copied onto the map's own record because `show Map` restores that record rather than the view on screen. Every departure from the map uses this one routine.
+SaveMapView:
     put the latitude of Map into Latitude
     put the longitude of Map into Longitude
+    put the zoom of Map into Zoom
+    set the latitude of Map to Latitude
+    set the longitude of Map to Longitude
+    set the zoom of Map to Zoom
     put Latitude into storage as `hotm.latitude`
     put Longitude into storage as `hotm.longitude`
-    gosub ShowMapReadouts
     put Zoom into storage as `hotm.zoom`
+    return
+!! @hash 3b748727
+!!!
+!! Update the banner and remember the view whenever the map settles.
+!!
+!! Leaflet fires the move and zoom events at the end of a gesture; both land here because a zoom can also shift the centre under the cursor. `SaveMapView` keeps the view, then the readout is refreshed from the map.
+MapMoved:
+    gosub SaveMapView
+    gosub ShowMapReadouts
     go to QueueScan
     stop
-!! @hash 7c7936e9
-!! @verified 7c7936e9
+!! @hash 21da7bca
+!! @verified 21da7bca
 !!!
 !! Show the map's zoom and centre in the banner.
 !!
@@ -1924,12 +1936,13 @@ HideFooter:
 
 !! @hash 569fdea4
 !!!
-!! Open the guide in this tab, so the guide's Back button is the way home.
+!! Save the view, then open the guide here, so Back returns to the same place.
 OpenManual:
+    gosub SaveMapView
     location `manual.html`
     stop
 
-!! @hash f741ddd8
+!! @hash d4a8d9e1
 !!!
 !! Leave the pin and bring the map back.
 ClosePin:
@@ -1950,13 +1963,14 @@ ClosePin:
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
 !!
-!! The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan. A link inside another story arrives through `HandleLinkClick`, which sets `Selected` and enters at `LoadSelected`.
+!! Opening a story saves the map view first, so closing it returns the map to where it was. The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan. A link inside another story arrives through `HandleLinkClick`, which sets `Selected` and enters at `LoadSelected`.
 ShowPin:
     put the id of Marker into Selected
     go to LoadSelected
 
 LoadSelected:
     if Selected is empty stop
+    gosub SaveMapView
     set attribute `class` of Page to `viewing`
     set the style `display` of HelpButton to `none`
     clear Mine
@@ -1989,16 +2003,17 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 853f68c2
+!! @hash 5b1f76f8
 !!!
 !! Open the editor for the selected pin.
 !!
-!! Each stored row is copied into the editor's own arrays, so typing is not written back to the pin until Save is pressed.
+!! The map view is saved before the editor takes over the panel, so closing it returns to the same place. Each stored row is copied into the editor's own arrays, so typing is not written back to the pin until Save is pressed.
 !!
 !! The private checkbox and tags reflect the record; `OpenRow` starts on the first row so the shape of the story is visible at once.
 StartEdit:
     if not LoggedIn stop
     if not Mine stop
+    gosub SaveMapView
     set the style `display` of HelpButton to `none`
     set the content of EditTitle to Title
     if Private
@@ -2201,7 +2216,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash d82f2726
+!! @hash 7264c739
 !!!
 !! Create a pin where the reader clicked.
 !!
