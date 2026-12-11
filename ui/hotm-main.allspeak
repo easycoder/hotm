@@ -20,6 +20,7 @@
     span StoryId
     button CopyIdButton
     button ShowOnMapButton
+    button MoveButton
     div StoryText
     button HelpButton
     button MessageButton
@@ -211,6 +212,11 @@
     button ReportCancel
     osm Map
     marker Marker
+    marker MoveMarker
+    div MoveBar
+    span MoveHint
+    button MoveDone
+    button MoveCancel
     variable Layout
     variable Config
     variable Strings
@@ -417,8 +423,15 @@
     variable PinIdText
     variable PinLatitude
     variable PinLongitude
+    variable PinZoom
+    variable Moving
+    variable MoveLatitude
+    variable MoveLongitude
+    variable MoveOldLatitude
+    variable MoveOldLongitude
+    variable MoveOldZoom
     variable UploadRow
-!! @hash 0493726f
+!! @hash 7f303adb
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -428,6 +441,10 @@
     render Layout in Body
     attach Page to `page`
     attach MapPanel to `map-panel`
+    attach MoveBar to `move-bar`
+    attach MoveHint to `move-hint`
+    attach MoveDone to `move-done`
+    attach MoveCancel to `move-cancel`
     attach ZoomLabel to `zoom-label`
     attach PositionLabel to `position-label`
     attach LangSelect to `lang-select`
@@ -552,8 +569,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash 1a02a328
-!! @verified 1a02a328
+!! @hash f3fd6846
+!! @verified f3fd6846
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -714,6 +731,10 @@
     set attribute `id` of ReportButton to `report-button`
     set attribute `class` of ReportButton to `story-footer-secondary`
     set the content of ReportButton to property `report` of T
+    create MoveButton in StoryActions
+    set attribute `id` of MoveButton to `move-button`
+    set attribute `class` of MoveButton to `story-footer-secondary`
+    set the content of MoveButton to property `move` of T
     create EditButton in StoryActions
     set attribute `id` of EditButton to `edit-button`
     set attribute `class` of EditButton to `story-footer-primary`
@@ -774,7 +795,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash d2807393
+!! @hash 87bb4c79
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -820,6 +841,9 @@
     set the content of AccountPasswordSave to property `savePassword` of T
     set the content of AccountClose to property `close` of T
     set the content of MessagesButton to property `messages` of T
+    set the content of MoveHint to property `moveHint` of T
+    set the content of MoveDone to property `done` of T
+    set the content of MoveCancel to property `cancel` of T
     set the content of ReportsButton to property `reports` of T
     set the content of ReportsTitle to property `reports` of T
     set the content of ReportsFromLabel to property `from` of T
@@ -853,8 +877,8 @@
     set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
     gosub BuildReportCards
-!! @hash 6c6eded4
-!! @verified 6c6eded4
+!! @hash eefcc2f3
+!! @verified eefcc2f3
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -889,6 +913,9 @@
     on click ReportDismiss go to ApplyDismiss
     on click ReportButton go to OpenReport
     on click CopyIdButton go to CopyPinId
+    on click MoveButton go to StartMove
+    on click MoveDone go to FinishMove
+    on click MoveCancel go to CancelMove
     on click ShowOnMapButton go to ShowPinOnMap
     on click ReportSend go to SendReport
     on click ReportCancel go to CloseReport
@@ -930,7 +957,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash a3f6de5f
+!! @hash 797eca05
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1174,12 +1201,17 @@ SaveMapView:
 !!
 !! Leaflet fires the move and zoom events at the end of a gesture; both land here because a zoom can also shift the centre under the cursor. `SaveMapView` keeps the view, then the readout is refreshed from the map.
 MapMoved:
+    if Moving
+    begin
+        gosub ShowMapReadouts
+        stop
+    end
     gosub SaveMapView
     gosub ShowMapReadouts
     go to QueueScan
     stop
-!! @hash 21da7bca
-!! @verified 21da7bca
+!! @hash dcfff46f
+!! @verified dcfff46f
 !!!
 !! Show the map's zoom and centre in the banner.
 !!
@@ -2554,11 +2586,13 @@ ShowReadFooter:
     if Mine
     begin
         set the style `display` of EditButton to `inline-block`
+        set the style `display` of MoveButton to `inline-block`
         set the style `display` of DeleteButton to `inline-block`
     end
     else
     begin
         set the style `display` of EditButton to `none`
+        set the style `display` of MoveButton to `none`
         set the style `display` of DeleteButton to `none`
     end
     if PinLatitude is empty
@@ -2582,7 +2616,7 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 4f4d49fa
+!! @hash a6639b9a
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
@@ -3525,6 +3559,101 @@ SendPinMessage:
     stop
 !! @hash 7b7d6876
 !!!
+!! Enter the single-pin move view.
+!!
+!! The map is centred on the pin at its present zoom, all other markers are removed, and the Done/Cancel bar appears below the map. Taps on the map are intercepted by `NewPin` and move the one marker.
+StartMove:
+    if not Mine stop
+    if PinLatitude is empty stop
+    set Moving
+    put the latitude of Map into MoveOldLatitude
+    put the longitude of Map into MoveOldLongitude
+    put the zoom of Map into MoveOldZoom
+    set attribute `class` of Page to `moving`
+    set the content of MoveHint to property `moveHint` of T
+    set the style `color` of MoveHint to `#5b574f`
+    show Map
+    set the latitude of Map to PinLatitude
+    set the longitude of Map to PinLongitude
+    if PinZoom is not empty set the zoom of Map to PinZoom
+    update Map
+    remove markers from Map
+    put `` into Position
+    set property `latitude` of Position to PinLatitude
+    set property `longitude` of Position to PinLongitude
+    create MoveMarker in Map
+    set the position of MoveMarker to Position
+    set the title of MoveMarker to Title
+    set the color of MoveMarker to `#00ff00`
+    stop
+!! @hash 5e91109f
+!!!
+!! Save the pin's new location and leave the move view.
+FinishMove:
+    if not Moving stop
+    put the zoom of Map into Zoom
+    put Zoom scale 10 into ZoomTenths
+    add 9 to ZoomTenths
+    divide ZoomTenths by 10 giving ZoomLevel
+    put `` into Payload
+    set property `latitude` of Payload to MoveLatitude
+    set property `longitude` of Payload to MoveLongitude
+    set property `zoom` of Payload to ZoomLevel
+    set the zoom of Map to ZoomLevel
+    set Success
+    rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
+    if not Success
+    begin
+        set the content of MoveHint to property `moveFailed` of T
+        set the style `color` of MoveHint to `#a12222`
+        stop
+    end
+    put MoveLatitude into PinLatitude
+    put MoveLongitude into PinLongitude
+    clear Moving
+    remove attribute `class` of Page
+    clear Selected
+    clear Mine
+    clear PinIdText
+    set the style `display` of StoryIdLine to `none`
+    set the content of StoryTitle to `Here On The Map`
+    set the content of StoryText to property `tagline` of T
+    set the style `display` of StoryText to `block`
+    set the style `display` of EditForm to `none`
+    set the content of EditorMessage to ``
+    gosub HideFooter
+    show Map
+    set the latitude of Map to MoveLatitude
+    set the longitude of Map to MoveLongitude
+    update Map
+    fork to ScanPins
+    stop
+!! @hash d84aed4d
+!!!
+!! Leave the move view without saving, restoring the map's previous centre.
+CancelMove:
+    if not Moving stop
+    clear Moving
+    remove attribute `class` of Page
+    set the latitude of Map to MoveOldLatitude
+    set the longitude of Map to MoveOldLongitude
+    set the zoom of Map to MoveOldZoom
+    update Map
+    clear Selected
+    clear Mine
+    clear PinIdText
+    set the style `display` of StoryIdLine to `none`
+    set the content of StoryTitle to `Here On The Map`
+    set the content of StoryText to property `tagline` of T
+    set the style `display` of StoryText to `block`
+    set the style `display` of EditForm to `none`
+    set the content of EditorMessage to ``
+    gosub HideFooter
+    show Map
+    fork to ScanPins
+    stop
+!! @hash 18f7f450
+!!!
 !! Close the story and centre the map on the pin without changing its zoom.
 ShowPinOnMap:
     if PinLatitude is empty stop
@@ -3581,6 +3710,7 @@ LoadSelected:
     set the content of StoryText to ``
     clear PinLatitude
     clear PinLongitude
+    clear PinZoom
     set the style `display` of StoryIdLine to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
@@ -3602,6 +3732,7 @@ LoadSelected:
     put property `mine` of Pin into Mine
     put property `latitude` of Pin into PinLatitude
     put property `longitude` of Pin into PinLongitude
+    put property `zoom` of Pin into PinZoom
     put Selected into PinIdText
     set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
     set the content of CopyIdButton to property `copy` of T
@@ -3614,7 +3745,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash a306f706
+!! @hash 33d24732
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -3835,6 +3966,14 @@ DeletePin:
 !!
 !! A signed-out click opens the account panel rather than creating a pin. A signed-in click asks for a title, creates the pin in Markdown mode, and opens the editor so the story can be written straight away. The fractional map zoom is rounded up to the pin's own level, so a pin placed at 4.4 belongs to level 5 and is visible at once.
 NewPin:
+    if Moving
+    begin
+        put the click position of Map into Position
+        put property `latitude` of Position into MoveLatitude
+        put property `longitude` of Position into MoveLongitude
+        set the position of MoveMarker to Position
+        stop
+    end
     if not LoggedIn
     begin
         go to OpenAuth
@@ -3883,8 +4022,8 @@ NewPin:
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash f8e66dc7
-!! @verified f8e66dc7
+!! @hash 4917f874
+!! @verified 4917f874
 !!!
 !! Fetch the tags for the current viewport and refill the filter chips.
 !!
@@ -3910,6 +4049,7 @@ RefreshTags:
 !!
 !! The viewport is clamped to the world before it is sent: at the lowest zoom a wide screen sees past ±180° of longitude, and the API rejects that with a 422. The map's zoom may be fractional; the request uses the next whole level, so a pin at level 5 is gone once the view passes 5.
 ScanPins:
+    if Moving return
     put 4 into Counter
     if not Scanning
     begin
@@ -3919,6 +4059,7 @@ ScanPins:
             wait 100 millis
             take 1 from Counter
         end
+        if Moving return
         put the edges of Map into Edges
         put the zoom of Map into Zoom
         put Zoom scale 10 into ZoomTenths
@@ -4008,6 +4149,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash 31628e9a
-!! @verified 31628e9a
+!! @hash 88273556
+!! @verified 88273556
 !!!

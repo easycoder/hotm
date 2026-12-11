@@ -183,7 +183,11 @@
   "copy": "Copy",
   "copied": "Copied",
   "copyPinId": "Copy pin ID",
-  "showOnMap": "Show on map"
+  "showOnMap": "Show on map",
+  "move": "Move",
+  "moveHint": "Tap the map to place the pin.",
+  "done": "Done",
+  "moveFailed": "The pin could not be moved."
  },
  "fr": {
   "login": "Se connecter",
@@ -369,7 +373,11 @@
   "copy": "Copier",
   "copied": "Copié",
   "copyPinId": "Copier l’identifiant de l’épingle",
-  "showOnMap": "Afficher sur la carte"
+  "showOnMap": "Afficher sur la carte",
+  "move": "Déplacer",
+  "moveHint": "Touchez la carte pour placer l’épingle.",
+  "done": "Terminé",
+  "moveFailed": "L’épingle n’a pas pu être déplacée."
  },
  "de": {
   "login": "Anmelden",
@@ -555,7 +563,11 @@
   "copy": "Kopieren",
   "copied": "Kopiert",
   "copyPinId": "Pin-ID kopieren",
-  "showOnMap": "Auf der Karte zeigen"
+  "showOnMap": "Auf der Karte zeigen",
+  "move": "Verschieben",
+  "moveHint": "Tippen Sie auf die Karte, um den Pin zu setzen.",
+  "done": "Fertig",
+  "moveFailed": "Der Pin konnte nicht verschoben werden."
  },
  "it": {
   "login": "Accedi",
@@ -741,7 +753,11 @@
   "copy": "Copia",
   "copied": "Copiato",
   "copyPinId": "Copia ID del pin",
-  "showOnMap": "Mostra sulla mappa"
+  "showOnMap": "Mostra sulla mappa",
+  "move": "Sposta",
+  "moveHint": "Tocca la mappa per posizionare il pin.",
+  "done": "Fatto",
+  "moveFailed": "Non è stato possibile spostare il pin."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -927,7 +943,11 @@
   "copy": "Copiar",
   "copied": "Copiado",
   "copyPinId": "Copiar ID del pin",
-  "showOnMap": "Mostrar en el mapa"
+  "showOnMap": "Mostrar en el mapa",
+  "move": "Mover",
+  "moveHint": "Toca el mapa para colocar el pin.",
+  "done": "Hecho",
+  "moveFailed": "No se pudo mover el pin."
  },
  "pt": {
   "login": "Entrar",
@@ -1113,6 +1133,10 @@
   "copy": "Copiar",
   "copied": "Copiado",
   "copyPinId": "Copiar ID do pin",
-  "showOnMap": "Mostrar no mapa"
+  "showOnMap": "Mostrar no mapa",
+  "move": "Mover",
+  "moveHint": "Toque no mapa para colocar o pin.",
+  "done": "Concluído",
+  "moveFailed": "Não foi possível mover o pin."
  }
 }
