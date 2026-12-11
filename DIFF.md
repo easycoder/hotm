@@ -1,6 +1,7 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** The “my location” marker is now blue, so it is distinct from the yellow pins for readers with colour-vision differences.
+**Reload the page (or close and reopen the installed app).** The pin viewer now has a **Show on map** button.
 
-- The colour changes from red `#e03131` to blue `#1d6fd8` in the map plugin; the manual now says blue.
-- No API change. 49 API tests still pass; local/live check with a simulated location will confirm the marker's blue fill.
+- Tapping it closes the story and centres the map on the pin that was being viewed, keeping the current map zoom. After following a link to another pin, it centres that new pin.
+- The button hides while loading or editing and is translated. No API change.
+- 49 API tests pass; `asdoc-check` is clean. Local check: the marker's anchor landed at the map centre and the zoom readout was unchanged.

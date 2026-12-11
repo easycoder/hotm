@@ -182,7 +182,8 @@
   "pinId": "Pin",
   "copy": "Copy",
   "copied": "Copied",
-  "copyPinId": "Copy pin ID"
+  "copyPinId": "Copy pin ID",
+  "showOnMap": "Show on map"
  },
  "fr": {
   "login": "Se connecter",
@@ -367,7 +368,8 @@
   "pinId": "Épingle",
   "copy": "Copier",
   "copied": "Copié",
-  "copyPinId": "Copier l’identifiant de l’épingle"
+  "copyPinId": "Copier l’identifiant de l’épingle",
+  "showOnMap": "Afficher sur la carte"
  },
  "de": {
   "login": "Anmelden",
@@ -552,7 +554,8 @@
   "pinId": "Pin",
   "copy": "Kopieren",
   "copied": "Kopiert",
-  "copyPinId": "Pin-ID kopieren"
+  "copyPinId": "Pin-ID kopieren",
+  "showOnMap": "Auf der Karte zeigen"
  },
  "it": {
   "login": "Accedi",
@@ -737,7 +740,8 @@
   "pinId": "Pin",
   "copy": "Copia",
   "copied": "Copiato",
-  "copyPinId": "Copia ID del pin"
+  "copyPinId": "Copia ID del pin",
+  "showOnMap": "Mostra sulla mappa"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -922,7 +926,8 @@
   "pinId": "Pin",
   "copy": "Copiar",
   "copied": "Copiado",
-  "copyPinId": "Copiar ID del pin"
+  "copyPinId": "Copiar ID del pin",
+  "showOnMap": "Mostrar en el mapa"
  },
  "pt": {
   "login": "Entrar",
@@ -1107,6 +1112,7 @@
   "pinId": "Pin",
   "copy": "Copiar",
   "copied": "Copiado",
-  "copyPinId": "Copiar ID do pin"
+  "copyPinId": "Copiar ID do pin",
+  "showOnMap": "Mostrar no mapa"
  }
 }

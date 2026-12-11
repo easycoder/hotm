@@ -19,6 +19,7 @@
     div StoryIdLine
     span StoryId
     button CopyIdButton
+    button ShowOnMapButton
     div StoryText
     button HelpButton
     button MessageButton
@@ -414,8 +415,10 @@
     variable RowAltValue
     variable RowWidthValue
     variable PinIdText
+    variable PinLatitude
+    variable PinLongitude
     variable UploadRow
-!! @hash fe658f35
+!! @hash 0493726f
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -699,6 +702,10 @@
     set attribute `id` of CloseButton to `close-pin`
     set attribute `class` of CloseButton to `story-footer-secondary`
     set the content of CloseButton to property `close` of T
+    create ShowOnMapButton in StoryActions
+    set attribute `id` of ShowOnMapButton to `show-on-map`
+    set attribute `class` of ShowOnMapButton to `story-footer-secondary`
+    set the content of ShowOnMapButton to property `showOnMap` of T
     create MessageOwnerButton in StoryActions
     set attribute `id` of MessageOwnerButton to `message-owner`
     set attribute `class` of MessageOwnerButton to `story-footer-secondary`
@@ -767,7 +774,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 3821bda1
+!! @hash d2807393
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -882,6 +889,7 @@
     on click ReportDismiss go to ApplyDismiss
     on click ReportButton go to OpenReport
     on click CopyIdButton go to CopyPinId
+    on click ShowOnMapButton go to ShowPinOnMap
     on click ReportSend go to SendReport
     on click ReportCancel go to CloseReport
     on click InboxClose go to CloseInbox
@@ -922,7 +930,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 48a2e228
+!! @hash a3f6de5f
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -2553,6 +2561,10 @@ ShowReadFooter:
         set the style `display` of EditButton to `none`
         set the style `display` of DeleteButton to `none`
     end
+    if PinLatitude is empty
+        set the style `display` of ShowOnMapButton to `none`
+    else
+        set the style `display` of ShowOnMapButton to `inline-block`
     if Mine
     begin
         set the style `display` of MessageOwnerButton to `none`
@@ -2570,12 +2582,13 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 5a532914
+!! @hash 4f4d49fa
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `none`
+    set the style `display` of ShowOnMapButton to `none`
     set the style `display` of MessageOwnerButton to `none`
     set the style `display` of ReportButton to `none`
     set the style `display` of EditButton to `none`
@@ -2584,7 +2597,7 @@ ShowEditFooter:
     set the style `display` of CancelButton to `inline-block`
     return
 
-!! @hash 1d768cfc
+!! @hash 0e2b7267
 !!!
 !! No pin is open, so there is no footer.
 HideFooter:
@@ -3512,6 +3525,14 @@ SendPinMessage:
     stop
 !! @hash 7b7d6876
 !!!
+!! Close the story and centre the map on the pin without changing its zoom.
+ShowPinOnMap:
+    if PinLatitude is empty stop
+    set the latitude of Map to PinLatitude
+    set the longitude of Map to PinLongitude
+    go to ClosePin
+!! @hash 6033ebe7
+!!!
 !! Copy the selected pin's numeric id to the clipboard.
 CopyPinId:
     if PinIdText is empty stop
@@ -3558,6 +3579,8 @@ LoadSelected:
     gosub HideFooter
     set the content of StoryTitle to property `loading` of T
     set the content of StoryText to ``
+    clear PinLatitude
+    clear PinLongitude
     set the style `display` of StoryIdLine to `none`
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
@@ -3577,6 +3600,8 @@ LoadSelected:
     put property `story_format` of Pin into StoryFormat
     put property `private` of Pin into Private
     put property `mine` of Pin into Mine
+    put property `latitude` of Pin into PinLatitude
+    put property `longitude` of Pin into PinLongitude
     put Selected into PinIdText
     set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
     set the content of CopyIdButton to property `copy` of T
@@ -3589,7 +3614,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash ec6d0108
+!! @hash a306f706
 !!!
 !! Open the editor for the selected pin.
 !!
