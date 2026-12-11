@@ -9,7 +9,7 @@
   "position": "relative",
   "background": "#faf9f6",
   "color": "#1d1d1b",
-  "#": ["$Banner", "$MapPanel", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay", "$InboxOverlay", "$PinMessageOverlay"],
+  "#": ["$Banner", "$MapPanel", "$MapReadout", "$Divider", "$FilterBar", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay", "$InboxOverlay", "$PinMessageOverlay"],
 
   "$Banner": {
     "#element": "div",
@@ -48,7 +48,7 @@
       "justify-content": "flex-end",
       "gap": "0.25em 0.75em",
       "margin-left": "auto",
-      "#": ["$ZoomLabel", "$PositionLabel", "$LangSelect", "$AccountBar"],
+      "#": ["$LangSelect", "$AccountBar"],
 
       "$AccountBar": {
         "#element": "div",
@@ -124,7 +124,23 @@
       "$LangIt": {"#element": "option", "@value": "it", "#content": "IT"},
       "$LangEs": {"#element": "option", "@value": "es", "#content": "ES"},
       "$LangPt": {"#element": "option", "@value": "pt", "#content": "PT"}
-    },
+    }
+  },
+
+  "$MapReadout": {
+    "#element": "div",
+    "@id": "map-readout",
+    "flex": "0 0 auto",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "align-items": "center",
+    "gap": "0.75em",
+    "padding": "0.25em 0.75em",
+    "background": "#faf9f6",
+    "border-bottom": "1px solid #e2ded4",
+    "font-size": "80%",
+    "color": "#5b574f",
+    "#": ["$ZoomLabel", "$PositionLabel"],
 
     "$ZoomLabel": {
       "#element": "span",
