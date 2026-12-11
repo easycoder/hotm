@@ -3579,6 +3579,8 @@ StartMove:
     set attribute `class` of Page to `moving`
     set the content of MoveHint to property `moveHint` of T
     set the content of MoveZoomInput to PinZoom
+    put PinLatitude into MoveLatitude
+    put PinLongitude into MoveLongitude
     set the style `color` of MoveHint to `#5b574f`
     show Map
     set the latitude of Map to PinLatitude
@@ -3594,7 +3596,7 @@ StartMove:
     set the title of MoveMarker to Title
     set the color of MoveMarker to `#00ff00`
     stop
-!! @hash 67f81781
+!! @hash 47f4da85
 !!!
 !! Save the pin's new location and leave the move view.
 FinishMove:
