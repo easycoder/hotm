@@ -102,7 +102,8 @@
   "messageEmpty": "Write a message before sending.",
   "messageTooLong": "Keep the message under 2000 characters.",
   "messageFailed": "The message could not be sent. Please try again.",
-  "messageWait": "Too many messages. Please wait a few minutes."
+  "messageWait": "Too many messages. Please wait a few minutes.",
+  "messageHintSignedIn": "Your message goes to the person who runs this map. It will include your name and email address so they can reply."
  },
  "fr": {
   "login": "Se connecter",
@@ -207,7 +208,8 @@
   "messageEmpty": "Écrivez un message avant d’envoyer.",
   "messageTooLong": "Gardez le message sous 2000 caractères.",
   "messageFailed": "Le message n’a pas pu être envoyé. Veuillez réessayer.",
-  "messageWait": "Trop de messages. Veuillez patienter quelques minutes."
+  "messageWait": "Trop de messages. Veuillez patienter quelques minutes.",
+  "messageHintSignedIn": "Votre message va à la personne qui gère cette carte. Il inclura votre nom et votre adresse e-mail pour qu’elle puisse répondre."
  },
  "de": {
   "login": "Anmelden",
@@ -312,7 +314,8 @@
   "messageEmpty": "Schreiben Sie eine Nachricht, bevor Sie senden.",
   "messageTooLong": "Die Nachricht darf höchstens 2000 Zeichen haben.",
   "messageFailed": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
-  "messageWait": "Zu viele Nachrichten. Bitte warten Sie einige Minuten."
+  "messageWait": "Zu viele Nachrichten. Bitte warten Sie einige Minuten.",
+  "messageHintSignedIn": "Ihre Nachricht geht an die Person, die diese Karte betreibt. Sie enthält Ihren Namen und Ihre E-Mail-Adresse, damit sie antworten kann."
  },
  "it": {
   "login": "Accedi",
@@ -417,7 +420,8 @@
   "messageEmpty": "Scrivi un messaggio prima di inviare.",
   "messageTooLong": "Mantieni il messaggio sotto i 2000 caratteri.",
   "messageFailed": "Non è stato possibile inviare il messaggio. Riprova.",
-  "messageWait": "Troppi messaggi. Attendi qualche minuto."
+  "messageWait": "Troppi messaggi. Attendi qualche minuto.",
+  "messageHintSignedIn": "Il tuo messaggio va alla persona che gestisce questa mappa. Includerà il tuo nome e indirizzo e-mail così potrà rispondere."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -522,7 +526,8 @@
   "messageEmpty": "Escribe un mensaje antes de enviar.",
   "messageTooLong": "Mantén el mensaje por debajo de 2000 caracteres.",
   "messageFailed": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
-  "messageWait": "Demasiados mensajes. Espera unos minutos."
+  "messageWait": "Demasiados mensajes. Espera unos minutos.",
+  "messageHintSignedIn": "Tu mensaje va a la persona que gestiona este mapa. Incluirá tu nombre y correo electrónico para que pueda responder."
  },
  "pt": {
   "login": "Entrar",
@@ -627,6 +632,7 @@
   "messageEmpty": "Escreva uma mensagem antes de enviar.",
   "messageTooLong": "Mantenha a mensagem abaixo dos 2000 caracteres.",
   "messageFailed": "Não foi possível enviar a mensagem. Tente novamente.",
-  "messageWait": "Demasiadas mensagens. Aguarde alguns minutos."
+  "messageWait": "Demasiadas mensagens. Aguarde alguns minutos.",
+  "messageHintSignedIn": "A sua mensagem vai para a pessoa que gere este mapa. Incluirá o seu nome e email para que possa responder."
  }
 }

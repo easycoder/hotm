@@ -839,12 +839,19 @@ def test_version_two_rows_become_the_editor_styles(client):
 
 
 def test_contact_message_is_emailed_and_stored(client):
-    email = "contact-admin@example.test"
-    register(client, email)
-    login(client, email)
+    admin_email = "contact-admin@example.test"
+    register(client, admin_email)
     with db.connect() as conn:
-        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (email,))
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
         conn.commit()
+
+    sender_email = "contact-sender@example.test"
+    register(client, sender_email)
+    login(client, sender_email)
+    with db.connect() as conn:
+        sender = conn.execute(
+            "SELECT id, name FROM users WHERE email = ?", (sender_email,)
+        ).fetchone()
 
     response = client.post("/messages", json={"message": "Hello from the contact form"})
     assert response.status_code == 200, response.text
@@ -852,7 +859,10 @@ def test_contact_message_is_emailed_and_stored(client):
     log = (TMP / "mail.log").read_text(encoding="utf-8")
     assert "To: admin@example.test" in log
     assert "Hello from the contact form" in log
+    assert f"Sender: {sender['name']} <{sender_email}> (user #{sender['id']})" in log
 
+    client.post("/auth/logout")
+    login(client, admin_email)
     inbox = client.get("/admin/messages")
     assert inbox.status_code == 200, inbox.text
     rows = inbox.json()
@@ -860,11 +870,14 @@ def test_contact_message_is_emailed_and_stored(client):
         row["body"] == "Hello from the contact form"
         and row["to_email"] == "admin@example.test"
         and row["emailed"] is True
+        and row["sender_id"] == sender["id"]
+        and row["sender_name"] == sender["name"]
+        and row["sender_email"] == sender_email
         for row in rows
     )
 
 
-def test_contact_message_about_a_pin_reaches_its_owner(client):
+def test_contact_message_about_a_pin_is_stored_for_the_in_app_inbox(client):
     owner = "pin-owner@example.test"
     register(client, owner)
     login(client, owner)
@@ -886,10 +899,14 @@ def test_contact_message_about_a_pin_reaches_its_owner(client):
     )
     assert response.status_code == 200, response.text
 
-    block = (TMP / "mail.log").read_text(encoding="utf-8").rsplit("=== ", 1)[-1]
-    assert f"To: {owner}" in block
-    assert "A pin to ask about" in block
-    assert "A question about your pin" in block
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT pin_id, to_email, emailed FROM messages ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row["pin_id"] == pin["id"]
+    assert row["to_email"] == owner
+    assert row["emailed"] == 0
+    assert "A question about your pin" not in (TMP / "mail.log").read_text(encoding="utf-8")
 
 
 def test_contact_message_checks_and_rate_limit(client):

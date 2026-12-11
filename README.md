@@ -67,7 +67,7 @@ the map returns when you close it. Images are resized and stripped of metadata
 in the browser before they are uploaded, and the 20 most-used tags are offered
 as tappable chips. Keep a pin private if you prefer. **Send a message** under
 the map opens a contact panel; the message is stored and emailed to the map's
-owner.
+owner, with a signed-in sender's name and email address included.
 
 The UI is an installable PWA: add it to a phone's home screen and the shell
 opens offline. Pins, photographs and map tiles still need the network.

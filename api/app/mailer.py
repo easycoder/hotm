@@ -112,26 +112,48 @@ def send_reset(to: str, name: str, token: str) -> None:
     )
 
 
-def send_contact(to: str, body: str, pin_title: str = "") -> None:
+def send_contact(
+    to: str,
+    body: str,
+    pin_title: str = "",
+    sender_name: str = "",
+    sender_email: str = "",
+    sender_id: int | None = None,
+) -> None:
     """Deliver one message from the map's contact form.
 
-    The form itself does not ask for the sender's address, so the body is the
-    only identity it carries. A pin title in the subject lets the owner see at
-    a glance which story a future pin message is about.
+    A signed-in sender's account details are put in the message so the owner
+    can reply. An anonymous sender has no account, and the note says so rather
+    than implying the address is missing by mistake.
     """
+    clean_name = " ".join(sender_name.split())[:80]
+    if sender_id is None:
+        sender = "Anonymous (not signed in)"
+        reply_note = (
+            "The sender was not signed in, so there is no account to reply to; "
+            "they may have included an address in the message."
+        )
+    else:
+        sender = f"{clean_name} <{sender_email}> (user #{sender_id})"
+        reply_note = "The sender's name and email are from their account."
+
     subject = "Here On The Map: new message"
     about = ""
     if pin_title:
         title = " ".join(pin_title.split())[:100]
         subject = f"Here On The Map: message about {title}"
         about = f" about the pin '{title}'"
+    elif clean_name:
+        subject = f"Here On The Map: message from {clean_name}"
+
     send_mail(
         to,
         subject,
         (
-            f"A reader sent this message{about} from the map:\n\n"
+            f"A reader sent this message{about} from the map.\n\n"
+            f"Sender: {sender}\n\n"
             f"{body}\n\n"
-            "This came from the contact form on Here On The Map. The form does "
-            "not ask for a reply address, so the message may not have one.\n"
+            "This came from the contact form on Here On The Map. "
+            f"{reply_note}\n"
         ),
     )

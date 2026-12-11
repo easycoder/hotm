@@ -60,6 +60,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
     pin_columns = {row["name"] for row in conn.execute("PRAGMA table_info(pins)")}
     if "lang" not in pin_columns:
         conn.execute("ALTER TABLE pins ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
+    message_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(messages)")
+    }
+    if "sender_id" not in message_columns:
+        conn.execute("ALTER TABLE messages ADD COLUMN sender_id INTEGER")
+    if "sender_name" not in message_columns:
+        conn.execute(
+            "ALTER TABLE messages ADD COLUMN sender_name TEXT NOT NULL DEFAULT ''"
+        )
+    if "sender_email" not in message_columns:
+        conn.execute(
+            "ALTER TABLE messages ADD COLUMN sender_email TEXT NOT NULL DEFAULT ''"
+        )
     _convert_stories(conn)
 
 

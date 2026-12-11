@@ -90,12 +90,15 @@ CREATE INDEX IF NOT EXISTS idx_tokens_hash ON tokens (token_hash);
 -- later address a pin's owner rather than the map's owner. A row is kept even
 -- when email delivery fails, so nothing is lost to a quiet mail server.
 CREATE TABLE IF NOT EXISTS messages (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    pin_id     INTEGER REFERENCES pins(id) ON DELETE SET NULL,
-    to_email   TEXT    NOT NULL DEFAULT '',
-    body       TEXT    NOT NULL,
-    emailed    INTEGER NOT NULL DEFAULT 0 CHECK (emailed IN (0, 1)),
-    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    pin_id       INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+    to_email     TEXT    NOT NULL DEFAULT '',
+    body         TEXT    NOT NULL,
+    emailed      INTEGER NOT NULL DEFAULT 0 CHECK (emailed IN (0, 1)),
+    sender_id    INTEGER,
+    sender_name  TEXT    NOT NULL DEFAULT '',
+    sender_email TEXT    NOT NULL DEFAULT '',
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_messages_created ON messages (created_at);

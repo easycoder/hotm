@@ -1,10 +1,12 @@
 """Messages from the map's contact form.
 
-The form is deliberately anonymous: it carries a body and, for a future pin
-message, an optional pin id. A row is written before any mail is attempted, so
-a mail failure loses nothing; the admin inbox at `GET /admin/messages` can
-still read it. Rate limiting is in-process, like the auth endpoints, because
-one uvicorn worker serves this app.
+The form does not require an account: it carries a body and, for a future pin
+message, an optional pin id. When the sender is signed in, their user id, name
+and email are snapshotted with the message so the admin can reply. A row is
+written before any mail is attempted, so a mail failure loses nothing; the
+admin inbox at `GET /admin/messages` can still read it. Rate limiting is
+in-process, like the auth endpoints, because one uvicorn worker serves this
+app.
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 
 from .config import settings
-from .deps import Admin, DB
+from .deps import Admin, CurrentUser, DB
 from .mailer import MailError, send_contact
 from .models import MessageIn, MessageOut, Ok
 
@@ -63,7 +65,9 @@ def _pin_owner(conn: sqlite3.Connection, pin_id: int) -> sqlite3.Row:
 
 
 @router.post("/messages", response_model=Ok)
-def send_message(payload: MessageIn, request: Request, conn: DB) -> Ok:
+def send_message(
+    payload: MessageIn, request: Request, conn: DB, user: CurrentUser
+) -> Ok:
     _allow(request)
 
     body = payload.message.strip()
@@ -83,18 +87,32 @@ def send_message(payload: MessageIn, request: Request, conn: DB) -> Ok:
         to_email = owner["email"]
         pin_title = owner["title"]
 
+    sender_id = user["id"] if user is not None else None
+    sender_name = user["name"] if user is not None else ""
+    sender_email = user["email"] if user is not None else ""
+
     cursor = conn.execute(
-        "INSERT INTO messages (pin_id, to_email, body) VALUES (?, ?, ?)",
-        (payload.pin_id, to_email, body),
+        """
+        INSERT INTO messages
+            (pin_id, to_email, body, sender_id, sender_name, sender_email)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (payload.pin_id, to_email, body, sender_id, sender_name, sender_email),
     )
     message_id = cursor.lastrowid
     conn.commit()
 
-    if not to_email:
+    if payload.pin_id is not None:
+        # Other users' messages are for the in-app inbox, not their email.
+        # The row is ready for that pass; nothing is emailed to the owner yet.
+        print(f"[messages] message {message_id} stored for the pin owner's inbox")
+    elif not to_email:
         print(f"[messages] message {message_id} has no recipient")
     else:
         try:
-            send_contact(to_email, body, pin_title)
+            send_contact(
+                to_email, body, pin_title, sender_name, sender_email, sender_id
+            )
         except MailError as error:
             # The row is the record; the journal line explains the failure.
             print(f"[messages] could not email message {message_id}: {error}")
@@ -110,7 +128,8 @@ def list_messages(_admin: Admin, conn: DB, limit: int = 50) -> list[MessageOut]:
     limit = max(1, min(limit, 200))
     rows = conn.execute(
         """
-        SELECT id, pin_id, to_email, body, emailed, created_at
+        SELECT id, pin_id, to_email, body, emailed,
+               sender_id, sender_name, sender_email, created_at
           FROM messages ORDER BY id DESC LIMIT ?
         """,
         (limit,),

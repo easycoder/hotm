@@ -150,6 +150,9 @@ class MessageOut(BaseModel):
     to_email: str = ""
     body: str
     emailed: bool = False
+    sender_id: int | None = None
+    sender_name: str = ""
+    sender_email: str = ""
     created_at: str
 
 

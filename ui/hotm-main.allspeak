@@ -1976,15 +1976,19 @@ OpenManual:
 
 !! @hash d4a8d9e1
 !!!
-!! Open the message panel with a clean status line, keeping any draft.
+!! Open the message panel with a clean status line, the right privacy hint and any draft.
 OpenMessage:
     set the content of MessageFeedback to ``
+    if LoggedIn
+        set the content of MessageHint to property `messageHintSignedIn` of T
+    else
+        set the content of MessageHint to property `messageHint` of T
     set the style `color` of MessageFeedback to `#a12222`
     set the style `display` of MessageSend to `inline-block`
     set the content of MessageSend to property `messageSend` of T
     set the style `display` of MessageOverlay to `flex`
     stop
-!! @hash 6755c71f
+!! @hash 77536a79
 !!!
 !! Close the message panel without losing what is in it, in case the reader reopens it.
 CloseMessage:
