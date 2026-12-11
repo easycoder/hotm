@@ -56,12 +56,20 @@
         "display": "flex",
         "align-items": "center",
         "gap": "0.5em",
-        "#": ["$AccountName", "$AccountButton"],
+        "#": ["$AccountName", "$AccountHandle", "$AccountButton"],
 
         "$AccountName": {
           "#element": "span",
           "@id": "account-name",
           "font-size": "85%",
+          "display": "none"
+        },
+
+        "$AccountHandle": {
+          "#element": "span",
+          "@id": "account-handle",
+          "font-size": "80%",
+          "color": "#7a756b",
           "display": "none"
         },
 
@@ -231,7 +239,8 @@
     "font-size": "95%",
     "#": [
       "$AuthTitle", "$AuthMessage",
-      "$AuthEmailRow", "$AuthNameRow", "$AuthPasswordRow", "$AuthPassword2Row",
+      "$AuthEmailRow", "$AuthUsernameRow", "$AuthNameRow",
+      "$AuthPasswordRow", "$AuthPassword2Row",
       "$AuthButtons", "$AuthLinks"
     ]
   },
@@ -275,6 +284,36 @@
     "@id": "auth-email",
     "@type": "email",
     "@autocomplete": "email",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%"
+  },
+
+  "$AuthUsernameRow": {
+    "#element": "div",
+    "@id": "auth-username-row",
+    "display": "none",
+    "flex-direction": "column",
+    "margin-bottom": "0.7em",
+    "#": ["$AuthUsernameLabel", "$AuthUsername"]
+  },
+
+  "$AuthUsernameLabel": {
+    "#element": "label",
+    "@id": "auth-username-label",
+    "#content": "Username",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AuthUsername": {
+    "#element": "input",
+    "@id": "auth-username",
+    "@type": "text",
+    "@autocomplete": "username",
+    "@maxlength": "24",
+    "@placeholder": "3–24 letters, numbers, _ or -",
     "padding": "0.45em",
     "border": "1px solid #bbb",
     "border-radius": "3px",

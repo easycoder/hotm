@@ -25,7 +25,7 @@ def current_user(request: Request, conn: DB) -> sqlite3.Row | None:
     if not user_id:
         return None
     row = conn.execute(
-        "SELECT id, email, name, email_verified, is_admin, lang"
+        "SELECT id, email, name, username, email_verified, is_admin, lang"
         " FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()

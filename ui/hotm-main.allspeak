@@ -70,6 +70,7 @@
     span PositionLabel
     select LangSelect
     span AccountName
+    span AccountHandle
     button AccountButton
     div AuthOverlay
     div AuthPanel
@@ -78,6 +79,9 @@
     div AuthEmailRow
     label AuthEmailLabel
     input AuthEmail
+    div AuthUsernameRow
+    label AuthUsernameLabel
+    input AuthUsername
     div AuthNameRow
     label AuthNameLabel
     input AuthName
@@ -174,6 +178,8 @@
     variable LoggedIn
     variable Me
     variable User
+    variable UserName
+    variable UsernameText
     variable Payload
     variable Success
     variable Mine
@@ -240,7 +246,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash df5d61ce
+!! @hash cafe8b4c
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -259,6 +265,7 @@
     attach StoryHeader to `story-header`
     attach StoryBody to `story-body`
     attach AccountName to `account-name`
+    attach AccountHandle to `account-handle`
     attach AccountButton to `account-button`
     attach AuthOverlay to `auth-overlay`
     attach AuthPanel to `auth-panel`
@@ -267,6 +274,9 @@
     attach AuthEmailRow to `auth-email-row`
     attach AuthEmailLabel to `auth-email-label`
     attach AuthEmail to `auth-email`
+    attach AuthUsernameRow to `auth-username-row`
+    attach AuthUsernameLabel to `auth-username-label`
+    attach AuthUsername to `auth-username`
     attach AuthNameRow to `auth-name-row`
     attach AuthNameLabel to `auth-name-label`
     attach AuthName to `auth-name`
@@ -291,8 +301,8 @@
     attach MessageFeedback to `message-feedback`
     attach MessageSend to `message-send`
     attach MessageClose to `message-close`
-!! @hash fa4e634a
-!! @verified fa4e634a
+!! @hash dc0da8ae
+!! @verified dc0da8ae
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -497,6 +507,8 @@
     set the content of FilterAll to property `all` of T
     set the content of AuthTitle to property `signInTitle` of T
     set the content of AuthEmailLabel to property `email` of T
+    set the content of AuthUsernameLabel to property `username` of T
+    set attribute `placeholder` of AuthUsername to property `usernamePlaceholder` of T
     set the content of AuthNameLabel to property `name` of T
     set the content of AuthPasswordLabel to property `password` of T
     set the content of AuthPassword2Label to property `passwordAgain` of T
@@ -512,8 +524,8 @@
     set the content of MessageSend to property `messageSend` of T
     set the content of MessageClose to property `close` of T
     set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
-!! @hash 1b3335a6
-!! @verified 1b3335a6
+!! @hash 786226c9
+!! @verified 786226c9
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -574,16 +586,19 @@ AuthCheck:
     begin
         set LoggedIn
         put property `name` of Me into Name
+        put property `username` of Me into UserName
         set the content of AccountName to Name
         set the style `display` of AccountName to `inline`
+        set the content of AccountHandle to `@` cat UserName
+        set the style `display` of AccountHandle to `inline`
         set the content of AccountButton to property `logout` of T
         put property `lang` of Me into UserLang
         gosub AdoptAccountLanguage
     end
     fork to ScanPins
     stop
-!! @hash 3fcdffa7
-!! @verified 3fcdffa7
+!! @hash 8c4f1322
+!! @verified 8c4f1322
 !!!
 !! Notice a sign-in that happened in the verification tab.
 !!
@@ -595,16 +610,19 @@ ResumeCheck:
     if Me is empty stop
     set LoggedIn
     put property `name` of Me into Name
+    put property `username` of Me into UserName
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
+    set the content of AccountHandle to `@` cat UserName
+    set the style `display` of AccountHandle to `inline`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
     put property `lang` of Me into UserLang
     gosub AdoptAccountLanguage
     go to QueueScan
     stop
-!! @hash a47b5912
-!! @verified a47b5912
+!! @hash a79caf5a
+!! @verified a79caf5a
 !!!
 !! Switch the interface language and reload.
 !!
@@ -862,6 +880,7 @@ OpenAuth:
     put `login` into AuthMode
     put `` into AuthNotice
     set the content of AuthEmail to ``
+    set the content of AuthUsername to ``
     set the content of AuthPassword to ``
     set the style `display` of AuthOverlay to `flex`
     go to SetAuthMode
@@ -887,6 +906,7 @@ SetAuthMode:
     set the content of AuthClose to property `close` of T
     set the style `display` of AuthEmailRow to `flex`
     set the style `display` of AuthPasswordRow to `flex`
+    set the style `display` of AuthUsernameRow to `none`
     set the style `display` of AuthNameRow to `none`
     set the style `display` of AuthPassword2Row to `none`
     set the style `display` of AuthLogin to `inline-block`
@@ -906,6 +926,7 @@ SetAuthMode:
     else if AuthMode is `register`
     begin
         set the content of AuthTitle to property `createTitle` of T
+        set the style `display` of AuthUsernameRow to `flex`
         set the style `display` of AuthNameRow to `flex`
         set the style `display` of AuthPassword2Row to `flex`
         set the style `display` of AuthLogin to `none`
@@ -955,8 +976,8 @@ SetAuthMode:
         set the content of AuthClose to property `continue` of T
     end
     stop
-!! @hash 7b8abb36
-!! @verified 7b8abb36
+!! @hash 64ec9204
+!! @verified 64ec9204
 !!!
 !! Sign in with the email and password in the form.
 !!
@@ -982,8 +1003,11 @@ DoLogin:
     end
     set LoggedIn
     put property `name` of User into Name
+    put property `username` of User into UserName
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
+    set the content of AccountHandle to `@` cat UserName
+    set the style `display` of AccountHandle to `inline`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
     put property `lang` of User into UserLang
@@ -995,8 +1019,11 @@ DoLogout:
     set Success
     rest post to Api cat `/auth/logout` on failure clear Success
     clear LoggedIn
+    clear UserName
     set the content of AccountName to ``
     set the style `display` of AccountName to `none`
+    set the content of AccountHandle to ``
+    set the style `display` of AccountHandle to `none`
     set the content of AccountButton to property `login` of T
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -1010,19 +1037,27 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash cc717fad
+!! @hash a6ce2cc2
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
 !! Registration always ends at the "check your email" state; the pin data is not touched until the address is verified. The API sends the link, and the UI never sees the token.
 DoRegister:
     put the content of AuthEmail into Email
+    put the content of AuthUsername into UsernameText
+    put trim UsernameText into UsernameText
+    put lowercase UsernameText into UsernameText
     put the content of AuthName into Name
     put the content of AuthPassword into Password
     put the content of AuthPassword2 into Password2
-    if Email is empty or Name is empty or Password is empty
+    if Email is empty or UsernameText is empty or Name is empty or Password is empty
     begin
         set the content of AuthMessage to property `fillFields` of T
+        stop
+    end
+    if the length of UsernameText is less than 3 or the length of UsernameText is greater than 24
+    begin
+        set the content of AuthMessage to property `usernameInvalid` of T
         stop
     end
     if the length of Password is less than 8
@@ -1038,6 +1073,7 @@ DoRegister:
     put `` into Payload
     set property `email` of Payload to Email
     set property `name` of Payload to Name
+    set property `username` of Payload to UsernameText
     set property `password` of Payload to Password
     set property `lang` of Payload to Lang
     set Success
@@ -1120,8 +1156,11 @@ DoVerify:
     end
     set LoggedIn
     put property `name` of Me into Name
+    put property `username` of Me into UserName
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
+    set the content of AccountHandle to `@` cat UserName
+    set the style `display` of AccountHandle to `inline`
     set the content of AccountButton to property `logout` of T
     put property `email` of Me into Email2
     if Email2 is Email
@@ -1130,8 +1169,8 @@ DoVerify:
         put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
     go to SetAuthMode
     stop
-!! @hash a61c68d2
-!! @verified a61c68d2
+!! @hash e99f1b60
+!! @verified e99f1b60
 !!!
 !! Build the popular-tag chooser under the Tags field.
 !!

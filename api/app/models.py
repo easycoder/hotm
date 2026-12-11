@@ -68,12 +68,14 @@ class UserOut(BaseModel):
     email: str
     name: str
     email_verified: bool
+    username: str = ""
     lang: str = "en"
 
 
 class RegisterIn(BaseModel):
     email: str
     name: str
+    username: str
     password: str
     lang: str = "en"
 

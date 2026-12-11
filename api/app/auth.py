@@ -38,6 +38,7 @@ def _out(row: sqlite3.Row) -> UserOut:
         id=row["id"],
         email=row["email"],
         name=row["name"],
+        username=row["username"],
         email_verified=bool(row["email_verified"]),
         lang=row["lang"],
     )
@@ -62,12 +63,18 @@ def register(
 
     email = security.normalise_email(payload.email)
     name = payload.name.strip()
+    username = security.normalise_username(payload.username)
     if not security.valid_email(email):
         raise HTTPException(status_code=400, detail="A valid email address is required")
     if not name or len(name) > 80:
         raise HTTPException(status_code=400, detail="A name of up to 80 characters is required")
     if any(character in name for character in "<>&"):
         raise HTTPException(status_code=400, detail="The name contains unsupported characters")
+    if not security.valid_username(username):
+        raise HTTPException(
+            status_code=400,
+            detail="A username of 3 to 24 letters, numbers, _ or - is required",
+        )
     if not security.valid_password(payload.password):
         raise HTTPException(
             status_code=400, detail="The password must be 8 to 200 characters"
@@ -78,26 +85,39 @@ def register(
     if existing and existing["email_verified"] and existing["password_hash"]:
         raise HTTPException(status_code=409, detail="That email is already registered")
 
+    taken = conn.execute(
+        "SELECT id FROM users WHERE username = ?", (username,)
+    ).fetchone()
+    if taken and (existing is None or taken["id"] != existing["id"]):
+        raise HTTPException(status_code=409, detail="That username is already taken")
+
     if existing:
         # Either an unverified sign-up being retried, or a legacy author
         # claiming their pins. The address still has to be verified before the
         # account can sign in.
         user_id = existing["id"]
         conn.execute(
-            "UPDATE users SET name = ?, password_hash = ?, email_verified = 0, lang = ?"
-            " WHERE id = ?",
-            (name, security.hash_password(payload.password), lang, user_id),
+            "UPDATE users SET name = ?, username = ?, password_hash = ?,"
+            " email_verified = 0, lang = ? WHERE id = ?",
+            (name, username, security.hash_password(payload.password), lang, user_id),
         )
     else:
         cursor = conn.execute(
-            "INSERT INTO users (email, name, password_hash, email_verified, lang)"
-            " VALUES (?, ?, ?, 0, ?)",
-            (email, name, security.hash_password(payload.password), lang),
+            "INSERT INTO users"
+            " (email, name, username, password_hash, email_verified, lang)"
+            " VALUES (?, ?, ?, ?, 0, ?)",
+            (email, name, username, security.hash_password(payload.password), lang),
         )
         user_id = cursor.lastrowid
 
-    token = security.create_token(conn, user_id, "verify", security.VERIFY_TTL)
-    conn.commit()
+    try:
+        token = security.create_token(conn, user_id, "verify", security.VERIFY_TTL)
+        conn.commit()
+    except sqlite3.IntegrityError as error:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409, detail="That email or username is already in use"
+        ) from error
 
     try:
         send_verification(email, name, token)

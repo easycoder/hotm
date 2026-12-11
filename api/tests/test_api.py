@@ -68,10 +68,18 @@ def last_token(kind: str) -> str:
     return match.group(1)
 
 
-def register(client, email: str, password: str = "correct horse battery") -> None:
+def register(
+    client, email: str, password: str = "correct horse battery", username: str | None = None
+) -> None:
+    username = username or re.sub(r"[^a-z0-9_]", "", email.split("@")[0].lower())[:24]
     response = client.post(
         "/auth/register",
-        json={"email": email, "name": "Test Person", "password": password},
+        json={
+            "email": email,
+            "name": "Test Person",
+            "username": username,
+            "password": password,
+        },
     )
     assert response.status_code == 200, response.text
     response = client.post("/auth/verify", json={"token": last_token("verify")})
@@ -167,7 +175,12 @@ def test_register_verify_login_logout(client):
     email = "alice@example.test"
     response = client.post(
         "/auth/register",
-        json={"email": email, "name": "Alice", "password": "correct horse battery"},
+        json={
+            "email": email,
+            "name": "Alice",
+            "username": "alice",
+            "password": "correct horse battery",
+        },
     )
     assert response.status_code == 200
     assert "verification" in response.json()["message"].lower()
@@ -188,10 +201,61 @@ def test_register_verify_login_logout(client):
     me = client.get("/auth/me")
     assert me.status_code == 200
     assert me.json()["email"] == email
+    assert me.json()["username"] == "alice"
     assert me.json()["email_verified"] is True
 
     assert client.post("/auth/logout").status_code == 200
     assert client.get("/auth/me").status_code == 401
+
+
+def test_usernames_are_unique_and_case_insensitive(client):
+    client.post("/auth/logout")
+    first = client.post(
+        "/auth/register",
+        json={
+            "email": "unique-one@example.test",
+            "name": "Unique One",
+            "username": "Unique_One",
+            "password": "correct horse battery",
+        },
+    )
+    assert first.status_code == 200, first.text
+    token = last_token("verify")
+
+    duplicate = client.post(
+        "/auth/register",
+        json={
+            "email": "unique-two@example.test",
+            "name": "Unique Two",
+            "username": "unique_one",
+            "password": "correct horse battery",
+        },
+    )
+    assert duplicate.status_code == 409
+
+    invalid = client.post(
+        "/auth/register",
+        json={
+            "email": "unique-three@example.test",
+            "name": "Unique Three",
+            "username": "ab",
+            "password": "correct horse battery",
+        },
+    )
+    assert invalid.status_code == 400
+
+    assert client.post("/auth/verify", json={"token": token}).status_code == 200
+    assert client.get("/auth/me").json()["username"] == "unique_one"
+    client.post("/auth/logout")
+
+
+def test_seeded_users_have_unique_usernames(client):
+    with db.connect() as conn:
+        usernames = [
+            row["username"] for row in conn.execute("SELECT username FROM users")
+        ]
+    assert usernames and all(usernames)
+    assert len({name.lower() for name in usernames}) == len(usernames)
 
 
 def test_verification_keeps_an_existing_session(client):
@@ -201,6 +265,7 @@ def test_verification_keeps_an_existing_session(client):
     response = client.post("/auth/register", json={
         "email": "second-verify@example.test",
         "name": "Second Person",
+        "username": "secondverify",
         "password": "correct horse battery",
     })
     assert response.status_code == 200
@@ -568,6 +633,7 @@ def test_user_language_is_recorded_and_changeable(client):
     response = client.post("/auth/register", json={
         "email": email,
         "name": "Lang User",
+        "username": "languser",
         "password": "correct horse battery",
         "lang": "fr",
     })
@@ -586,6 +652,7 @@ def test_user_language_is_recorded_and_changeable(client):
     response = client.post("/auth/register", json={
         "email": "lang-default@example.test",
         "name": "Default User",
+        "username": "langdefault",
         "password": "correct horse battery",
     })
     assert response.status_code == 200

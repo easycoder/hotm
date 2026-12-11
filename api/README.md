@@ -192,6 +192,9 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 **Accounts**
 
 - `POST /auth/register` — create, or claim a legacy author with the same email.
+  Requires `email`, `name`, a unique `username` (3–24 letters, numbers, `_`
+  or `-`, stored lowercase) and a password. Existing archive users are
+  backfilled with a slug of their name when the service starts.
 - `POST /auth/verify` — consume a verification token and sign that browser in, unless it already has a session.
 - `POST /auth/resend` — send another verification link.
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.

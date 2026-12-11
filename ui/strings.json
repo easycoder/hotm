@@ -45,10 +45,10 @@
   "verifiedTitle": "Email verified",
   "enterEmailPassword": "Enter your email and password.",
   "wrongCredentials": "Wrong email or password, or the email has not been verified yet.",
-  "fillFields": "Fill in your email, name and password.",
+  "fillFields": "Fill in your email, username, name and password.",
   "passwordShort": "Use a password of at least 8 characters.",
   "passwordMismatch": "The two passwords do not match.",
-  "registrationFailed": "Registration failed. The address may already be in use.",
+  "registrationFailed": "Registration failed. The email or username may already be in use.",
   "checkEmailNotice": "Check your email for a verification link. Opening it signs you in.",
   "resetSentNotice": "If that address has an account, a reset link is on its way.",
   "passwordChangedNotice": "Password changed. Sign in with the new password.",
@@ -103,7 +103,10 @@
   "messageTooLong": "Keep the message under 2000 characters.",
   "messageFailed": "The message could not be sent. Please try again.",
   "messageWait": "Too many messages. Please wait a few minutes.",
-  "messageHintSignedIn": "Your message goes to the person who runs this map. It will include your name and email address so they can reply."
+  "messageHintSignedIn": "Your message goes to the person who runs this map. It will include your name and email address so they can reply.",
+  "username": "Username",
+  "usernamePlaceholder": "3–24 letters, numbers, _ or -",
+  "usernameInvalid": "Use 3–24 letters, numbers, underscores or hyphens."
  },
  "fr": {
   "login": "Se connecter",
@@ -151,10 +154,10 @@
   "verifiedTitle": "E-mail vérifié",
   "enterEmailPassword": "Saisissez votre e-mail et votre mot de passe.",
   "wrongCredentials": "E-mail ou mot de passe incorrect, ou l'e-mail n'est pas encore vérifié.",
-  "fillFields": "Remplissez votre e-mail, votre nom et votre mot de passe.",
+  "fillFields": "Remplissez votre e-mail, nom d’utilisateur, nom et mot de passe.",
   "passwordShort": "Utilisez un mot de passe d'au moins 8 caractères.",
   "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
-  "registrationFailed": "L'inscription a échoué. L'adresse est peut-être déjà utilisée.",
+  "registrationFailed": "L’inscription a échoué. L’e-mail ou le nom d’utilisateur est peut-être déjà utilisé.",
   "checkEmailNotice": "Vérifiez votre e-mail pour un lien de vérification. L'ouvrir vous connecte.",
   "resetSentNotice": "Si cette adresse a un compte, un lien de réinitialisation est en route.",
   "passwordChangedNotice": "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.",
@@ -209,7 +212,10 @@
   "messageTooLong": "Gardez le message sous 2000 caractères.",
   "messageFailed": "Le message n’a pas pu être envoyé. Veuillez réessayer.",
   "messageWait": "Trop de messages. Veuillez patienter quelques minutes.",
-  "messageHintSignedIn": "Votre message va à la personne qui gère cette carte. Il inclura votre nom et votre adresse e-mail pour qu’elle puisse répondre."
+  "messageHintSignedIn": "Votre message va à la personne qui gère cette carte. Il inclura votre nom et votre adresse e-mail pour qu’elle puisse répondre.",
+  "username": "Nom d’utilisateur",
+  "usernamePlaceholder": "3–24 lettres, chiffres, _ ou -",
+  "usernameInvalid": "Utilisez 3 à 24 lettres, chiffres, tirets bas ou traits d’union."
  },
  "de": {
   "login": "Anmelden",
@@ -257,10 +263,10 @@
   "verifiedTitle": "E-Mail bestätigt",
   "enterEmailPassword": "Geben Sie E-Mail und Passwort ein.",
   "wrongCredentials": "Falsche E-Mail oder falsches Passwort, oder die E-Mail ist noch nicht bestätigt.",
-  "fillFields": "Füllen Sie E-Mail, Name und Passwort aus.",
+  "fillFields": "Füllen Sie E-Mail, Benutzername, Namen und Passwort aus.",
   "passwordShort": "Verwenden Sie ein Passwort mit mindestens 8 Zeichen.",
   "passwordMismatch": "Die beiden Passwörter stimmen nicht überein.",
-  "registrationFailed": "Registrierung fehlgeschlagen. Die Adresse ist möglicherweise bereits vergeben.",
+  "registrationFailed": "Die Registrierung ist fehlgeschlagen. E-Mail oder Benutzername ist möglicherweise bereits vergeben.",
   "checkEmailNotice": "Prüfen Sie Ihre E-Mail auf einen Bestätigungslink. Wenn Sie ihn öffnen, werden Sie angemeldet.",
   "resetSentNotice": "Wenn diese Adresse ein Konto hat, ist ein Zurücksetzungslink unterwegs.",
   "passwordChangedNotice": "Passwort geändert. Melden Sie sich mit dem neuen Passwort an.",
@@ -315,7 +321,10 @@
   "messageTooLong": "Die Nachricht darf höchstens 2000 Zeichen haben.",
   "messageFailed": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
   "messageWait": "Zu viele Nachrichten. Bitte warten Sie einige Minuten.",
-  "messageHintSignedIn": "Ihre Nachricht geht an die Person, die diese Karte betreibt. Sie enthält Ihren Namen und Ihre E-Mail-Adresse, damit sie antworten kann."
+  "messageHintSignedIn": "Ihre Nachricht geht an die Person, die diese Karte betreibt. Sie enthält Ihren Namen und Ihre E-Mail-Adresse, damit sie antworten kann.",
+  "username": "Benutzername",
+  "usernamePlaceholder": "3–24 Buchstaben, Zahlen, _ oder -",
+  "usernameInvalid": "Verwenden Sie 3–24 Buchstaben, Zahlen, Unterstriche oder Bindestriche."
  },
  "it": {
   "login": "Accedi",
@@ -363,10 +372,10 @@
   "verifiedTitle": "Email verificata",
   "enterEmailPassword": "Inserisci email e password.",
   "wrongCredentials": "Email o password errati, oppure l'email non è ancora verificata.",
-  "fillFields": "Compila email, nome e password.",
+  "fillFields": "Compila email, nome utente, nome e password.",
   "passwordShort": "Usa una password di almeno 8 caratteri.",
   "passwordMismatch": "Le due password non coincidono.",
-  "registrationFailed": "Registrazione non riuscita. L'indirizzo potrebbe essere già in uso.",
+  "registrationFailed": "Registrazione non riuscita. L’email o il nome utente potrebbero essere già in uso.",
   "checkEmailNotice": "Controlla la tua email per un link di verifica. Aprendolo accedi.",
   "resetSentNotice": "Se l'indirizzo ha un account, un link di reimpostazione è in arrivo.",
   "passwordChangedNotice": "Password modificata. Accedi con la nuova password.",
@@ -421,7 +430,10 @@
   "messageTooLong": "Mantieni il messaggio sotto i 2000 caratteri.",
   "messageFailed": "Non è stato possibile inviare il messaggio. Riprova.",
   "messageWait": "Troppi messaggi. Attendi qualche minuto.",
-  "messageHintSignedIn": "Il tuo messaggio va alla persona che gestisce questa mappa. Includerà il tuo nome e indirizzo e-mail così potrà rispondere."
+  "messageHintSignedIn": "Il tuo messaggio va alla persona che gestisce questa mappa. Includerà il tuo nome e indirizzo e-mail così potrà rispondere.",
+  "username": "Nome utente",
+  "usernamePlaceholder": "3–24 lettere, numeri, _ o -",
+  "usernameInvalid": "Usa da 3 a 24 lettere, numeri, trattini bassi o trattini."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -469,10 +481,10 @@
   "verifiedTitle": "Correo verificado",
   "enterEmailPassword": "Introduce tu correo y contraseña.",
   "wrongCredentials": "Correo o contraseña incorrectos, o el correo aún no está verificado.",
-  "fillFields": "Rellena tu correo, nombre y contraseña.",
+  "fillFields": "Rellena tu correo, nombre de usuario, nombre y contraseña.",
   "passwordShort": "Usa una contraseña de al menos 8 caracteres.",
   "passwordMismatch": "Las dos contraseñas no coinciden.",
-  "registrationFailed": "El registro falló. Es posible que la dirección ya esté en uso.",
+  "registrationFailed": "No se pudo registrar. El correo o el nombre de usuario ya pueden estar en uso.",
   "checkEmailNotice": "Revisa tu correo para encontrar un enlace de verificación. Al abrirlo, inicias sesión.",
   "resetSentNotice": "Si esa dirección tiene cuenta, el enlace de restablecimiento está en camino.",
   "passwordChangedNotice": "Contraseña cambiada. Inicia sesión con la nueva contraseña.",
@@ -527,7 +539,10 @@
   "messageTooLong": "Mantén el mensaje por debajo de 2000 caracteres.",
   "messageFailed": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
   "messageWait": "Demasiados mensajes. Espera unos minutos.",
-  "messageHintSignedIn": "Tu mensaje va a la persona que gestiona este mapa. Incluirá tu nombre y correo electrónico para que pueda responder."
+  "messageHintSignedIn": "Tu mensaje va a la persona que gestiona este mapa. Incluirá tu nombre y correo electrónico para que pueda responder.",
+  "username": "Nombre de usuario",
+  "usernamePlaceholder": "3–24 letras, números, _ o -",
+  "usernameInvalid": "Usa de 3 a 24 letras, números, guiones bajos o guiones."
  },
  "pt": {
   "login": "Entrar",
@@ -575,10 +590,10 @@
   "verifiedTitle": "E-mail verificado",
   "enterEmailPassword": "Introduza o seu e-mail e palavra-passe.",
   "wrongCredentials": "E-mail ou palavra-passe errados, ou o e-mail ainda não está verificado.",
-  "fillFields": "Preencha o e-mail, o nome e a palavra-passe.",
+  "fillFields": "Preencha o email, nome de utilizador, nome e palavra-passe.",
   "passwordShort": "Use uma palavra-passe com pelo menos 8 caracteres.",
   "passwordMismatch": "As duas palavras-passe não coincidem.",
-  "registrationFailed": "O registo falhou. O endereço pode já estar em uso.",
+  "registrationFailed": "O registo falhou. O email ou o nome de utilizador podem já estar em uso.",
   "checkEmailNotice": "Verifique o seu e-mail para encontrar uma ligação de verificação. Ao abri-la, entra.",
   "resetSentNotice": "Se esse endereço tiver conta, a ligação de reposição está a caminho.",
   "passwordChangedNotice": "Palavra-passe alterada. Entre com a nova palavra-passe.",
@@ -633,6 +648,9 @@
   "messageTooLong": "Mantenha a mensagem abaixo dos 2000 caracteres.",
   "messageFailed": "Não foi possível enviar a mensagem. Tente novamente.",
   "messageWait": "Demasiadas mensagens. Aguarde alguns minutos.",
-  "messageHintSignedIn": "A sua mensagem vai para a pessoa que gere este mapa. Incluirá o seu nome e email para que possa responder."
+  "messageHintSignedIn": "A sua mensagem vai para a pessoa que gere este mapa. Incluirá o seu nome e email para que possa responder.",
+  "username": "Nome de utilizador",
+  "usernamePlaceholder": "3–24 letras, números, _ ou -",
+  "usernameInvalid": "Use 3 a 24 letras, números, sublinhados ou hífenes."
  }
 }

@@ -7,7 +7,9 @@ ids and timestamps without fighting an abstraction.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +37,7 @@ def init_db() -> None:
         if conn.execute("SELECT count(*) FROM pins").fetchone()[0] == 0:
             seed_legacy(conn)
         seed_private(conn)
+        _ensure_usernames(conn)
         _tag_pins(conn)
         _tag_street_once(conn)
 
@@ -57,6 +60,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
         )
     if "lang" not in columns:
         conn.execute("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
+    if "username" not in columns:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN username TEXT NOT NULL DEFAULT ''"
+            " COLLATE NOCASE"
+        )
     pin_columns = {row["name"] for row in conn.execute("PRAGMA table_info(pins)")}
     if "lang" not in pin_columns:
         conn.execute("ALTER TABLE pins ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'")
@@ -74,6 +82,50 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "ALTER TABLE messages ADD COLUMN sender_email TEXT NOT NULL DEFAULT ''"
         )
     _convert_stories(conn)
+
+
+def _username_base(name: str, email: str, user_id: int) -> str:
+    """A readable, ASCII username seed for accounts that predate usernames."""
+    source = (name or "").strip() or (email or "").split("@")[0]
+    source = unicodedata.normalize("NFKD", source)
+    source = source.encode("ascii", "ignore").decode("ascii").lower()
+    source = re.sub(r"[^a-z0-9_-]+", "", source).strip("_-")
+    if len(source) < 3:
+        source = f"user{user_id}"
+    return source[:24]
+
+
+def _ensure_usernames(conn: sqlite3.Connection) -> None:
+    """Give every existing account a unique username and enforce uniqueness.
+
+    The archive's users predate usernames, and their display names are not
+    unique. Each gets a slug of the name (or the email's local part), with a
+    numeric suffix when the slug is taken. The unique index is created only
+    after the backfill, so no empty usernames collide during the migration.
+    """
+    rows = conn.execute(
+        "SELECT id, name, email, username FROM users ORDER BY id"
+    ).fetchall()
+    taken = {row["username"].lower() for row in rows if row["username"]}
+    for row in rows:
+        if row["username"]:
+            continue
+        base = _username_base(row["name"], row["email"], row["id"])
+        candidate = base
+        suffix = 2
+        while candidate.lower() in taken:
+            ending = str(suffix)
+            candidate = base[: 24 - len(ending)] + ending
+            suffix += 1
+        conn.execute(
+            "UPDATE users SET username = ? WHERE id = ?", (candidate, row["id"])
+        )
+        taken.add(candidate.lower())
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username"
+        " ON users (username COLLATE NOCASE)"
+    )
+    conn.commit()
 
 
 def _convert_stories(conn: sqlite3.Connection) -> None:

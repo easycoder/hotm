@@ -12,6 +12,7 @@ from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 _hasher = PasswordHasher()
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+USERNAME_RE = re.compile(r"^[a-z0-9_][a-z0-9_-]{2,23}$")
 
 VERIFY_TTL = timedelta(hours=24)
 RESET_TTL = timedelta(hours=1)
@@ -35,6 +36,14 @@ def valid_email(value: str) -> bool:
 
 def valid_password(value: str) -> bool:
     return isinstance(value, str) and 8 <= len(value) <= 200
+
+
+def normalise_username(value: str | None) -> str:
+    return (value or "").strip().lower()
+
+
+def valid_username(value: str) -> bool:
+    return bool(USERNAME_RE.match(value))
 
 
 def hash_password(password: str) -> str:
