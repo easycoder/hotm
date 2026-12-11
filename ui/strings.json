@@ -151,7 +151,8 @@
   "imageStorage": "Image storage",
   "storageFree": "Text and image links are free.",
   "photos": "photos",
-  "photo": "photo"
+  "photo": "photo",
+  "used": "used"
  },
  "fr": {
   "login": "Se connecter",
@@ -305,7 +306,8 @@
   "imageStorage": "Stockage d’images",
   "storageFree": "Le texte et les liens d’images sont gratuits.",
   "photos": "photos",
-  "photo": "photo"
+  "photo": "photo",
+  "used": "utilisés"
  },
  "de": {
   "login": "Anmelden",
@@ -459,7 +461,8 @@
   "imageStorage": "Bildspeicher",
   "storageFree": "Text und Bildlinks sind kostenlos.",
   "photos": "Fotos",
-  "photo": "Foto"
+  "photo": "Foto",
+  "used": "verwendet"
  },
  "it": {
   "login": "Accedi",
@@ -613,7 +616,8 @@
   "imageStorage": "Spazio immagini",
   "storageFree": "Testo e link alle immagini sono gratuiti.",
   "photos": "foto",
-  "photo": "foto"
+  "photo": "foto",
+  "used": "usati"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -767,7 +771,8 @@
   "imageStorage": "Almacenamiento de imágenes",
   "storageFree": "El texto y los enlaces a imágenes son gratuitos.",
   "photos": "fotos",
-  "photo": "foto"
+  "photo": "foto",
+  "used": "usados"
  },
  "pt": {
   "login": "Entrar",
@@ -921,6 +926,7 @@
   "imageStorage": "Armazenamento de imagens",
   "storageFree": "Texto e links de imagens são gratuitos.",
   "photos": "fotos",
-  "photo": "foto"
+  "photo": "foto",
+  "used": "usados"
  }
 }

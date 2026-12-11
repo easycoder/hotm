@@ -2544,9 +2544,9 @@ LoadUsage:
         put property `photo` of T into PhotoWord
     else
         put property `photos` of T into PhotoWord
-    set the content of AccountUsageText to UsedText cat ` MB of ` cat LimitMB cat ` MB used (` cat PhotoCount cat ` ` cat PhotoWord cat `)`
+    set the content of AccountUsageText to UsedText cat ` MB ` cat property `of` of T cat ` ` cat LimitMB cat ` MB ` cat property `used` of T cat ` (` cat PhotoCount cat ` ` cat PhotoWord cat `)`
     return
-!! @hash 564dd635
+!! @hash 0616dece
 !!!
 !! Close the account dialog without changing anything.
 CloseAccountDetails:
