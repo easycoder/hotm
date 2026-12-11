@@ -77,7 +77,8 @@ and small timestamps. A report emails the admin and opens in an admin-only
 investigation, uphold and suspend it, or dismiss the complaint. Suspension is a
 separate flag from *private*, so the owner cannot undo it; the owner still sees
 the pin with an orange marker and a warning, and may delete it; deleting closes
-open reports and tells their reporters. Every account has a
+open reports and tells their reporters. Administrators see every pin, including
+private and suspended ones, and can edit, move or delete any of them. Every account has a
 unique username; existing archive users are given one from their name.
 **Account** opens a dialog for changing the display name, username, password or
 email, and shows image-storage use; a new email is confirmed by a link before

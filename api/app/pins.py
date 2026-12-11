@@ -103,7 +103,9 @@ def row_tags(row: sqlite3.Row) -> list[str]:
     return sorted({tag for tag in raw.split(",") if tag})
 
 
-def summary(row: sqlite3.Row, viewer_id: int | None) -> PinSummary:
+def summary(
+    row: sqlite3.Row, viewer_id: int | None, viewer_admin: bool = False
+) -> PinSummary:
     return PinSummary(
         id=row["id"],
         lang=row["lang"],
@@ -116,6 +118,10 @@ def summary(row: sqlite3.Row, viewer_id: int | None) -> PinSummary:
         private=bool(row["private"]),
         story_format=row["story_format"],
         mine=bool(viewer_id and row["user_id"] == viewer_id),
+        can_edit=bool(
+            viewer_id
+            and (row["user_id"] == viewer_id or viewer_admin)
+        ),
         suspended=bool(row["suspended"]),
     )
 
@@ -181,8 +187,10 @@ def render_row(row: dict) -> str:
     return ""
 
 
-def detail(row: sqlite3.Row, viewer_id: int | None) -> PinDetail:
-    base = summary(row, viewer_id)
+def detail(
+    row: sqlite3.Row, viewer_id: int | None, viewer_admin: bool = False
+) -> PinDetail:
+    base = summary(row, viewer_id, viewer_admin)
     rows = story_lib.rows_of(row["story"], row["story_format"])
     rendered = "".join(render_row(item) for item in rows)
     story_rows = []
@@ -345,13 +353,14 @@ def _own(
     pin_id: int,
     user_id: int,
     allow_suspended: bool = False,
+    is_admin: bool = False,
 ) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM pins WHERE id = ?", (pin_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Pin not found")
-    if row["user_id"] != user_id:
+    if row["user_id"] != user_id and not is_admin:
         raise HTTPException(status_code=403, detail="That pin belongs to somebody else")
-    if row["suspended"] and not allow_suspended:
+    if row["suspended"] and not allow_suspended and not is_admin:
         raise HTTPException(
             status_code=403,
             detail="This pin is suspended while a report is investigated",
@@ -366,7 +375,10 @@ def _delete_pin(conn: sqlite3.Connection, pin_id: int, user: sqlite3.Row) -> Non
     than leaving an unresolvable report behind. Reporters are told through the
     normal internal messages.
     """
-    row = _own(conn, pin_id, user["id"], allow_suspended=True)
+    row = _own(
+        conn, pin_id, user["id"], allow_suspended=True,
+        is_admin=bool(user["is_admin"]),
+    )
     reports = conn.execute(
         """
         SELECT id, reporter_id, pin_title
@@ -391,7 +403,8 @@ def _delete_pin(conn: sqlite3.Connection, pin_id: int, user: sqlite3.Row) -> Non
             report["reporter_id"],
             None,
             f'The pin "{report["pin_title"] or row["title"]}" was deleted by '
-            "its owner, so your report has been closed.",
+            + ("an administrator" if user["is_admin"] else "its owner")
+            + ", so your report has been closed.",
         )
     conn.execute("DELETE FROM pins WHERE id = ?", (pin_id,))
     conn.commit()
@@ -443,9 +456,12 @@ def list_pins(
     selected_seed = seed or secrets.token_hex(8)
 
     viewer_id = user["id"] if user else None
+    viewer_admin = bool(user and user["is_admin"])
     where: list[str] = []
     params: list[float | int] = []
-    if viewer_id:
+    if viewer_admin:
+        pass
+    elif viewer_id:
         where.append("(p.suspended = 0 OR p.user_id = ?)")
         params.append(viewer_id)
         where.append("(p.private = 0 OR p.user_id = ?)")
@@ -491,7 +507,7 @@ def list_pins(
         chosen.extend(bucket[: max(0, limit - len(chosen))])
 
     return PinPage(
-        pins=[summary(row, viewer_id) for row in chosen],
+        pins=[summary(row, viewer_id, viewer_admin) for row in chosen],
         has_more=len(rows) > len(chosen),
         total=len(rows),
         limit=limit,
@@ -504,13 +520,14 @@ def get_pin(pin_id: int, conn: DB, user: CurrentUser) -> PinDetail:
     purge_empty_pins(conn)
     row = _fetch(conn, pin_id)
     viewer_id = user["id"] if user else None
+    viewer_admin = bool(user and user["is_admin"])
     if (
         row is None
-        or (row["suspended"] and row["user_id"] != viewer_id)
-        or (row["private"] and row["user_id"] != viewer_id)
+        or (row["suspended"] and row["user_id"] != viewer_id and not viewer_admin)
+        or (row["private"] and row["user_id"] != viewer_id and not viewer_admin)
     ):
         raise HTTPException(status_code=404, detail="Pin not found")
-    return detail(row, viewer_id)
+    return detail(row, viewer_id, viewer_admin)
 
 
 @router.get("/tags", response_model=list[TagCount])
@@ -544,9 +561,12 @@ def list_tags(
         raise HTTPException(status_code=400, detail="west must not exceed east")
 
     viewer_id = user["id"] if user else None
+    viewer_admin = bool(user and user["is_admin"])
     where: list[str] = []
     params: list[float | int] = []
-    if viewer_id:
+    if viewer_admin:
+        pass
+    elif viewer_id:
         where.append("(p.suspended = 0 OR p.user_id = ?)")
         params.append(viewer_id)
         where.append("(p.private = 0 OR p.user_id = ?)")
@@ -612,12 +632,16 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
     pin_id = cursor.lastrowid
     _set_tags(conn, pin_id, tags)
     conn.commit()
-    return detail(_fetch(conn, pin_id), user["id"])
+    return detail(
+        _fetch(conn, pin_id), user["id"], bool(user["is_admin"])
+    )
 
 
 @router.patch("/pins/{pin_id}", response_model=PinDetail)
 def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDetail:
-    row = _own(conn, pin_id, user["id"])
+    row = _own(
+        conn, pin_id, user["id"], is_admin=bool(user["is_admin"])
+    )
     data = payload.model_dump(exclude_unset=True)
 
     latitude = data.get("latitude", row["latitude"])
@@ -650,7 +674,9 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
     if "tags" in data:
         _set_tags(conn, pin_id, data["tags"])
     conn.commit()
-    return detail(_fetch(conn, pin_id), user["id"])
+    return detail(
+        _fetch(conn, pin_id), user["id"], bool(user["is_admin"])
+    )
 
 
 @router.post("/pins/{pin_id}/update", response_model=PinDetail)

@@ -428,6 +428,7 @@
     variable PinLongitude
     variable PinZoom
     variable Suspended
+    variable CanEdit
     variable Moving
     variable MoveLatitude
     variable MoveLongitude
@@ -437,7 +438,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 3ab18aff
+!! @hash 08a1b4f1
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -2597,9 +2598,9 @@ UploadFailed:
 ShowReadFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `inline-block`
-    if Mine
+    if CanEdit
     begin
-        if Suspended
+        if Suspended and not IsAdmin
         begin
             set the style `display` of EditButton to `none`
             set the style `display` of MoveButton to `none`
@@ -2639,7 +2640,7 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 6337e5ca
+!! @hash 87a38eb4
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
@@ -3586,7 +3587,7 @@ SendPinMessage:
 !!
 !! The map is centred on the pin at its present zoom, all other markers are removed, and the Done/Cancel bar appears below the map. Taps on the map are intercepted by `NewPin` and move the one marker.
 StartMove:
-    if not Mine stop
+    if not CanEdit stop
     if PinLatitude is empty stop
     set Moving
     put the latitude of Map into MoveOldLatitude
@@ -3612,7 +3613,7 @@ StartMove:
     set the title of MoveMarker to Title
     set the color of MoveMarker to `#00ff00`
     stop
-!! @hash 47f4da85
+!! @hash 79cd71f9
 !!!
 !! Save the pin's new location and leave the move view.
 FinishMove:
@@ -3657,6 +3658,7 @@ FinishMove:
     clear Mine
     clear PinIdText
     clear Suspended
+    clear CanEdit
     set the style `display` of StoryIdLine to `none`
     set the style `display` of StoryWarning to `none`
     set the content of StoryTitle to `Here On The Map`
@@ -3672,7 +3674,7 @@ FinishMove:
     update Map
     fork to ScanPins
     stop
-!! @hash 7b9a8ac2
+!! @hash 91edcc08
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:
@@ -3756,6 +3758,7 @@ LoadSelected:
     clear PinLongitude
     clear PinZoom
     clear Suspended
+    clear CanEdit
     set the style `display` of StoryIdLine to `none`
     set the style `display` of StoryWarning to `none`
     set the style `display` of EditForm to `none`
@@ -3780,6 +3783,7 @@ LoadSelected:
     put property `longitude` of Pin into PinLongitude
     put property `zoom` of Pin into PinZoom
     put property `suspended` of Pin into Suspended
+    put property `can_edit` of Pin into CanEdit
     put Selected into PinIdText
     if Mine
         set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText cat ` · ` cat property `zoom` of T cat ` ` cat PinZoom
@@ -3788,7 +3792,13 @@ LoadSelected:
     set the content of CopyIdButton to property `copy` of T
     set the style `display` of StoryIdLine to `flex`
     if Suspended
+    begin
+        if IsAdmin
+            set the content of StoryWarning to property `suspendedWarningAdmin` of T
+        else
+            set the content of StoryWarning to property `suspendedWarning` of T
         set the style `display` of StoryWarning to `block`
+    end
     gosub SetStoryTitle
     remove attribute `data-markdown` of StoryText
     if StoryHTML is empty
@@ -3797,7 +3807,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 8a3da077
+!! @hash c01457b5
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -3806,7 +3816,7 @@ LoadSelected:
 !! The private checkbox and tags reflect the record; `OpenRow` starts on the first row so the shape of the story is visible at once.
 StartEdit:
     if not LoggedIn stop
-    if not Mine stop
+    if not CanEdit stop
     gosub SaveMapView
     set the style `display` of HelpButton to `none`
     set the style `display` of MessageButton to `none`
@@ -3987,7 +3997,7 @@ SavePin:
 
 DeletePin:
     if not LoggedIn stop
-    if not Mine stop
+    if not CanEdit stop
     put property `deleteConfirm` of T into Prompt
     if confirm Prompt
     begin
@@ -4005,6 +4015,7 @@ DeletePin:
         clear PinIdText
         clear PinZoom
         clear Suspended
+        clear CanEdit
         set the style `display` of StoryIdLine to `none`
         set the style `display` of StoryWarning to `none`
         set the style `display` of EditForm to `none`
@@ -4017,7 +4028,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash 43e1484c
+!! @hash 95a293fb
 !!!
 !! Create a pin where the reader clicked.
 !!

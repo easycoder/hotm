@@ -1,7 +1,7 @@
 # Change
 
-**Reload the page (or close or reopen the installed app).** An owner can now delete a suspended pin.
+**Reload the page (or close or reopen the installed app).** Administrators can now see every pin and edit, move or delete any of them.
 
-- The orange warning explains that editing and moving are blocked but deletion is allowed; **Delete** appears for the owner.
-- Deleting a suspended or reported pin closes every open/pending report for it: status becomes dismissed, `resolved_at` is set, `pin_id` becomes null, and each reporter gets a standard internal message from the owner saying the pin was deleted.
-- 50 API tests pass; `asdoc-check` is clean. Local UI check: delete was offered on an orange suspended pin, the pin disappeared, its report became dismissed and the reporter's message arrived.
+- Admin map, pin and tag reads include private and suspended pins. The viewer returns `can_edit: true`, so Edit, Move and Delete appear on other people's pins, including suspended ones, with an admin-specific suspension warning.
+- The API lets an admin update or delete any pin; deleting still closes open/pending reports and messages their reporters, now saying an administrator deleted the pin when that is the case.
+- 51 API tests pass; `asdoc-check` is clean. Local admin UI check: a suspended pin owned by someone else appeared orange, showed the admin warning, and Edit/Move/Delete were available.

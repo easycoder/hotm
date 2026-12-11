@@ -1598,3 +1598,71 @@ def test_owner_delete_closes_open_reports(client):
     login(client, admin_email)
     assert client.get("/reports").json()[0]["status"] == "dismissed"
     client.post("/auth/logout")
+
+
+def test_admin_can_see_edit_and_delete_any_pin(client):
+    client.post("/auth/logout")
+    admin_email = "all-pins-admin@example.test"
+    owner_email = "all-pins-owner@example.test"
+
+    register(client, admin_email)
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 0")
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
+        conn.commit()
+
+    register(client, owner_email)
+    auth._attempts.clear()
+    login(client, owner_email)
+    public = client.post(
+        "/pins",
+        json={
+            "latitude": 14, "longitude": 14, "zoom": 4,
+            "title": "Admin public pin", "tags": ["test"],
+        },
+    ).json()
+    private = client.post(
+        "/pins",
+        json={
+            "latitude": 15, "longitude": 15, "zoom": 4,
+            "title": "Admin private pin", "tags": ["test"],
+            "private": True,
+        },
+    ).json()
+    suspended = client.post(
+        "/pins",
+        json={
+            "latitude": 16, "longitude": 16, "zoom": 4,
+            "title": "Admin suspended pin", "tags": ["test"],
+        },
+    ).json()
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE pins SET suspended = 1 WHERE id = ?", (suspended["id"],)
+        )
+        conn.commit()
+    client.post("/auth/logout")
+
+    auth._attempts.clear()
+    login(client, admin_email)
+    for pin in (public, private, suspended):
+        response = client.get(f"/pins/{pin['id']}")
+        assert response.status_code == 200, response.text
+        assert response.json()["can_edit"] is True
+    assert client.get(f"/pins/{suspended['id']}").json()["suspended"] is True
+
+    changed = client.patch(
+        f"/pins/{public['id']}", json={"title": "Admin changed this"}
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["title"] == "Admin changed this"
+    assert changed.json()["can_edit"] is True
+    assert client.patch(
+        f"/pins/{suspended['id']}", json={"title": "Admin edited suspended"}
+    ).status_code == 200
+
+    assert client.post(f"/pins/{private['id']}/delete").status_code == 200
+    assert client.get(f"/pins/{private['id']}").status_code == 404
+    assert client.post(f"/pins/{suspended['id']}/delete").status_code == 200
+    assert client.get(f"/pins/{suspended['id']}").status_code == 404
+    client.post("/auth/logout")
