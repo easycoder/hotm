@@ -38,6 +38,8 @@ esac
 RSYNC=(rsync -av --delete --chmod=D755,F644
     --exclude '.DS_Store'
     --exclude '.dh-diag'
+    --exclude '*.kate-swp'
+    --exclude 'splash-old.jpg'
     --exclude 'config.production.json')
 
 if [ -n "${DRY_RUN:-}" ]; then

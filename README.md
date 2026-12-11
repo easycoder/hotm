@@ -65,7 +65,9 @@ that run full width, sit beside their text, or are centred. Opening a pin puts
 the story on the whole panel, with Close, Edit and Delete fixed at the bottom;
 the map returns when you close it. Images are resized and stripped of metadata
 in the browser before they are uploaded, and the 20 most-used tags are offered
-as tappable chips. Keep a pin private if you prefer.
+as tappable chips. Keep a pin private if you prefer. **Send a message** under
+the map opens a contact panel; the message is stored and emailed to the map's
+owner.
 
 The UI is an installable PWA: add it to a phone's home screen and the shell
 opens offline. Pins, photographs and map tiles still need the network.
@@ -73,8 +75,8 @@ opens offline. Pins, photographs and map tiles still need the network.
 Empty pins are removed lazily: when pins are next read, any pin older than 30
 days with no story is deleted. The 2019 archive's empty placeholders were
 cleared this way, leaving the pins that carry a story. The opening splash uses
-the archive's original artwork as a placeholder until commissioned art replaces
-it.
+an AI-generated scene in place of the archive's potentially copyrighted
+artwork.
 
 Pin selection follows the zoom: pins at a lower zoom are ignored, so a country
 disappears when you zoom in. Pins are filled from the current level upward,

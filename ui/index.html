@@ -11,7 +11,7 @@
     <title>Here On The Map</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <link rel="preload" as="image" href="splash.jpg" fetchpriority="high">
+    <link rel="preload" as="image" href="splash-2026.jpg" fetchpriority="high">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <style>
@@ -263,6 +263,24 @@
             outline: 3px solid #0b5cad;
             outline-offset: 3px;
         }
+        .story-message {
+            display: inline-block;
+            margin-top: 1.2em;
+            margin-left: 0.4em;
+            padding: 0.55em 0.9em;
+            border: 1px solid #c9c3b6;
+            border-radius: 6px;
+            background: #fff;
+            color: #1d1d1b;
+            font: inherit;
+            font-size: 90%;
+            cursor: pointer;
+        }
+        .story-message:hover { background: #f1eee6; }
+        .story-message:focus-visible {
+            outline: 3px solid #0b5cad;
+            outline-offset: 3px;
+        }
 
         .story-footer {
             display: flex;
@@ -390,7 +408,7 @@
 </head>
 <body>
     <div id="splash" class="splash" role="region" aria-label="Welcome to Here On The Map">
-        <img class="splash-image" src="splash.jpg" alt="A young woman sits on a rock, looking out over a mountain gorge." fetchpriority="high">
+        <img class="splash-image" src="splash-2026.jpg" alt="A young woman sits on a rock, looking out over a mountain gorge." fetchpriority="high">
         <div class="splash-copy">
             <p class="splash-title">Here On The Map</p>
             <p class="splash-slogan">Every place has a story.</p>

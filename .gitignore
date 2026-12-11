@@ -13,3 +13,4 @@ deploy/deploy-api.conf
 api/seed/legacy-private.json
 api/seed/media/legacy/2019/036/1/Our-house/
 api/seed/media/uploads/
+/api/mail.log

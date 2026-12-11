@@ -139,6 +139,20 @@ class PinUpdate(BaseModel):
         return value
 
 
+class MessageIn(BaseModel):
+    message: str
+    pin_id: int | None = None
+
+
+class MessageOut(BaseModel):
+    id: int
+    pin_id: int | None = None
+    to_email: str = ""
+    body: str
+    emailed: bool = False
+    created_at: str
+
+
 class Ok(BaseModel):
     ok: bool = True
     message: str | None = None

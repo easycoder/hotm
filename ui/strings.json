@@ -91,7 +91,18 @@
   "uploadWait": "Wait for the picture to finish uploading.",
   "titleRequired": "Give the pin a title.",
   "popularTags": "Popular tags",
-  "tagsMax": "A pin can have at most five tags."
+  "tagsMax": "A pin can have at most five tags.",
+  "messageButton": "Send a message",
+  "messageTitle": "Send a message",
+  "messageHint": "This goes to the person who runs this map. Add an email address if you want a reply. Please do not share a home address, school or phone number.",
+  "messagePlaceholder": "Write your message",
+  "messageSend": "Send",
+  "messageSending": "Sending…",
+  "messageThanks": "Thank you. Your message has been sent.",
+  "messageEmpty": "Write a message before sending.",
+  "messageTooLong": "Keep the message under 2000 characters.",
+  "messageFailed": "The message could not be sent. Please try again.",
+  "messageWait": "Too many messages. Please wait a few minutes."
  },
  "fr": {
   "login": "Se connecter",
@@ -185,7 +196,18 @@
   "uploadWait": "Attendez la fin de l'envoi de la photo.",
   "titleRequired": "Donnez un titre à l'épingle.",
   "popularTags": "Étiquettes populaires",
-  "tagsMax": "Une épingle peut avoir au plus cinq étiquettes."
+  "tagsMax": "Une épingle peut avoir au plus cinq étiquettes.",
+  "messageButton": "Envoyer un message",
+  "messageTitle": "Envoyer un message",
+  "messageHint": "Ce message va à la personne qui gère cette carte. Ajoutez une adresse e-mail si vous voulez une réponse. Ne partagez pas d’adresse, d’école ou de numéro de téléphone.",
+  "messagePlaceholder": "Écrivez votre message",
+  "messageSend": "Envoyer",
+  "messageSending": "Envoi…",
+  "messageThanks": "Merci. Votre message a été envoyé.",
+  "messageEmpty": "Écrivez un message avant d’envoyer.",
+  "messageTooLong": "Gardez le message sous 2000 caractères.",
+  "messageFailed": "Le message n’a pas pu être envoyé. Veuillez réessayer.",
+  "messageWait": "Trop de messages. Veuillez patienter quelques minutes."
  },
  "de": {
   "login": "Anmelden",
@@ -279,7 +301,18 @@
   "uploadWait": "Warten Sie, bis das Bild hochgeladen ist.",
   "titleRequired": "Geben Sie der Markierung einen Titel.",
   "popularTags": "Beliebte Schlagwörter",
-  "tagsMax": "Eine Markierung kann höchstens fünf Schlagwörter haben."
+  "tagsMax": "Eine Markierung kann höchstens fünf Schlagwörter haben.",
+  "messageButton": "Nachricht senden",
+  "messageTitle": "Nachricht senden",
+  "messageHint": "Diese Nachricht geht an die Person, die diese Karte betreibt. Fügen Sie eine E-Mail-Adresse hinzu, wenn Sie eine Antwort möchten. Bitte teilen Sie keine Adresse, Schule oder Telefonnummer.",
+  "messagePlaceholder": "Schreiben Sie Ihre Nachricht",
+  "messageSend": "Senden",
+  "messageSending": "Wird gesendet…",
+  "messageThanks": "Danke. Ihre Nachricht wurde gesendet.",
+  "messageEmpty": "Schreiben Sie eine Nachricht, bevor Sie senden.",
+  "messageTooLong": "Die Nachricht darf höchstens 2000 Zeichen haben.",
+  "messageFailed": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+  "messageWait": "Zu viele Nachrichten. Bitte warten Sie einige Minuten."
  },
  "it": {
   "login": "Accedi",
@@ -373,7 +406,18 @@
   "uploadWait": "Attendi il completamento del caricamento.",
   "titleRequired": "Dai un titolo alla puntina.",
   "popularTags": "Etichette popolari",
-  "tagsMax": "Una puntina può avere al massimo cinque etichette."
+  "tagsMax": "Una puntina può avere al massimo cinque etichette.",
+  "messageButton": "Invia un messaggio",
+  "messageTitle": "Invia un messaggio",
+  "messageHint": "Questo messaggio va alla persona che gestisce questa mappa. Aggiungi un indirizzo e-mail se vuoi una risposta. Non condividere indirizzo, scuola o numero di telefono.",
+  "messagePlaceholder": "Scrivi il tuo messaggio",
+  "messageSend": "Invia",
+  "messageSending": "Invio…",
+  "messageThanks": "Grazie. Il tuo messaggio è stato inviato.",
+  "messageEmpty": "Scrivi un messaggio prima di inviare.",
+  "messageTooLong": "Mantieni il messaggio sotto i 2000 caratteri.",
+  "messageFailed": "Non è stato possibile inviare il messaggio. Riprova.",
+  "messageWait": "Troppi messaggi. Attendi qualche minuto."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -467,7 +511,18 @@
   "uploadWait": "Espera a que termine la subida de la foto.",
   "titleRequired": "Ponle un título al marcador.",
   "popularTags": "Etiquetas populares",
-  "tagsMax": "Un marcador puede tener como máximo cinco etiquetas."
+  "tagsMax": "Un marcador puede tener como máximo cinco etiquetas.",
+  "messageButton": "Enviar un mensaje",
+  "messageTitle": "Enviar un mensaje",
+  "messageHint": "Este mensaje va a la persona que gestiona este mapa. Añade un correo electrónico si quieres una respuesta. No compartas tu dirección, colegio ni número de teléfono.",
+  "messagePlaceholder": "Escribe tu mensaje",
+  "messageSend": "Enviar",
+  "messageSending": "Enviando…",
+  "messageThanks": "Gracias. Tu mensaje se ha enviado.",
+  "messageEmpty": "Escribe un mensaje antes de enviar.",
+  "messageTooLong": "Mantén el mensaje por debajo de 2000 caracteres.",
+  "messageFailed": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
+  "messageWait": "Demasiados mensajes. Espera unos minutos."
  },
  "pt": {
   "login": "Entrar",
@@ -561,6 +616,17 @@
   "uploadWait": "Aguarde o fim do carregamento da fotografia.",
   "titleRequired": "Dê um título ao marcador.",
   "popularTags": "Etiquetas populares",
-  "tagsMax": "Um marcador pode ter no máximo cinco etiquetas."
+  "tagsMax": "Um marcador pode ter no máximo cinco etiquetas.",
+  "messageButton": "Enviar uma mensagem",
+  "messageTitle": "Enviar uma mensagem",
+  "messageHint": "Esta mensagem vai para a pessoa que gere este mapa. Acrescente um email se quiser uma resposta. Não partilhe a sua morada, escola ou número de telefone.",
+  "messagePlaceholder": "Escreva a sua mensagem",
+  "messageSend": "Enviar",
+  "messageSending": "A enviar…",
+  "messageThanks": "Obrigado. A sua mensagem foi enviada.",
+  "messageEmpty": "Escreva uma mensagem antes de enviar.",
+  "messageTooLong": "Mantenha a mensagem abaixo dos 2000 caracteres.",
+  "messageFailed": "Não foi possível enviar a mensagem. Tente novamente.",
+  "messageWait": "Demasiadas mensagens. Aguarde alguns minutos."
  }
 }

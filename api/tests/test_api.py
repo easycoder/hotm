@@ -23,12 +23,13 @@ os.environ["HOTM_UI_ORIGIN"] = "http://localhost:8080"
 os.environ["HOTM_UI_URL"] = "https://example.test"
 os.environ["HOTM_MAIL_LOG"] = str(TMP / "mail.log")
 os.environ["HOTM_SMTP_HOST"] = ""
+os.environ["HOTM_ADMIN_ALERT_EMAIL"] = "admin@example.test"
 os.environ["HOTM_PRIVATE_SEED"] = str(TMP / "no-private-seed.json")
 os.environ["HOTM_EMPTY_PIN_DAYS"] = "36500"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, db, usage  # noqa: E402
+from app import auth, db, messages, usage  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -47,6 +48,7 @@ def client():
 @pytest.fixture(autouse=True)
 def clear_rate_limits():
     auth._attempts.clear()
+    messages._attempts.clear()
 
 
 def pin_id(title: str) -> int:
@@ -834,3 +836,94 @@ def test_version_two_rows_become_the_editor_styles(client):
     assert [r.get("markdown") for r in rows[1:3]] == ["One paragraph.", "Two paragraphs."]
     assert rows[3]["markdown"] == "**Population:** 68,000"
     assert rows[4]["markdown"] == "[Wikipedia](https://example.com)"
+
+
+def test_contact_message_is_emailed_and_stored(client):
+    email = "contact-admin@example.test"
+    register(client, email)
+    login(client, email)
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (email,))
+        conn.commit()
+
+    response = client.post("/messages", json={"message": "Hello from the contact form"})
+    assert response.status_code == 200, response.text
+
+    log = (TMP / "mail.log").read_text(encoding="utf-8")
+    assert "To: admin@example.test" in log
+    assert "Hello from the contact form" in log
+
+    inbox = client.get("/admin/messages")
+    assert inbox.status_code == 200, inbox.text
+    rows = inbox.json()
+    assert any(
+        row["body"] == "Hello from the contact form"
+        and row["to_email"] == "admin@example.test"
+        and row["emailed"] is True
+        for row in rows
+    )
+
+
+def test_contact_message_about_a_pin_reaches_its_owner(client):
+    owner = "pin-owner@example.test"
+    register(client, owner)
+    login(client, owner)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 7,
+            "longitude": 7,
+            "zoom": 4,
+            "title": "A pin to ask about",
+            "tags": ["test"],
+        },
+    ).json()
+    client.post("/auth/logout")
+
+    response = client.post(
+        "/messages",
+        json={"message": "A question about your pin", "pin_id": pin["id"]},
+    )
+    assert response.status_code == 200, response.text
+
+    block = (TMP / "mail.log").read_text(encoding="utf-8").rsplit("=== ", 1)[-1]
+    assert f"To: {owner}" in block
+    assert "A pin to ask about" in block
+    assert "A question about your pin" in block
+
+
+def test_contact_message_checks_and_rate_limit(client):
+    client.post("/auth/logout")
+    assert client.post("/messages", json={"message": "   "}).status_code == 400
+    assert client.post("/messages", json={"message": "x" * 2001}).status_code == 400
+
+    messages._attempts.clear()
+    for index in range(3):
+        response = client.post("/messages", json={"message": f"Rate test {index}"})
+        assert response.status_code == 200, response.text
+    assert client.post("/messages", json={"message": "One too many"}).status_code == 429
+
+
+def test_contact_message_cannot_address_a_private_pin(client):
+    with db.connect() as conn:
+        owner = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        cursor = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format, private)
+            VALUES (?, 8, 8, 4, 'A private contact pin', '', 'markdown', 1)
+            """,
+            (owner,),
+        )
+        private_id = cursor.lastrowid
+        conn.commit()
+    try:
+        response = client.post(
+            "/messages",
+            json={"message": "Should not arrive", "pin_id": private_id},
+        )
+        assert response.status_code == 404
+    finally:
+        with db.connect() as conn:
+            conn.execute("DELETE FROM pins WHERE id = ?", (private_id,))
+            conn.commit()

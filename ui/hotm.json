@@ -9,7 +9,7 @@
   "position": "relative",
   "background": "#faf9f6",
   "color": "#1d1d1b",
-  "#": ["$Banner", "$FilterBar", "$MapPanel", "$Divider", "$StoryPanel", "$AuthOverlay"],
+  "#": ["$Banner", "$FilterBar", "$MapPanel", "$Divider", "$StoryPanel", "$AuthOverlay", "$MessageOverlay"],
 
   "$Banner": {
     "#element": "div",
@@ -441,5 +441,128 @@
     "@id": "auth-forgot-link",
     "@href": "#",
     "#content": "Forgot password?"
+  },
+
+  "$MessageOverlay": {
+    "#element": "div",
+    "@id": "message-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "message-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$MessagePanel"]
+  },
+
+  "$MessagePanel": {
+    "#element": "div",
+    "@id": "message-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "padding": "1.25em",
+    "width": "100%",
+    "max-width": "420px",
+    "max-height": "90vh",
+    "overflow-y": "auto",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": [
+      "$MessageTitle", "$MessageHint", "$MessageInput",
+      "$MessageFeedback", "$MessageButtons"
+    ]
+  },
+
+  "$MessageTitle": {
+    "#element": "div",
+    "@id": "message-title",
+    "#content": "Send a message",
+    "font-size": "120%",
+    "font-weight": "600",
+    "margin-bottom": "0.4em"
+  },
+
+  "$MessageHint": {
+    "#element": "div",
+    "@id": "message-hint",
+    "#content": "This goes to the person who runs this map. Add an email address if you want a reply.",
+    "font-size": "88%",
+    "line-height": "1.45",
+    "color": "#5b574f",
+    "margin-bottom": "0.6em"
+  },
+
+  "$MessageInput": {
+    "#element": "textarea",
+    "@id": "message-input",
+    "@rows": "5",
+    "@maxlength": "2000",
+    "@placeholder": "Write your message",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.5em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "min-height": "7em",
+    "resize": "vertical"
+  },
+
+  "$MessageFeedback": {
+    "#element": "div",
+    "@id": "message-feedback",
+    "@aria-live": "polite",
+    "@role": "status",
+    "min-height": "1.2em",
+    "line-height": "1.4",
+    "margin": "0.5em 0",
+    "color": "#a12222"
+  },
+
+  "$MessageButtons": {
+    "#element": "div",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "gap": "0.5em",
+    "margin-top": "0.4em",
+    "#": ["$MessageSend", "$MessageClose"]
+  },
+
+  "$MessageSend": {
+    "#element": "button",
+    "@id": "message-send",
+    "@type": "button",
+    "#content": "Send",
+    "padding": "0.5em 1em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "cursor": "pointer"
+  },
+
+  "$MessageClose": {
+    "#element": "button",
+    "@id": "message-close",
+    "@type": "button",
+    "#content": "Close",
+    "padding": "0.5em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "100%",
+    "cursor": "pointer"
   }
 }

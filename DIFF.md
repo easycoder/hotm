@@ -1,8 +1,9 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** The map now remembers its exact centre and zoom before the story viewer, the editor or the guide takes over, and returns to the same view afterwards — including after a reload or a trip to the guide.
+**Reload the page (or close and reopen the installed app).** The AI splash now has a versioned filename, so old image caches cannot keep showing the previous picture, and the map has a **Send a message** contact form.
 
-- A new `SaveMapView` routine reads the live centre and fractional zoom, stores them as `hotm.latitude`, `hotm.longitude` and `hotm.zoom`, and copies them onto the map's own record. `show Map` restores that record, so closing a pin used to jump back to the page-load view and then overwrite the saved place; it no longer does.
-- The viewer, the editor and **How to use this map** all save the view before they open. A settled pan or pinch saves it too.
-- The service-worker shell is now `v16`, so an installed app discards the old cached page.
-- Verified locally and live: pan/zoom, open and close a story, reload, and a guide round-trip all return to the same centre and zoom. The editor route was verified locally. `asdoc-check` reports no errors or warnings.
+- The splash is now `splash-2026.jpg`; `index.html` and the service worker use it, and the old `splash.jpg` stays as a fallback for already-cached pages. Splash images and `manual.html` are sent `Cache-Control: no-cache`, and the shell is at `v17`.
+- **Send a message** sits beside **How to use this map** under the map. It opens a panel with a text box and **Send**; the message is stored in the API and emailed to the map's owner (the first admin, or `HOTM_ADMIN_ALERT_EMAIL`). There is a 2000-character limit and a rate limit of three messages per ten minutes.
+- The API has `POST /messages` and an admin-only `GET /admin/messages` for the last 50 stored messages. A `pin_id` is accepted for the future pin-owner message, but the UI does not send one yet.
+- The manual's "If something goes wrong" section now tells readers to tap the button.
+- API tests: 39 pass. `asdoc-check` clean. Live: panel opens and validates, a test message was stored and relayed, and the new cache headers and `v17` shell are live.

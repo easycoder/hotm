@@ -18,6 +18,7 @@
     div StoryTitle
     div StoryText
     button HelpButton
+    button MessageButton
     div StoryActions
     div EditForm
     div EditTagsRow
@@ -93,6 +94,14 @@
     button AuthSendReset
     button AuthResetSubmit
     button AuthClose
+    div MessageOverlay
+    div MessagePanel
+    div MessageTitle
+    div MessageHint
+    textarea MessageInput
+    div MessageFeedback
+    button MessageSend
+    button MessageClose
     osm Map
     marker Marker
     variable Layout
@@ -180,6 +189,8 @@
     variable Password2
     variable AuthNotice
     variable StoryHTML
+    variable ContactBody
+    variable ContactSending
 
     variable MaxRows
     variable RowCount
@@ -229,7 +240,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash 8eb03a96
+!! @hash df5d61ce
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -272,8 +283,16 @@
     attach AuthSendReset to `auth-send-reset`
     attach AuthResetSubmit to `auth-reset-submit`
     attach AuthClose to `auth-close`
-!! @hash 6da564d9
-!! @verified 6da564d9
+    attach MessageOverlay to `message-overlay`
+    attach MessagePanel to `message-panel`
+    attach MessageTitle to `message-title`
+    attach MessageHint to `message-hint`
+    attach MessageInput to `message-input`
+    attach MessageFeedback to `message-feedback`
+    attach MessageSend to `message-send`
+    attach MessageClose to `message-close`
+!! @hash fa4e634a
+!! @verified fa4e634a
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -381,9 +400,9 @@
 !! @hash d07086a3
 !! @verified d07086a3
 !!!
-!! Build the story panel's read, edit and delete controls.
+!! Build the story panel's read, edit, delete and message controls.
 !!
-!! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
+!! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The guide and message buttons sit with the story, while the action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
     create StoryTitle in StoryHeader
     set attribute `id` of StoryTitle to `story-title`
     set the style of StoryTitle to `font-size:120%;font-weight:600;line-height:1.25;margin:0`
@@ -396,6 +415,10 @@
     set attribute `id` of HelpButton to `help-button`
     set attribute `class` of HelpButton to `story-help`
     set the content of HelpButton to `How to use this map`
+    create MessageButton in StoryBody
+    set attribute `id` of MessageButton to `message-button`
+    set attribute `class` of MessageButton to `story-message`
+    set the content of MessageButton to property `messageButton` of T
 
     create StoryActions in StoryPanel
     set attribute `id` of StoryActions to `story-actions`
@@ -465,9 +488,9 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash a37e72d0
+!! @hash 3533c514
 !!!
-!! Put the account and sign-in words into the chosen language.
+!! Put the account, sign-in and message words into the chosen language.
 !!
 !! These elements come from the layout with English defaults; this is where they take the chosen language. The dynamic titles and messages are replaced again whenever the overlay changes mode.
     set the content of AccountButton to property `login` of T
@@ -484,12 +507,17 @@
     set the content of AuthClose to property `close` of T
     set the content of AuthSwitch to property `createAccountLink` of T
     set the content of AuthForgotLink to property `forgotPassword` of T
-!! @hash 0504564a
-!! @verified 0504564a
+    set the content of MessageTitle to property `messageTitle` of T
+    set the content of MessageHint to property `messageHint` of T
+    set the content of MessageSend to property `messageSend` of T
+    set the content of MessageClose to property `close` of T
+    set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
+!! @hash 1b3335a6
+!! @verified 1b3335a6
 !!!
 !! Wire every button and map event before anything is shown.
 !!
-!! A click on the map creates a pin when signed in and opens the account panel when not. Moving and zooming update the banner's readout, remember the zoom, and ask for a new pin set; a marker opens its story. Returning to the tab re-checks the session, so a verification completed in another tab signs this one in.
+!! A click on the map creates a pin when signed in and opens the account panel when not. Moving and zooming update the banner's readout, remember the zoom, and ask for a new pin set; a marker opens its story. The message button opens the contact panel, and returning to the tab re-checks the session, so a verification completed in another tab signs this one in.
     on move Map go to MapMoved
     on zoom Map go to MapMoved
     on click Marker go to ShowPin
@@ -507,6 +535,9 @@
     on click AuthSwitch go to SwitchAuth
     on click AuthForgotLink go to ForgotAuth
     on click HelpButton go to OpenManual
+    on click MessageButton go to OpenMessage
+    on click MessageClose go to CloseMessage
+    on click MessageSend go to SendMessage
     on click CloseButton go to ClosePin
     on click EditButton go to StartEdit
     on click DeleteButton go to DeletePin
@@ -528,7 +559,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 3564a4ee
+!! @hash 3b20486c
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -974,11 +1005,12 @@ DoLogout:
     set the style `display` of StoryText to `block`
     remove attribute `class` of Page
     set the style `display` of HelpButton to `inline-block`
+    set the style `display` of MessageButton to `inline-block`
     clear Selected
     show Map
     go to QueueScan
     stop
-!! @hash b76c6728
+!! @hash cc717fad
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -1944,6 +1976,66 @@ OpenManual:
 
 !! @hash d4a8d9e1
 !!!
+!! Open the message panel with a clean status line, keeping any draft.
+OpenMessage:
+    set the content of MessageFeedback to ``
+    set the style `color` of MessageFeedback to `#a12222`
+    set the style `display` of MessageSend to `inline-block`
+    set the content of MessageSend to property `messageSend` of T
+    set the style `display` of MessageOverlay to `flex`
+    stop
+!! @hash 6755c71f
+!!!
+!! Close the message panel without losing what is in it, in case the reader reopens it.
+CloseMessage:
+    set the style `display` of MessageOverlay to `none`
+    stop
+!! @hash 0b4bf3be
+!!!
+!! Send the message to the map's owner and report what happened.
+!!
+!! The text is trimmed first, so spaces alone are not a message. The Send button steps aside while the request is in flight, and a failure leaves the text in place for another try. A future pin message can add a pin id to the same payload.
+SendMessage:
+    if ContactSending stop
+    put the content of MessageInput into ContactBody
+    put trim ContactBody into ContactBody
+    if ContactBody is empty
+    begin
+        set the content of MessageFeedback to property `messageEmpty` of T
+        set the style `color` of MessageFeedback to `#a12222`
+        stop
+    end
+    if the length of ContactBody is greater than 2000
+    begin
+        set the content of MessageFeedback to property `messageTooLong` of T
+        set the style `color` of MessageFeedback to `#a12222`
+        stop
+    end
+    set ContactSending
+    set the style `display` of MessageSend to `none`
+    set the content of MessageFeedback to property `messageSending` of T
+    set the style `color` of MessageFeedback to `#5b574f`
+    put `` into Payload
+    set property `message` of Payload to ContactBody
+    rest post Payload to Api cat `/messages` on failure go to MessageFailed
+    clear ContactSending
+    set the content of MessageFeedback to property `messageThanks` of T
+    set the style `color` of MessageFeedback to `#2f6b2f`
+    set the content of MessageInput to ``
+    set the style `display` of MessageSend to `none`
+    stop
+
+MessageFailed:
+    clear ContactSending
+    if the error includes `429`
+        set the content of MessageFeedback to property `messageWait` of T
+    else
+        set the content of MessageFeedback to property `messageFailed` of T
+    set the style `color` of MessageFeedback to `#a12222`
+    set the style `display` of MessageSend to `inline-block`
+    stop
+!! @hash 8d7ca2bd
+!!!
 !! Leave the pin and bring the map back.
 ClosePin:
     clear Selected
@@ -1955,11 +2047,12 @@ ClosePin:
     set the content of EditorMessage to ``
     remove attribute `class` of Page
     set the style `display` of HelpButton to `inline-block`
+    set the style `display` of MessageButton to `inline-block`
     gosub HideFooter
     show Map
     stop
 
-!! @hash 699e9c6f
+!! @hash ffab3f63
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
 !!
@@ -1973,6 +2066,7 @@ LoadSelected:
     gosub SaveMapView
     set attribute `class` of Page to `viewing`
     set the style `display` of HelpButton to `none`
+    set the style `display` of MessageButton to `none`
     clear Mine
     gosub HideFooter
     set the content of StoryTitle to property `loading` of T
@@ -2003,7 +2097,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash 5b1f76f8
+!! @hash 6fd88494
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -2015,6 +2109,7 @@ StartEdit:
     if not Mine stop
     gosub SaveMapView
     set the style `display` of HelpButton to `none`
+    set the style `display` of MessageButton to `none`
     set the content of EditTitle to Title
     if Private
         set attribute `checked` of EditPrivate
@@ -2211,12 +2306,13 @@ DeletePin:
         set the style `display` of StoryText to `block`
         remove attribute `class` of Page
         set the style `display` of HelpButton to `inline-block`
+        set the style `display` of MessageButton to `inline-block`
         clear Selected
         show Map
         go to QueueScan
     end
     stop
-!! @hash 7264c739
+!! @hash a46717c1
 !!!
 !! Create a pin where the reader clicked.
 !!

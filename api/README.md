@@ -198,6 +198,15 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /auth/lang` — the signed-in reader's language (`{"lang": "fr"}`).
 - `POST /auth/forgot`, `POST /auth/reset` — one-hour reset links.
 
+**Messages**
+
+- `POST /messages` — the public contact form: `{"message": "..."}`. Messages
+  go to the first admin user unless `HOTM_ADMIN_ALERT_EMAIL` is set. A future
+  pin message passes `pin_id` and reaches that pin's owner instead.
+- `GET /admin/messages` — the last 50 stored messages (admin only), including
+  whether the email was delivered. A row is written before the mail is tried,
+  so a mail failure does not lose the message.
+
 The browser runtime's `rest` vocabulary is GET and POST only, so update and
 delete have POST aliases beside the PATCH and DELETE routes. The UI uses the
 POST forms.

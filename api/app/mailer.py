@@ -110,3 +110,28 @@ def send_reset(to: str, name: str, token: str) -> None:
             "you can ignore this message.\n"
         ),
     )
+
+
+def send_contact(to: str, body: str, pin_title: str = "") -> None:
+    """Deliver one message from the map's contact form.
+
+    The form itself does not ask for the sender's address, so the body is the
+    only identity it carries. A pin title in the subject lets the owner see at
+    a glance which story a future pin message is about.
+    """
+    subject = "Here On The Map: new message"
+    about = ""
+    if pin_title:
+        title = " ".join(pin_title.split())[:100]
+        subject = f"Here On The Map: message about {title}"
+        about = f" about the pin '{title}'"
+    send_mail(
+        to,
+        subject,
+        (
+            f"A reader sent this message{about} from the map:\n\n"
+            f"{body}\n\n"
+            "This came from the contact form on Here On The Map. The form does "
+            "not ask for a reply address, so the message may not have one.\n"
+        ),
+    )
