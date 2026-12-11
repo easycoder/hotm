@@ -242,7 +242,7 @@ const AllSpeak_OSM = {
 						return;
 					}
 					const marker = L.marker([lat, lng], {
-						icon: AllSpeak_OSM.pinIcon(`#e03131`),
+						icon: AllSpeak_OSM.pinIcon(`#1d6fd8`),
 						interactive: false
 					}).addTo(mapRecord.map);
 					const element = marker.getElement();
