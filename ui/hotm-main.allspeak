@@ -2673,16 +2673,26 @@ ShowInboxButton:
     return
 !! @hash 352f0fea
 !!!
-!! Open the inbox and refresh the thread list.
+!! Open the inbox, refresh the thread list, and mark the unread messages read.
 !!
-!! Opening a thread marks only that thread read, so other conversations keep their notification count.
+!! Opening the reader is the reader's act of seeing the list, so the button count clears here. Opening a conversation still marks that thread read again.
 OpenInbox:
     if not LoggedIn stop
     set the style `display` of InboxOverlay to `flex`
     gosub RefreshInbox
     gosub FillInbox
+    if InboxUnread is greater than 0
+    begin
+        set Success
+        rest post to Api cat `/messages/read` on failure clear Success
+        if Success
+        begin
+            put 0 into InboxUnread
+            gosub ShowInboxButton
+        end
+    end
     stop
-!! @hash 77b0477e
+!! @hash 44a97ef1
 !!!
 !! Close the inbox.
 CloseInbox:
