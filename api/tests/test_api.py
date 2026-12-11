@@ -68,6 +68,14 @@ def last_token(kind: str) -> str:
     return match.group(1)
 
 
+def last_email_token() -> str:
+    text = (TMP / "mail.log").read_text(encoding="utf-8")
+    block = text.rsplit("=== ", 1)[-1]
+    match = re.search(r"\?email=([A-Za-z0-9_\-]+)", block)
+    assert match is not None, f"no email link in {block}"
+    return match.group(1)
+
+
 def register(
     client, email: str, password: str = "correct horse battery", username: str | None = None
 ) -> None:
@@ -206,6 +214,117 @@ def test_register_verify_login_logout(client):
 
     assert client.post("/auth/logout").status_code == 200
     assert client.get("/auth/me").status_code == 401
+
+
+def test_username_can_be_changed(client):
+    client.post("/auth/logout")
+    email = "rename-me@example.test"
+    register(client, email)
+    login(client, email)
+
+    changed = client.post("/auth/username", json={"username": "Renamed_Me"})
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["username"] == "renamed_me"
+    assert client.get("/auth/me").json()["username"] == "renamed_me"
+
+    register(client, "name-holder@example.test", username="name_holder")
+    login(client, email)
+    assert client.post("/auth/username", json={"username": "name_holder"}).status_code == 409
+    assert client.post("/auth/username", json={"username": "ab"}).status_code == 400
+    client.post("/auth/logout")
+
+
+def test_password_can_be_changed(client):
+    client.post("/auth/logout")
+    email = "change-password@example.test"
+    register(client, email)
+    login(client, email)
+
+    wrong = client.post(
+        "/auth/password",
+        json={"current_password": "not the password", "new_password": "new password 123"},
+    )
+    assert wrong.status_code == 403
+    short = client.post(
+        "/auth/password",
+        json={"current_password": "correct horse battery", "new_password": "short"},
+    )
+    assert short.status_code == 400
+    changed = client.post(
+        "/auth/password",
+        json={
+            "current_password": "correct horse battery",
+            "new_password": "new password 123",
+        },
+    )
+    assert changed.status_code == 200, changed.text
+
+    client.post("/auth/logout")
+    assert client.post(
+        "/auth/login", json={"email": email, "password": "correct horse battery"}
+    ).status_code == 401
+    login(client, email, "new password 123")
+    assert client.get("/auth/me").json()["email"] == email
+    client.post("/auth/logout")
+
+
+def test_email_change_is_confirmed_by_email(client):
+    client.post("/auth/logout")
+    old_email = "old-address@example.test"
+    new_email = "new-address@example.test"
+    register(client, old_email)
+    login(client, old_email)
+
+    wrong = client.post(
+        "/auth/email",
+        json={"email": new_email, "password": "not the password"},
+    )
+    assert wrong.status_code == 403
+    request = client.post(
+        "/auth/email",
+        json={"email": new_email, "password": "correct horse battery"},
+    )
+    assert request.status_code == 200, request.text
+    block = (TMP / "mail.log").read_text(encoding="utf-8").rsplit("=== ", 1)[-1]
+    assert f"To: {new_email}" in block
+    token = last_email_token()
+
+    # The old address still works until the new one is confirmed.
+    assert client.get("/auth/me").json()["email"] == old_email
+    client.post("/auth/logout")
+    login(client, old_email)
+    client.post("/auth/logout")
+
+    confirmed = client.post("/auth/email/confirm", json={"token": token})
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["email"] == new_email
+    assert client.post("/auth/email/confirm", json={"token": token}).status_code == 400
+
+    login(client, new_email)
+    assert client.get("/auth/me").json()["email"] == new_email
+    client.post("/auth/logout")
+    log = (TMP / "mail.log").read_text(encoding="utf-8")
+    assert "Your Here On The Map email was changed" in log
+
+
+def test_email_change_rejects_a_taken_address(client):
+    client.post("/auth/logout")
+    register(client, "address-owner@example.test")
+    client.post("/auth/logout")
+    register(client, "address-other@example.test")
+    login(client, "address-owner@example.test")
+
+    taken = client.post(
+        "/auth/email",
+        json={"email": "address-other@example.test", "password": "correct horse battery"},
+    )
+    assert taken.status_code == 409
+    same = client.post(
+        "/auth/email",
+        json={"email": "address-owner@example.test", "password": "correct horse battery"},
+    )
+    assert same.status_code == 400
+    client.post("/auth/logout")
 
 
 def test_usernames_are_unique_and_case_insensitive(client):

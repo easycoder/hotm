@@ -157,3 +157,32 @@ def send_contact(
             f"{reply_note}\n"
         ),
     )
+
+
+def send_email_change(to: str, name: str, token: str) -> None:
+    link = f"{settings.ui_url}/?email={token}"
+    send_mail(
+        to,
+        "Confirm your new Here On The Map email",
+        (
+            f"Hello {name},\n\n"
+            "Open this link to move your Here On The Map account to this "
+            "address:\n\n"
+            f"{link}\n\n"
+            "The link expires in 24 hours. Your current address keeps working "
+            "until you open it. If you did not ask for this, ignore this message.\n"
+        ),
+    )
+
+
+def send_email_changed(to: str, name: str, new_email: str) -> None:
+    send_mail(
+        to,
+        "Your Here On The Map email was changed",
+        (
+            f"Hello {name},\n\n"
+            "The email address on your Here On The Map account has been changed "
+            f"to {new_email}.\n\n"
+            "If you did not do this, contact the person who runs the map.\n"
+        ),
+    )

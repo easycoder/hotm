@@ -13,8 +13,26 @@ from fastapi import APIRouter, HTTPException, Request
 
 from . import security
 from .deps import DB, CurrentUser, User
-from .mailer import MailError, send_reset, send_verification
-from .models import EmailIn, LangIn, LoginIn, Ok, RegisterIn, ResetIn, TokenIn, UserOut
+from .mailer import (
+    MailError,
+    send_email_change,
+    send_email_changed,
+    send_reset,
+    send_verification,
+)
+from .models import (
+    EmailChangeIn,
+    EmailIn,
+    LangIn,
+    LoginIn,
+    Ok,
+    PasswordChangeIn,
+    RegisterIn,
+    ResetIn,
+    TokenIn,
+    UsernameChangeIn,
+    UserOut,
+)
 
 router = APIRouter()
 
@@ -51,6 +69,10 @@ def _lang(value: str | None) -> str:
 
 def _user_by_email(conn: sqlite3.Connection, email: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+
+def _full_user(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
 
 @router.post("/register", response_model=Ok)
@@ -197,6 +219,132 @@ def set_lang(payload: LangIn, user: User, conn: DB) -> UserOut:
     conn.commit()
     row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
     return _out(row)
+
+
+@router.post("/username", response_model=UserOut)
+def change_username(
+    payload: UsernameChangeIn, request: Request, conn: DB, user: User
+) -> UserOut:
+    _allow(request, "username", limit=5, window=300)
+    username = security.normalise_username(payload.username)
+    if not security.valid_username(username):
+        raise HTTPException(
+            status_code=400,
+            detail="A username of 3 to 24 letters, numbers, _ or - is required",
+        )
+    taken = conn.execute(
+        "SELECT id FROM users WHERE username = ? AND id <> ?",
+        (username, user["id"]),
+    ).fetchone()
+    if taken:
+        raise HTTPException(status_code=409, detail="That username is already taken")
+    try:
+        conn.execute(
+            "UPDATE users SET username = ? WHERE id = ?", (username, user["id"])
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as error:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409, detail="That username is already taken"
+        ) from error
+    row = _full_user(conn, user["id"])
+    return _out(row)
+
+
+@router.post("/password", response_model=Ok)
+def change_password(
+    payload: PasswordChangeIn, request: Request, conn: DB, user: User
+) -> Ok:
+    _allow(request, "password", limit=5, window=300)
+    row = _full_user(conn, user["id"])
+    if not security.verify_password(row["password_hash"], payload.current_password):
+        raise HTTPException(status_code=403, detail="The current password is not correct")
+    if not security.valid_password(payload.new_password):
+        raise HTTPException(
+            status_code=400, detail="The password must be 8 to 200 characters"
+        )
+    conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (security.hash_password(payload.new_password), user["id"]),
+    )
+    conn.execute("DELETE FROM tokens WHERE user_id = ? AND kind = 'reset'", (user["id"],))
+    conn.commit()
+    return Ok(message="Password changed.")
+
+
+@router.post("/email", response_model=Ok)
+def request_email_change(
+    payload: EmailChangeIn, request: Request, conn: DB, user: User
+) -> Ok:
+    _allow(request, "email", limit=3, window=300)
+    row = _full_user(conn, user["id"])
+    if not security.verify_password(row["password_hash"], payload.password):
+        raise HTTPException(status_code=403, detail="The current password is not correct")
+    new_email = security.normalise_email(payload.email)
+    if not security.valid_email(new_email):
+        raise HTTPException(status_code=400, detail="A valid email address is required")
+    if new_email == row["email"].lower():
+        raise HTTPException(status_code=400, detail="That is already your email address")
+    other = conn.execute(
+        "SELECT id FROM users WHERE email = ? AND id <> ?", (new_email, user["id"])
+    ).fetchone()
+    if other:
+        raise HTTPException(status_code=409, detail="That email address is already in use")
+
+    token = security.create_email_change(conn, user["id"], new_email)
+    conn.commit()
+    try:
+        send_email_change(new_email, row["name"], token)
+    except MailError as error:
+        conn.execute(
+            "DELETE FROM email_changes WHERE user_id = ? AND used_at IS NULL",
+            (user["id"],),
+        )
+        conn.commit()
+        raise HTTPException(
+            status_code=503,
+            detail="The confirmation email could not be sent",
+        ) from error
+    return Ok(message="Check the new address for a confirmation link.")
+
+
+@router.post("/email/confirm", response_model=UserOut)
+def confirm_email_change(payload: TokenIn, request: Request, conn: DB) -> UserOut:
+    _allow(request, "email-confirm", limit=10, window=300)
+    change = security.consume_email_change(conn, payload.token)
+    if change is None:
+        raise HTTPException(status_code=400, detail="That link is invalid or has expired")
+    row = _full_user(conn, change["user_id"])
+    if row is None:
+        conn.commit()
+        raise HTTPException(status_code=400, detail="That link is invalid or has expired")
+
+    new_email = security.normalise_email(change["new_email"])
+    other = conn.execute(
+        "SELECT id FROM users WHERE email = ? AND id <> ?", (new_email, row["id"])
+    ).fetchone()
+    if other:
+        # Consume the token, but do not move the account to a taken address.
+        conn.commit()
+        raise HTTPException(status_code=409, detail="That email address is already in use")
+
+    old_email = row["email"]
+    conn.execute(
+        "UPDATE users SET email = ?, email_verified = 1 WHERE id = ?",
+        (new_email, row["id"]),
+    )
+    conn.execute(
+        "DELETE FROM email_changes WHERE user_id = ? AND used_at IS NULL",
+        (row["id"],),
+    )
+    conn.commit()
+
+    try:
+        send_email_changed(old_email, row["name"], new_email)
+    except MailError:
+        pass
+    return _out(_full_user(conn, row["id"]))
 
 
 @router.post("/forgot", response_model=Ok)

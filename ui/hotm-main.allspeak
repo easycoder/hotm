@@ -106,6 +106,30 @@
     div MessageFeedback
     button MessageSend
     button MessageClose
+    div AccountOverlay
+    div AccountTitle
+    label AccountUsernameLabel
+    input AccountUsernameInput
+    button AccountUsernameSave
+    div AccountUsernameFeedback
+    div AccountEmailCurrentLabel
+    div AccountEmailCurrent
+    label AccountEmailNewLabel
+    input AccountEmailNew
+    label AccountEmailPasswordLabel
+    input AccountEmailPassword
+    button AccountEmailSave
+    div AccountEmailFeedback
+    label AccountPasswordCurrentLabel
+    input AccountPasswordCurrent
+    label AccountPasswordNewLabel
+    input AccountPasswordNew
+    label AccountPasswordNew2Label
+    input AccountPasswordNew2
+    button AccountPasswordSave
+    div AccountPasswordFeedback
+    button AccountClose
+    button AccountDetailsButton
     osm Map
     marker Marker
     variable Layout
@@ -179,7 +203,12 @@
     variable Me
     variable User
     variable UserName
+    variable UserEmail
     variable UsernameText
+    variable NewEmail
+    variable CurrentPassword
+    variable NewPassword
+    variable NewPassword2
     variable Payload
     variable Success
     variable Mine
@@ -246,7 +275,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash cafe8b4c
+!! @hash 219af3f2
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -301,8 +330,32 @@
     attach MessageFeedback to `message-feedback`
     attach MessageSend to `message-send`
     attach MessageClose to `message-close`
-!! @hash dc0da8ae
-!! @verified dc0da8ae
+    attach AccountOverlay to `account-overlay`
+    attach AccountTitle to `account-title`
+    attach AccountUsernameLabel to `account-username-label`
+    attach AccountUsernameInput to `account-username-input`
+    attach AccountUsernameSave to `account-username-save`
+    attach AccountUsernameFeedback to `account-username-feedback`
+    attach AccountEmailCurrentLabel to `account-email-current-label`
+    attach AccountEmailCurrent to `account-email-current`
+    attach AccountEmailNewLabel to `account-email-new-label`
+    attach AccountEmailNew to `account-email-new`
+    attach AccountEmailPasswordLabel to `account-email-password-label`
+    attach AccountEmailPassword to `account-email-password`
+    attach AccountEmailSave to `account-email-save`
+    attach AccountEmailFeedback to `account-email-feedback`
+    attach AccountPasswordCurrentLabel to `account-password-current-label`
+    attach AccountPasswordCurrent to `account-password-current`
+    attach AccountPasswordNewLabel to `account-password-new-label`
+    attach AccountPasswordNew to `account-password-new`
+    attach AccountPasswordNew2Label to `account-password-new2-label`
+    attach AccountPasswordNew2 to `account-password-new2`
+    attach AccountPasswordSave to `account-password-save`
+    attach AccountPasswordFeedback to `account-password-feedback`
+    attach AccountClose to `account-close`
+    attach AccountDetailsButton to `account-details-button`
+!! @hash 83fcb951
+!! @verified 83fcb951
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -524,8 +577,21 @@
     set the content of MessageSend to property `messageSend` of T
     set the content of MessageClose to property `close` of T
     set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
-!! @hash 786226c9
-!! @verified 786226c9
+    set the content of AccountDetailsButton to property `accountButton` of T
+    set the content of AccountTitle to property `accountTitle` of T
+    set the content of AccountUsernameLabel to property `username` of T
+    set the content of AccountEmailCurrentLabel to property `accountEmailCurrent` of T
+    set the content of AccountEmailNewLabel to property `accountEmailNew` of T
+    set the content of AccountEmailPasswordLabel to property `currentPassword` of T
+    set the content of AccountPasswordCurrentLabel to property `currentPassword` of T
+    set the content of AccountPasswordNewLabel to property `newPassword` of T
+    set the content of AccountPasswordNew2Label to property `passwordAgain` of T
+    set the content of AccountUsernameSave to property `saveUsername` of T
+    set the content of AccountEmailSave to property `sendEmailConfirmation` of T
+    set the content of AccountPasswordSave to property `savePassword` of T
+    set the content of AccountClose to property `close` of T
+!! @hash e987c1ca
+!! @verified e987c1ca
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -550,6 +616,11 @@
     on click MessageButton go to OpenMessage
     on click MessageClose go to CloseMessage
     on click MessageSend go to SendMessage
+    on click AccountDetailsButton go to OpenAccountDetails
+    on click AccountClose go to CloseAccountDetails
+    on click AccountUsernameSave go to SaveUsername
+    on click AccountEmailSave go to SaveEmailChange
+    on click AccountPasswordSave go to SavePasswordChange
     on click CloseButton go to ClosePin
     on click EditButton go to StartEdit
     on click DeleteButton go to DeletePin
@@ -571,7 +642,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 3b20486c
+!! @hash aaf677c6
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -587,18 +658,20 @@ AuthCheck:
         set LoggedIn
         put property `name` of Me into Name
         put property `username` of Me into UserName
+        put property `email` of Me into UserEmail
         set the content of AccountName to Name
         set the style `display` of AccountName to `inline`
         set the content of AccountHandle to `@` cat UserName
         set the style `display` of AccountHandle to `inline`
+        set the style `display` of AccountDetailsButton to `inline-block`
         set the content of AccountButton to property `logout` of T
         put property `lang` of Me into UserLang
         gosub AdoptAccountLanguage
     end
     fork to ScanPins
     stop
-!! @hash 8c4f1322
-!! @verified 8c4f1322
+!! @hash 89fe0d2b
+!! @verified 89fe0d2b
 !!!
 !! Notice a sign-in that happened in the verification tab.
 !!
@@ -611,18 +684,20 @@ ResumeCheck:
     set LoggedIn
     put property `name` of Me into Name
     put property `username` of Me into UserName
+    put property `email` of Me into UserEmail
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
     set the content of AccountHandle to `@` cat UserName
     set the style `display` of AccountHandle to `inline`
+    set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
     put property `lang` of Me into UserLang
     gosub AdoptAccountLanguage
     go to QueueScan
     stop
-!! @hash a79caf5a
-!! @verified a79caf5a
+!! @hash bd54740f
+!! @verified bd54740f
 !!!
 !! Switch the interface language and reload.
 !!
@@ -813,7 +888,7 @@ ClampCoordinate:
 !! @hash ec4b39e9
 !! @verified ec4b39e9
 !!!
-!! A verification or reset link arrives as `?verify=…` or `?reset=…` on this page.
+!! Verification, reset and email-change links arrive as `?verify=…`, `?reset=…` or `?email=…`.
 !!
 !! The token is stripped from the query and handed to the matching action. An ordinary visit has no `arg`, so the handler simply returns.
 HandleUrl:
@@ -838,9 +913,18 @@ HandleUrl:
         set the style `display` of AuthOverlay to `flex`
         go to SetAuthMode
     end
+
+    put Arg into Token
+    replace `email=` with `` in Token
+    if Token is not Arg
+    begin
+        put `email` into AuthMode
+        set the style `display` of AuthOverlay to `flex`
+        go to DoEmailChange
+    end
     stop
-!! @hash 3d27ffa8
-!! @verified 3d27ffa8
+!! @hash 539a2c2c
+!! @verified 539a2c2c
 !!!
 !! Follow a link to another pin.
 !!
@@ -875,7 +959,7 @@ HandleLinkClick:
 !!!
 !! Show the account overlay in the requested mode.
 !!
-!! One form serves sign-in, registration, forgotten password, reset and the verification message. Each mode decides which rows and buttons are visible, so the markup stays small.
+!! One form serves sign-in, registration, forgotten password, reset, the verification message and the email-change result. Each mode decides which rows and buttons are visible, so the markup stays small.
 OpenAuth:
     put `login` into AuthMode
     put `` into AuthNotice
@@ -975,9 +1059,19 @@ SetAuthMode:
         set the style `display` of AuthForgotLink to `none`
         set the content of AuthClose to property `continue` of T
     end
+    else if AuthMode is `email`
+    begin
+        set the content of AuthTitle to property `emailChangedTitle` of T
+        set the style `display` of AuthEmailRow to `none`
+        set the style `display` of AuthPasswordRow to `none`
+        set the style `display` of AuthLogin to `none`
+        set the style `display` of AuthSwitch to `none`
+        set the style `display` of AuthForgotLink to `none`
+        set the content of AuthClose to property `continue` of T
+    end
     stop
-!! @hash 64ec9204
-!! @verified 64ec9204
+!! @hash 506b47b5
+!! @verified 506b47b5
 !!!
 !! Sign in with the email and password in the form.
 !!
@@ -1004,10 +1098,12 @@ DoLogin:
     set LoggedIn
     put property `name` of User into Name
     put property `username` of User into UserName
+    put property `email` of User into UserEmail
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
     set the content of AccountHandle to `@` cat UserName
     set the style `display` of AccountHandle to `inline`
+    set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
     set the style `display` of AuthOverlay to `none`
     put property `lang` of User into UserLang
@@ -1024,6 +1120,7 @@ DoLogout:
     set the style `display` of AccountName to `none`
     set the content of AccountHandle to ``
     set the style `display` of AccountHandle to `none`
+    set the style `display` of AccountDetailsButton to `none`
     set the content of AccountButton to property `login` of T
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -1037,7 +1134,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash a6ce2cc2
+!! @hash 167c6ff1
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -1157,10 +1254,12 @@ DoVerify:
     set LoggedIn
     put property `name` of Me into Name
     put property `username` of Me into UserName
+    put property `email` of Me into UserEmail
     set the content of AccountName to Name
     set the style `display` of AccountName to `inline`
     set the content of AccountHandle to `@` cat UserName
     set the style `display` of AccountHandle to `inline`
+    set the style `display` of AccountDetailsButton to `inline-block`
     set the content of AccountButton to property `logout` of T
     put property `email` of Me into Email2
     if Email2 is Email
@@ -1169,8 +1268,30 @@ DoVerify:
         put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
     go to SetAuthMode
     stop
-!! @hash e99f1b60
-!! @verified e99f1b60
+!! @hash f9ea0995
+!! @verified f9ea0995
+!!!
+!! Confirm a change of email address from the link sent to the new address.
+!!
+!! The token is the proof that the new address was reached; this endpoint changes the account and marks the new address verified. The confirmation is shown in the same overlay as verification, so the reader can close it and carry on.
+DoEmailChange:
+    put `` into Payload
+    set property `token` of Payload to Token
+    set Success
+    rest post Payload to Api cat `/auth/email/confirm` giving User on failure clear Success
+    if not Success
+    begin
+        put `login` into AuthMode
+        put property `invalidLinkNotice` of T into AuthNotice
+        go to SetAuthMode
+        stop
+    end
+    put property `email` of User into UserEmail
+    put `email` into AuthMode
+    put property `emailChangedNotice` of T into AuthNotice
+    go to SetAuthMode
+    stop
+!! @hash 6f1f2b86
 !!!
 !! Build the popular-tag chooser under the Tags field.
 !!
@@ -2078,6 +2199,158 @@ MessageFailed:
     set the style `display` of MessageSend to `inline-block`
     stop
 !! @hash 8d7ca2bd
+!!!
+!! Open the account dialog with the current details.
+!!
+!! The username and email are refreshed from the account first, so a change made in another tab is visible. The password boxes start empty; the feedback lines start clean.
+OpenAccountDetails:
+    if not LoggedIn stop
+    put `` into Me
+    rest get Me from Api cat `/auth/me` on failure put `` into Me
+    if Me is not empty
+    begin
+        put property `name` of Me into Name
+        put property `username` of Me into UserName
+        put property `email` of Me into UserEmail
+    end
+    set the content of AccountUsernameInput to UserName
+    set the content of AccountEmailCurrent to UserEmail
+    set the content of AccountEmailNew to ``
+    set the content of AccountEmailPassword to ``
+    set the content of AccountPasswordCurrent to ``
+    set the content of AccountPasswordNew to ``
+    set the content of AccountPasswordNew2 to ``
+    set the content of AccountUsernameFeedback to ``
+    set the content of AccountEmailFeedback to ``
+    set the content of AccountPasswordFeedback to ``
+    set the style `color` of AccountUsernameFeedback to `#a12222`
+    set the style `color` of AccountEmailFeedback to `#a12222`
+    set the style `color` of AccountPasswordFeedback to `#a12222`
+    set the style `display` of AccountOverlay to `flex`
+    stop
+!! @hash 065ee71e
+!!!
+!! Close the account dialog without changing anything.
+CloseAccountDetails:
+    set the style `display` of AccountOverlay to `none`
+    stop
+!! @hash ccfa24c1
+!!!
+!! Change the username, keeping the account bar in step.
+!!
+!! A duplicate is reported as a taken name; any other failure is left general so the API's wording does not leak into a translated screen.
+SaveUsername:
+    put the content of AccountUsernameInput into UsernameText
+    put trim UsernameText into UsernameText
+    put lowercase UsernameText into UsernameText
+    if the length of UsernameText is less than 3 or the length of UsernameText is greater than 24
+    begin
+        set the content of AccountUsernameFeedback to property `usernameInvalid` of T
+        set the style `color` of AccountUsernameFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `username` of Payload to UsernameText
+    rest post Payload to Api cat `/auth/username` giving User on failure go to UsernameChangeFailed
+    put property `username` of User into UserName
+    set the content of AccountHandle to `@` cat UserName
+    set the content of AccountUsernameInput to UserName
+    set the content of AccountUsernameFeedback to property `usernameSaved` of T
+    set the style `color` of AccountUsernameFeedback to `#2f6b2f`
+    stop
+
+UsernameChangeFailed:
+    if the error includes `409`
+        set the content of AccountUsernameFeedback to property `usernameTaken` of T
+    else
+        set the content of AccountUsernameFeedback to property `detailsFailed` of T
+    set the style `color` of AccountUsernameFeedback to `#a12222`
+    stop
+!! @hash bab0bfaf
+!!!
+!! Ask for a new email address; the change happens only when its link is opened.
+!!
+!! The current password is required, so a borrowed session cannot quietly move the account to another address.
+SaveEmailChange:
+    put the content of AccountEmailNew into NewEmail
+    put trim NewEmail into NewEmail
+    put lowercase NewEmail into NewEmail
+    put the content of AccountEmailPassword into CurrentPassword
+    if NewEmail is empty
+    begin
+        set the content of AccountEmailFeedback to property `emailRequired` of T
+        set the style `color` of AccountEmailFeedback to `#a12222`
+        stop
+    end
+    if CurrentPassword is empty
+    begin
+        set the content of AccountEmailFeedback to property `currentPasswordRequired` of T
+        set the style `color` of AccountEmailFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `email` of Payload to NewEmail
+    set property `password` of Payload to CurrentPassword
+    rest post Payload to Api cat `/auth/email` on failure go to EmailChangeFailed
+    set the content of AccountEmailFeedback to property `emailConfirmSent` of T
+    set the style `color` of AccountEmailFeedback to `#2f6b2f`
+    set the content of AccountEmailNew to ``
+    set the content of AccountEmailPassword to ``
+    stop
+
+EmailChangeFailed:
+    if the error includes `403`
+        set the content of AccountEmailFeedback to property `currentPasswordWrong` of T
+    else if the error includes `409`
+        set the content of AccountEmailFeedback to property `emailTaken` of T
+    else
+        set the content of AccountEmailFeedback to property `detailsFailed` of T
+    set the style `color` of AccountEmailFeedback to `#a12222`
+    stop
+!! @hash 7e933f93
+!!!
+!! Change the password, checking the current one and the confirmation first.
+SavePasswordChange:
+    put the content of AccountPasswordCurrent into CurrentPassword
+    put the content of AccountPasswordNew into NewPassword
+    put the content of AccountPasswordNew2 into NewPassword2
+    if CurrentPassword is empty
+    begin
+        set the content of AccountPasswordFeedback to property `currentPasswordRequired` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    if the length of NewPassword is less than 8
+    begin
+        set the content of AccountPasswordFeedback to property `passwordShort` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    if NewPassword is not NewPassword2
+    begin
+        set the content of AccountPasswordFeedback to property `passwordMismatch` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `current_password` of Payload to CurrentPassword
+    set property `new_password` of Payload to NewPassword
+    rest post Payload to Api cat `/auth/password` on failure go to PasswordChangeFailed
+    set the content of AccountPasswordFeedback to property `passwordSaved` of T
+    set the style `color` of AccountPasswordFeedback to `#2f6b2f`
+    set the content of AccountPasswordCurrent to ``
+    set the content of AccountPasswordNew to ``
+    set the content of AccountPasswordNew2 to ``
+    stop
+
+PasswordChangeFailed:
+    if the error includes `403`
+        set the content of AccountPasswordFeedback to property `currentPasswordWrong` of T
+    else
+        set the content of AccountPasswordFeedback to property `detailsFailed` of T
+    set the style `color` of AccountPasswordFeedback to `#a12222`
+    stop
+!! @hash 428bbdfd
 !!!
 !! Leave the pin and bring the map back.
 ClosePin:

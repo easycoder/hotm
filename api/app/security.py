@@ -16,6 +16,7 @@ USERNAME_RE = re.compile(r"^[a-z0-9_][a-z0-9_-]{2,23}$")
 
 VERIFY_TTL = timedelta(hours=24)
 RESET_TTL = timedelta(hours=1)
+EMAIL_CHANGE_TTL = timedelta(hours=24)
 
 
 def now() -> str:
@@ -99,3 +100,45 @@ def consume_token(conn: sqlite3.Connection, kind: str, token: str) -> int | None
         return None
     conn.execute("UPDATE tokens SET used_at = ? WHERE id = ?", (now(), row["id"]))
     return row["user_id"]
+
+
+def create_email_change(
+    conn: sqlite3.Connection,
+    user_id: int,
+    new_email: str,
+    ttl: timedelta = EMAIL_CHANGE_TTL,
+) -> str:
+    """Return a fresh email-change token and store only its hash.
+
+    A new request replaces any earlier unused one, so only the most recent
+    confirmation link works.
+    """
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "DELETE FROM email_changes WHERE user_id = ? AND used_at IS NULL",
+        (user_id,),
+    )
+    conn.execute(
+        "INSERT INTO email_changes (user_id, new_email, token_hash, expires_at)"
+        " VALUES (?, ?, ?, ?)",
+        (user_id, new_email, token_hash(token), later(ttl)),
+    )
+    return token
+
+
+def consume_email_change(conn: sqlite3.Connection, token: str) -> sqlite3.Row | None:
+    """Mark an email-change token used and return its row, or None if invalid."""
+    row = conn.execute(
+        """
+        SELECT id, user_id, new_email, expires_at
+          FROM email_changes
+         WHERE token_hash = ? AND used_at IS NULL
+        """,
+        (token_hash(token),),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["expires_at"] < now():
+        return None
+    conn.execute("UPDATE email_changes SET used_at = ? WHERE id = ?", (now(), row["id"]))
+    return row

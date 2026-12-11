@@ -97,6 +97,20 @@ class TokenIn(BaseModel):
     token: str
 
 
+class UsernameChangeIn(BaseModel):
+    username: str
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class EmailChangeIn(BaseModel):
+    email: str
+    password: str
+
+
 class ResetIn(BaseModel):
     token: str
     password: str

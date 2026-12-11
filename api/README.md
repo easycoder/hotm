@@ -199,6 +199,13 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 - `POST /auth/resend` — send another verification link.
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
 - `POST /auth/lang` — the signed-in reader's language (`{"lang": "fr"}`).
+- `POST /auth/username` — change the signed-in account's username.
+- `POST /auth/password` — change the password; the current password is
+  required.
+- `POST /auth/email` — ask to change the email address; the current password
+  is required and a confirmation link goes to the new address.
+- `POST /auth/email/confirm` — consume that link and move the account; the old
+  address is then sent a notice.
 - `POST /auth/forgot`, `POST /auth/reset` — one-hour reset links.
 
 **Messages**

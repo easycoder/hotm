@@ -87,6 +87,20 @@ CREATE TABLE IF NOT EXISTS tokens (
 CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens (user_id, kind);
 CREATE INDEX IF NOT EXISTS idx_tokens_hash ON tokens (token_hash);
 
+-- A pending change of email address. The link goes to the new address; only
+-- its hash is stored, and consuming it moves the account to `new_email`.
+CREATE TABLE IF NOT EXISTS email_changes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    new_email  TEXT    NOT NULL COLLATE NOCASE,
+    token_hash TEXT    NOT NULL UNIQUE,
+    expires_at TEXT    NOT NULL,
+    used_at    TEXT,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_changes_user ON email_changes (user_id);
+
 -- Messages from the contact form. `pin_id` is optional so the same form can
 -- later address a pin's owner rather than the map's owner. A row is kept even
 -- when email delivery fails, so nothing is lost to a quiet mail server.

@@ -1,9 +1,10 @@
 # Change
 
-**Reload the page (or close and reopen the installed app).** Every account now has a unique username; registration asks for one, and existing accounts are given one automatically.
+**Reload the page (or close and reopen the installed app).** A signed-in reader now has an **Account** dialog for changing their username, password and email address.
 
-- `users.username` is unique and case-insensitive. New registrations need 3–24 letters, numbers, `_` or `-`; a duplicate returns 409 and the sign-up form shows the failure message.
-- At startup, existing accounts are backfilled with a slug of their name (or email local part), adding a number when the slug is taken. Production's `Graham` becomes `graham` and `admin` stays `admin`.
-- The sign-up panel has a **Username** field. The account bar shows `@username` beside the display name, and login, verification and `/auth/me` return the username.
-- The manual tells new users to choose a unique username.
-- 41 API tests pass; `asdoc-check` is clean. Checked locally: backfill, duplicate rejection, registration, email verification and the `@uniquecheck` handle.
+- **Account** sits beside **Log out** in the banner. It opens a panel with three sections: username and **Save username**; current email, new address, current password and **Send confirmation**; current password, new password, confirmation and **Save password**.
+- A username change is immediate and still case-insensitively unique.
+- A password change needs the current password, at least 8 characters, and a matching confirmation.
+- An email change needs the current password. A 24-hour confirmation link goes to the new address, and the old address keeps working until it is opened. The old address is sent a notice after the change; a taken address is refused.
+- New endpoints: `POST /auth/username`, `/auth/password`, `/auth/email` and `/auth/email/confirm`. A new `email_changes` table stores only token hashes.
+- The manual and `README` describe the dialog. 45 API tests pass; `asdoc-check` is clean. Locally checked: all three changes, wrong-password and mismatch feedback, the email link, the old-address notice, and logging in with the new email and password.

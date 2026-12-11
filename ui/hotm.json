@@ -9,7 +9,7 @@
   "position": "relative",
   "background": "#faf9f6",
   "color": "#1d1d1b",
-  "#": ["$Banner", "$FilterBar", "$MapPanel", "$Divider", "$StoryPanel", "$AuthOverlay", "$MessageOverlay"],
+  "#": ["$Banner", "$FilterBar", "$MapPanel", "$Divider", "$StoryPanel", "$AuthOverlay", "$MessageOverlay", "$AccountOverlay"],
 
   "$Banner": {
     "#element": "div",
@@ -56,7 +56,7 @@
         "display": "flex",
         "align-items": "center",
         "gap": "0.5em",
-        "#": ["$AccountName", "$AccountHandle", "$AccountButton"],
+        "#": ["$AccountName", "$AccountHandle", "$AccountDetailsButton", "$AccountButton"],
 
         "$AccountName": {
           "#element": "span",
@@ -71,6 +71,16 @@
           "font-size": "80%",
           "color": "#7a756b",
           "display": "none"
+        },
+
+        "$AccountDetailsButton": {
+          "#element": "button",
+          "@id": "account-details-button",
+          "#content": "Account",
+          "display": "none",
+          "font-size": "85%",
+          "padding": "0.3em 0.7em",
+          "cursor": "pointer"
         },
 
         "$AccountButton": {
@@ -602,6 +612,337 @@
     "background": "#fff",
     "font-family": "inherit",
     "font-size": "100%",
+    "cursor": "pointer"
+  },
+
+  "$AccountOverlay": {
+    "#element": "div",
+    "@id": "account-overlay",
+    "@role": "dialog",
+    "@aria-modal": "true",
+    "@aria-labelledby": "account-title",
+    "position": "fixed",
+    "top": "0",
+    "left": "0",
+    "right": "0",
+    "bottom": "0",
+    "background": "rgba(0,0,0,0.45)",
+    "display": "none",
+    "z-index": "1200",
+    "align-items": "center",
+    "justify-content": "center",
+    "padding": "1em",
+    "#": ["$AccountPanel"]
+  },
+
+  "$AccountPanel": {
+    "#element": "div",
+    "@id": "account-panel",
+    "background": "#fff",
+    "border-radius": "6px",
+    "padding": "1.25em",
+    "width": "100%",
+    "max-width": "440px",
+    "max-height": "90vh",
+    "overflow-y": "auto",
+    "box-shadow": "0 8px 30px rgba(0,0,0,0.3)",
+    "font-size": "95%",
+    "#": [
+      "$AccountTitle", "$AccountUsernameSection", "$AccountEmailSection",
+      "$AccountPasswordSection", "$AccountButtons"
+    ]
+  },
+
+  "$AccountTitle": {
+    "#element": "div",
+    "@id": "account-title",
+    "#content": "Your account",
+    "font-size": "120%",
+    "font-weight": "600",
+    "margin-bottom": "0.8em"
+  },
+
+  "$AccountUsernameSection": {
+    "#element": "div",
+    "margin-bottom": "1em",
+    "padding-bottom": "0.8em",
+    "border-bottom": "1px solid #eee",
+    "#": [
+      "$AccountUsernameLabel", "$AccountUsernameInput",
+      "$AccountUsernameSave", "$AccountUsernameFeedback"
+    ]
+  },
+
+  "$AccountUsernameLabel": {
+    "#element": "label",
+    "@id": "account-username-label",
+    "#content": "Username",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountUsernameInput": {
+    "#element": "input",
+    "@id": "account-username-input",
+    "@type": "text",
+    "@autocomplete": "username",
+    "@maxlength": "24",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.45em"
+  },
+
+  "$AccountUsernameSave": {
+    "#element": "button",
+    "@id": "account-username-save",
+    "#content": "Save username",
+    "padding": "0.45em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$AccountUsernameFeedback": {
+    "#element": "div",
+    "@id": "account-username-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin-top": "0.4em",
+    "color": "#a12222",
+    "line-height": "1.4"
+  },
+
+  "$AccountEmailSection": {
+    "#element": "div",
+    "margin-bottom": "1em",
+    "padding-bottom": "0.8em",
+    "border-bottom": "1px solid #eee",
+    "#": [
+      "$AccountEmailCurrentLabel", "$AccountEmailCurrent",
+      "$AccountEmailNewLabel", "$AccountEmailNew",
+      "$AccountEmailPasswordLabel", "$AccountEmailPassword",
+      "$AccountEmailSave", "$AccountEmailFeedback"
+    ]
+  },
+
+  "$AccountEmailCurrentLabel": {
+    "#element": "div",
+    "@id": "account-email-current-label",
+    "#content": "Current email",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountEmailCurrent": {
+    "#element": "div",
+    "@id": "account-email-current",
+    "font-weight": "600",
+    "margin-bottom": "0.6em",
+    "overflow-wrap": "anywhere"
+  },
+
+  "$AccountEmailNewLabel": {
+    "#element": "label",
+    "@id": "account-email-new-label",
+    "#content": "New email address",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountEmailNew": {
+    "#element": "input",
+    "@id": "account-email-new",
+    "@type": "email",
+    "@autocomplete": "email",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.5em"
+  },
+
+  "$AccountEmailPasswordLabel": {
+    "#element": "label",
+    "@id": "account-email-password-label",
+    "#content": "Current password",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountEmailPassword": {
+    "#element": "input",
+    "@id": "account-email-password",
+    "@type": "password",
+    "@autocomplete": "current-password",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.5em"
+  },
+
+  "$AccountEmailSave": {
+    "#element": "button",
+    "@id": "account-email-save",
+    "#content": "Send confirmation",
+    "padding": "0.45em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$AccountEmailFeedback": {
+    "#element": "div",
+    "@id": "account-email-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin-top": "0.4em",
+    "color": "#a12222",
+    "line-height": "1.4"
+  },
+
+  "$AccountPasswordSection": {
+    "#element": "div",
+    "margin-bottom": "0.6em",
+    "#": [
+      "$AccountPasswordCurrentLabel", "$AccountPasswordCurrent",
+      "$AccountPasswordNewLabel", "$AccountPasswordNew",
+      "$AccountPasswordNew2Label", "$AccountPasswordNew2",
+      "$AccountPasswordSave", "$AccountPasswordFeedback"
+    ]
+  },
+
+  "$AccountPasswordCurrentLabel": {
+    "#element": "label",
+    "@id": "account-password-current-label",
+    "#content": "Current password",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountPasswordCurrent": {
+    "#element": "input",
+    "@id": "account-password-current",
+    "@type": "password",
+    "@autocomplete": "current-password",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.5em"
+  },
+
+  "$AccountPasswordNewLabel": {
+    "#element": "label",
+    "@id": "account-password-new-label",
+    "#content": "New password",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountPasswordNew": {
+    "#element": "input",
+    "@id": "account-password-new",
+    "@type": "password",
+    "@autocomplete": "new-password",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.5em"
+  },
+
+  "$AccountPasswordNew2Label": {
+    "#element": "label",
+    "@id": "account-password-new2-label",
+    "#content": "New password again",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
+  },
+
+  "$AccountPasswordNew2": {
+    "#element": "input",
+    "@id": "account-password-new2",
+    "@type": "password",
+    "@autocomplete": "new-password",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.5em"
+  },
+
+  "$AccountPasswordSave": {
+    "#element": "button",
+    "@id": "account-password-save",
+    "#content": "Save password",
+    "padding": "0.45em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$AccountPasswordFeedback": {
+    "#element": "div",
+    "@id": "account-password-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin-top": "0.4em",
+    "color": "#a12222",
+    "line-height": "1.4"
+  },
+
+  "$AccountButtons": {
+    "#element": "div",
+    "display": "flex",
+    "justify-content": "flex-end",
+    "gap": "0.5em",
+    "margin-top": "0.4em",
+    "#": ["$AccountClose"]
+  },
+
+  "$AccountClose": {
+    "#element": "button",
+    "@id": "account-close",
+    "#content": "Close",
+    "padding": "0.45em 0.9em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
     "cursor": "pointer"
   }
 }
