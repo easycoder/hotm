@@ -342,7 +342,7 @@
   "$AuthNameLabel": {
     "#element": "label",
     "@id": "auth-name-label",
-    "#content": "Name",
+    "#content": "Display name",
     "font-size": "85%",
     "margin-bottom": "0.15em"
   },

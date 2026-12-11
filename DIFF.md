@@ -1,6 +1,7 @@
 # Change
 
-**No runtime change.** The future tag-discovery work is now written down.
+**Reload the page (or close and reopen the installed app).** The **Create an account** form now calls the name field **Display name**, so it is no longer confused with **Username**.
 
-- `PLAN.md` has a **Future — tag discovery at scale** note: when the wanted tag is outside the top 20, offer a **More tags…** popup with a longer searchable list and a box to type a tag name, so a reader can find every Lidl even if `lidl` is not in the shortlist. The top 20 stays the quick list; `GET /tags?limit=` already supports a larger page.
-- `README` now points to tag discovery, rather than topics, as one of the next milestones.
+- The label uses the same `displayName` translation as the Account dialog, in all six languages.
+- The manual now lists a display name among the things registration asks for and says it is what appears on pins.
+- No API change; `asdoc-check` is clean. Checked locally in English and French that the labels read Email / Username / Display name (E-mail / Nom d’utilisateur / Nom affiché).

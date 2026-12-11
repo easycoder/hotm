@@ -582,7 +582,7 @@
     set the content of AuthEmailLabel to property `email` of T
     set the content of AuthUsernameLabel to property `username` of T
     set attribute `placeholder` of AuthUsername to property `usernamePlaceholder` of T
-    set the content of AuthNameLabel to property `name` of T
+    set the content of AuthNameLabel to property `displayName` of T
     set the content of AuthPasswordLabel to property `password` of T
     set the content of AuthPassword2Label to property `passwordAgain` of T
     set the content of AuthLogin to property `signIn` of T
@@ -613,8 +613,8 @@
     set the content of AccountEmailSave to property `sendEmailConfirmation` of T
     set the content of AccountPasswordSave to property `savePassword` of T
     set the content of AccountClose to property `close` of T
-!! @hash f4f52e01
-!! @verified f4f52e01
+!! @hash 7ab7da75
+!! @verified 7ab7da75
 !!!
 !! Wire every button and map event before anything is shown.
 !!
