@@ -92,6 +92,7 @@
     div AuthPasswordRow
     label AuthPasswordLabel
     input AuthPassword
+    button AuthPasswordToggle
     div AuthPassword2Row
     label AuthPassword2Label
     input AuthPassword2
@@ -411,7 +412,7 @@
     variable RowWidthValue
     variable PinIdText
     variable UploadRow
-!! @hash b6e58798
+!! @hash 17e16d13
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -448,6 +449,7 @@
     attach AuthPasswordRow to `auth-password-row`
     attach AuthPasswordLabel to `auth-password-label`
     attach AuthPassword to `auth-password`
+    attach AuthPasswordToggle to `auth-password-toggle`
     attach AuthPassword2Row to `auth-password2-row`
     attach AuthPassword2Label to `auth-password2-label`
     attach AuthPassword2 to `auth-password2`
@@ -544,8 +546,8 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash f1b61ec9
-!! @verified f1b61ec9
+!! @hash 1a02a328
+!! @verified 1a02a328
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -845,6 +847,7 @@
     end
     on click AuthClose go to CloseAuth
     on click AuthLogin go to DoLogin
+    on click AuthPasswordToggle go to TogglePassword
     on click AuthRegister go to DoRegister
     on click AuthSendReset go to DoForgot
     on click AuthResetSubmit go to DoReset
@@ -902,7 +905,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 36a0ff9d
+!! @hash bcd004ef
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1307,9 +1310,40 @@ OpenAuth:
     set the content of AuthEmail to ``
     set the content of AuthUsername to ``
     set the content of AuthPassword to ``
+    gosub ResetPasswordVisibility
     set the style `display` of AuthOverlay to `flex`
     go to SetAuthMode
-
+!! @hash 82901e25
+!!!
+!! Show or hide the password field's text.
+TogglePassword:
+    if attribute `type` of AuthPassword is `password`
+    begin
+        set attribute `type` of AuthPassword to `text`
+        set the content of AuthPasswordToggle to `🙈`
+        set attribute `aria-label` of AuthPasswordToggle to property `hidePassword` of T
+        set attribute `title` of AuthPasswordToggle to property `hidePassword` of T
+    end
+    else
+    begin
+        set attribute `type` of AuthPassword to `password`
+        set the content of AuthPasswordToggle to `👁`
+        set attribute `aria-label` of AuthPasswordToggle to property `showPassword` of T
+        set attribute `title` of AuthPasswordToggle to property `showPassword` of T
+    end
+    stop
+!! @hash 729a2892
+!!!
+!! Put the password back to hidden whenever the form opens or changes mode.
+ResetPasswordVisibility:
+    set attribute `type` of AuthPassword to `password`
+    set the content of AuthPasswordToggle to `👁`
+    set attribute `aria-label` of AuthPasswordToggle to property `showPassword` of T
+    set attribute `title` of AuthPasswordToggle to property `showPassword` of T
+    return
+!! @hash 99252a4e
+!!!
+!! Close the auth overlay.
 CloseAuth:
     set the style `display` of AuthOverlay to `none`
     stop
@@ -1326,6 +1360,7 @@ ForgotAuth:
     go to SetAuthMode
 
 SetAuthMode:
+    gosub ResetPasswordVisibility
     set the content of AuthMessage to AuthNotice
     put `` into AuthNotice
     set the content of AuthClose to property `close` of T
@@ -1411,8 +1446,8 @@ SetAuthMode:
         set the content of AuthClose to property `continue` of T
     end
     stop
-!! @hash 506b47b5
-!! @verified 506b47b5
+!! @hash 4caca36e
+!! @verified 4caca36e
 !!!
 !! Sign in with the email and password in the form.
 !!

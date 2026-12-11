@@ -176,7 +176,9 @@
   "reportStatusUpheld": "Upheld",
   "reportStatusDismissed": "Dismissed",
   "reportUpdated": "The report has been updated.",
-  "reportActionFailed": "The report could not be updated."
+  "reportActionFailed": "The report could not be updated.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password"
  },
  "fr": {
   "login": "Se connecter",
@@ -355,7 +357,9 @@
   "reportStatusUpheld": "Confirmé",
   "reportStatusDismissed": "Rejeté",
   "reportUpdated": "Le signalement a été mis à jour.",
-  "reportActionFailed": "Le signalement n’a pas pu être mis à jour."
+  "reportActionFailed": "Le signalement n’a pas pu être mis à jour.",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe"
  },
  "de": {
   "login": "Anmelden",
@@ -534,7 +538,9 @@
   "reportStatusUpheld": "Bestätigt",
   "reportStatusDismissed": "Abgelehnt",
   "reportUpdated": "Die Meldung wurde aktualisiert.",
-  "reportActionFailed": "Die Meldung konnte nicht aktualisiert werden."
+  "reportActionFailed": "Die Meldung konnte nicht aktualisiert werden.",
+  "showPassword": "Passwort anzeigen",
+  "hidePassword": "Passwort verbergen"
  },
  "it": {
   "login": "Accedi",
@@ -713,7 +719,9 @@
   "reportStatusUpheld": "Confermata",
   "reportStatusDismissed": "Respinta",
   "reportUpdated": "La segnalazione è stata aggiornata.",
-  "reportActionFailed": "Non è stato possibile aggiornare la segnalazione."
+  "reportActionFailed": "Non è stato possibile aggiornare la segnalazione.",
+  "showPassword": "Mostra la password",
+  "hidePassword": "Nascondi la password"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -892,7 +900,9 @@
   "reportStatusUpheld": "Confirmada",
   "reportStatusDismissed": "Desestimada",
   "reportUpdated": "La denuncia se ha actualizado.",
-  "reportActionFailed": "No se pudo actualizar la denuncia."
+  "reportActionFailed": "No se pudo actualizar la denuncia.",
+  "showPassword": "Mostrar contraseña",
+  "hidePassword": "Ocultar contraseña"
  },
  "pt": {
   "login": "Entrar",
@@ -1071,6 +1081,8 @@
   "reportStatusUpheld": "Confirmada",
   "reportStatusDismissed": "Rejeitada",
   "reportUpdated": "A denúncia foi atualizada.",
-  "reportActionFailed": "Não foi possível atualizar a denúncia."
+  "reportActionFailed": "Não foi possível atualizar a denúncia.",
+  "showPassword": "Mostrar palavra-passe",
+  "hidePassword": "Ocultar palavra-passe"
  }
 }
