@@ -255,6 +255,10 @@ the Hetzner API rather than `localhost`.
 
 ## 8. Things to know
 
+- **`/media` is deliberately two nginx locations.** `location = /media`
+  proxies the map page's upload POST; `location /media/` serves stored files
+  with a long cache. Collapsing them into a single `/media/` location makes
+  nginx redirect the POST to `/media/` and breaks the editor's upload.
 - **OpenStreetMap tiles are the default** because they need no key. The public
   `tile.openstreetmap.org` service is for light use and has a usage policy; a
   site with real traffic should use a provider (MapTiler, Stadia, Thunderforest)

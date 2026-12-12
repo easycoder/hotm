@@ -99,9 +99,11 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
 
 1. **Accounts — done.** Register, verify by email, login, logout, `/me`, password reset; Argon2; signed session cookie. A legacy author who registers with the same address claims their old pins.
 2. **Create and edit — done.** Click map → title → Markdown story; save; delete own; private flag; own pins green. Markdown is rendered and sanitised by the API. Empty pins older than 30 days are removed lazily when pins are read.
-3. **Photos — largely done.** A browser upload plugin resizes and strips EXIF,
-   `POST /media` stores the bytes, and story rows place a picture full width,
-   beside text, or centred. Thumbnails and a media library remain.
+3. **Photos — largely done.** A browser upload plugin resizes and strips EXIF.
+   Uploads are for the site editor only: the route is hidden from the API,
+   origin-gated, and capped at 50 photographs and 20 MB per account; API-created
+   pins take image URLs instead. Story rows place a picture full width, beside
+   text, or centred. Thumbnails and a media library remain.
 4. **Discovery** — the level-by-level pin selection, stable random sample, adjustable cap, **More pins** button and viewport-scoped tag filters are done. Remaining: author filter, tag discovery beyond the top 20 (see below), and full-text search.
 5. **Mobile polish** — PWA install and offline shell done; draggable divider, portrait handling and safe areas remain.
 6. **Live and languages** — optional MQTT/SSE updates; French UI; translation cache.

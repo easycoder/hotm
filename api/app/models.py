@@ -105,6 +105,7 @@ class ImageUsage(BaseModel):
     bytes: int
     limit_bytes: int
     photos: int
+    photo_limit: int = 0
 
 
 class UserOut(BaseModel):

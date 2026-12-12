@@ -1222,6 +1222,7 @@ def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
             "/media",
             files={"file": ("one.png", PNG_1PX, "image/png")},
             data={"width": "1", "height": "1"},
+            headers={"Origin": "http://localhost:8080"},
         )
         assert response.status_code == 201, response.text
         body = response.json()
@@ -1236,6 +1237,7 @@ def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
         assert usage_body["bytes"] >= len(PNG_1PX)
         assert usage_body["photos"] >= 1
         assert usage_body["limit_bytes"] == settings.free_image_bytes
+        assert usage_body["photo_limit"] == settings.upload_photo_limit
 
         original_limit = settings.free_image_bytes
         object.__setattr__(settings, "free_image_bytes", 10)
@@ -1243,6 +1245,7 @@ def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
             full = client.post(
                 "/media",
                 files={"file": ("two.png", PNG_1PX, "image/png")},
+                headers={"Origin": "http://localhost:8080"},
             )
             assert full.status_code == 413
         finally:
@@ -1251,10 +1254,81 @@ def test_media_upload_requires_sign_in_and_keeps_the_bytes(client, tmp_path):
         rejected = client.post(
             "/media",
             files={"file": ("notes.txt", b"not a picture", "text/plain")},
+            headers={"Origin": "http://localhost:8080"},
         )
         assert rejected.status_code == 400
     finally:
         object.__setattr__(settings, "media_dir", original)
+
+
+def test_uploads_are_map_page_only(client, tmp_path):
+    client.cookies.clear()
+    email = "site-only-uploader@example.test"
+    register(client, email)
+    login(client, email)
+    original = settings.media_dir
+    object.__setattr__(settings, "media_dir", tmp_path / "media-site-only")
+    try:
+        missing = client.post(
+            "/media",
+            files={"file": ("one.png", PNG_1PX, "image/png")},
+        )
+        assert missing.status_code == 403
+        assert "map page" in missing.json()["detail"]
+
+        elsewhere = client.post(
+            "/media",
+            files={"file": ("one.png", PNG_1PX, "image/png")},
+            headers={"Origin": "https://elsewhere.example"},
+        )
+        assert elsewhere.status_code == 403
+
+        allowed = client.post(
+            "/media",
+            files={"file": ("one.png", PNG_1PX, "image/png")},
+            headers={"Origin": "http://localhost:8080"},
+        )
+        assert allowed.status_code == 201, allowed.text
+
+        # Uploading is not part of the public API, so it is not in the schema.
+        assert "/media" not in client.get("/openapi.json").json()["paths"]
+    finally:
+        object.__setattr__(settings, "media_dir", original)
+
+
+def test_photo_count_is_capped(client, tmp_path):
+    client.cookies.clear()
+    email = "photo-cap@example.test"
+    register(client, email)
+    login(client, email)
+    original_dir = settings.media_dir
+    original_cap = settings.upload_photo_limit
+    object.__setattr__(settings, "media_dir", tmp_path / "media-cap")
+    object.__setattr__(settings, "upload_photo_limit", 2)
+    try:
+        headers = {"Origin": "http://localhost:8080"}
+        for name in ("one.png", "two.png"):
+            response = client.post(
+                "/media",
+                files={"file": (name, PNG_1PX, "image/png")},
+                headers=headers,
+            )
+            assert response.status_code == 201, response.text
+
+        blocked = client.post(
+            "/media",
+            files={"file": ("three.png", PNG_1PX, "image/png")},
+            headers=headers,
+        )
+        assert blocked.status_code == 413
+        assert "at most 2 uploaded photographs" in blocked.json()["detail"]
+
+        usage = client.get("/auth/usage").json()
+        assert usage["photos"] == 2
+        assert usage["photo_limit"] == 2
+    finally:
+        object.__setattr__(settings, "media_dir", original_dir)
+        object.__setattr__(settings, "upload_photo_limit", original_cap)
 
 
 def test_version_two_rows_become_the_editor_styles(client):

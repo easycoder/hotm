@@ -141,11 +141,12 @@
                     </thead>
                     <tbody>
                         <tr><td>By hand, on the site</td><td>A handful of places, or one-off edits</td><td>Sign in, move the map, click the place, give it a title and tags, then write the story in the row editor.</td></tr>
-                        <tr><td>With the API</td><td>Dozens or thousands of places, regular updates, or an AI workflow</td><td>Create one organisation account, sign in to get a session cookie, then call the pin and media endpoints. One pin is one request.</td></tr>
+                        <tr><td>With the API</td><td>Dozens or thousands of places, regular updates, or an AI workflow</td><td>Create one organisation account, sign in to get a session cookie, then call the pin endpoints. Photographs are supplied as URLs. One pin is one request.</td></tr>
                     </tbody>
                 </table>
             </div>
             <p>The <a href="manual.html">User guide</a> covers the by-hand route. This reference covers the API route.</p>
+            <p>The API never accepts a photograph file. The site's own editor can upload for an individual account (capped at 50 photographs), but an API import must point every image row at a hosted URL. This keeps a large import from filling the server's disk.</p>
             <p>There is no bulk or batch endpoint at present, and no API key. A script signs in like a person and keeps the session cookie. The account still has to verify its email address once; after that, the session can be reused until it expires or is cleared.</p>
 
             <div class="note">
@@ -158,7 +159,7 @@
 
             <h3>Base URL and format</h3>
             <p>Production: <code>https://hotm-api.eclecity.net</code>. Local development: <code>http://localhost:8000</code>.</p>
-            <p>Requests and responses are JSON with UTF-8 text, except the media upload, which is multipart form data. Integer ids identify pins, tags and media. Timestamps are UTC strings. Boolean fields are <code>true</code> and <code>false</code>.</p>
+            <p>Requests and responses are JSON with UTF-8 text. Integer ids identify pins and tags. Timestamps are UTC strings. Boolean fields are <code>true</code> and <code>false</code>.</p>
             <p>The generated OpenAPI document is at <a href="https://hotm-api.eclecity.net/openapi.json">/openapi.json</a>, and the interactive reference is at <a href="https://hotm-api.eclecity.net/docs">/docs</a>. This page is the narrative version; the OpenAPI document is the machine-readable one.</p>
 
             <h3>Two levels of access</h3>
@@ -169,7 +170,7 @@
                     </thead>
                     <tbody>
                         <tr><td>Public</td><td>The two <code>/public/pins</code> reads.</td><td>Nothing. Anyone, including a browser on another site.</td></tr>
-                        <tr><td>Account</td><td>Your own pins, media, messages and account settings.</td><td>A session cookie from <code>POST /auth/login</code>.</td></tr>
+                        <tr><td>Account</td><td>Your own pins, messages, reports and account settings.</td><td>A session cookie from <code>POST /auth/login</code>.</td></tr>
                         <tr><td>Administrator</td><td>All pins, reports, admin lists.</td><td>The same session, on an account with <code>is_admin</code>.</td></tr>
                     </tbody>
                 </table>
@@ -191,7 +192,7 @@
                     </thead>
                     <tbody>
                         <tr><td>200</td><td>OK.</td><td>—</td></tr>
-                        <tr><td>201</td><td>Created, for a new pin or media item.</td><td>Read the returned <code>id</code>.</td></tr>
+                        <tr><td>201</td><td>Created, for a new pin.</td><td>Read the returned <code>id</code>.</td></tr>
                         <tr><td>204</td><td>Deleted; no body.</td><td>—</td></tr>
                         <tr><td>400</td><td>The request is understandable but not allowed, such as an impossible zoom range.</td><td>Fix the input; do not retry unchanged.</td></tr>
                         <tr><td>401</td><td>No session, or the session is no longer valid.</td><td>Sign in again.</td></tr>
@@ -219,8 +220,8 @@
                         <tr><td>Coordinates</td><td>Latitude −90 to 90; longitude −180 to 180.</td></tr>
                         <tr><td>Zoom</td><td>0–22.</td></tr>
                         <tr><td>Public list</td><td>Up to 1000 pins per request; omit <code>limit</code> for all matches up to that cap.</td></tr>
-                        <tr><td>Media upload</td><td>12 MB per file; JPEG, PNG or WebP only.</td></tr>
-                        <tr><td>Image storage</td><td>20 MB per account by default. Remote image URLs are not counted.</td></tr>
+                        <tr><td>API image rows</td><td>URLs only; the API does not accept uploads.</td></tr>
+                        <tr><td>Site editor uploads</td><td>50 photographs per account by default, 12 MB per file, within a 20 MB storage allowance.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -472,24 +473,28 @@
 
         <section id="media">
             <h2>8. Photographs</h2>
-            <p>Upload a JPEG, PNG or WebP file with a signed-in multipart request. The response gives a URL that can be used directly as an image row's <code>src</code>.</p>
-            <div class="example-label">Request</div>
-            <pre><code>curl -b cookies.txt -X POST https://hotm-api.eclecity.net/media \
-  -F 'file=@store-front.jpg' \
-  -F 'width=1600' \
-  -F 'height=1200'</code></pre>
-            <div class="example-label">Response, 201</div>
+            <p>The API does not accept photograph uploads. Every image row must point at a URL: a photograph on your own site or CDN, or an existing public image. The bytes stay with you; the API stores only the address.</p>
+
+            <div class="note">
+                <p><strong>Why.</strong> A bulk import that uploaded files could fill the server's disk in minutes. Keeping the API URL-only makes the cost predictable and means a new integration cannot overload the service by accident.</p>
+            </div>
+
+            <div class="example-label">An image row in a pin</div>
             <pre><code>{
-  "id": 214,
-  "url": "https://hotm-api.eclecity.net/media/uploads/2026/12/abc123.jpg",
-  "width": 1600,
-  "height": 1200
+  "format": "image",
+  "layout": "full",
+  "src": "https://cdn.example.com/stores/leeds.jpg",
+  "alt": "The shop front on a sunny day",
+  "width": 100
 }</code></pre>
             <ul>
-                <li>The file limit is 12 MB. The browser UI resizes before upload; a script should do the same, both to stay inside the limit and to strip EXIF/GPS metadata before sending.</li>
-                <li>Each account has 20 MB of stored images by default. <code>GET /auth/usage</code> reports <code>bytes</code>, <code>limit_bytes</code> and <code>photos</code>.</li>
-                <li>413 means the file is too large or the allowance is full. An image row may point at an absolute <code>http(s)</code> URL instead; that stores no bytes and does not count against the allowance.</li>
+                <li>Use an absolute <code>https://</code> link to the image itself, not to a page that contains it.</li>
+                <li>Resize before you host: about 1600 pixels on the long edge is plenty. Strip EXIF and GPS metadata first; it keeps pages quick and protects anyone in the photograph.</li>
+                <li>The map page's own editor may still upload a file for an individual account. That route is private to the site, hidden from the API schema, and capped at 50 uploaded photographs per account, within a 20 MB storage allowance. It is not part of the API.</li>
+                <li>URLs in API-created image rows are not counted against those upload caps; only files added through the site editor are.</li>
+                <li>A <code>src</code> must be an <code>http(s)</code> URL or a <code>/media/…</code> path. A JavaScript or data URL is rejected.</li>
             </ul>
+            <p>To change a picture, update the file at its URL or replace the image row with a new URL. There is no media-delete endpoint.</p>
         </section>
 
         <section id="tags">
@@ -509,7 +514,7 @@
             <ol class="steps">
                 <li><strong>Create the account once.</strong> Use an organisation display name, verify the email, and keep the password safe.</li>
                 <li><strong>Choose the level and tags.</strong> A shop at 16–18, a city overview at 9. Reserve one tag for the chain so you can list your own pins later.</li>
-                <li><strong>Prepare the photographs.</strong> Resize to about 1600px, strip metadata, upload each with <code>POST /media</code>, and keep the returned URL. Or use hosted image links.</li>
+                <li><strong>Prepare the photographs.</strong> Resize to about 1600px, strip metadata, and host them at URLs you control. The API does not accept uploads; an image row's <code>src</code> is a URL.</li>
                 <li><strong>Sign in and keep the cookie.</strong> Check <code>GET /auth/me</code> before a long run.</li>
                 <li><strong>Publish one pin at a time.</strong> Send <code>rows</code>, not a wall of Markdown, when you want a heading, text and picture layout.</li>
                 <li><strong>Store the returned id.</strong> Keep a local table of your own place id, the HOTM pin id, and the title, so later updates and deletes have a target.</li>
@@ -577,7 +582,7 @@ for place in places:                      # your own list
 
         <section id="all-endpoints">
             <h2>12. All endpoints</h2>
-            <p>This is the complete route list. The detailed sections above cover the public reads and the account, pin, media and tag writes an organisation needs; the remaining account, message, report and admin routes are listed here and specified in the generated OpenAPI document at <a href="https://hotm-api.eclecity.net/docs">/docs</a>.</p>
+            <p>This is the complete API route list. The detailed sections above cover the public reads and the account, pin and tag writes an organisation needs; the remaining account, message, report and admin routes are listed here and specified in the generated OpenAPI document at <a href="https://hotm-api.eclecity.net/docs">/docs</a>.</p>
 
             <h3>Documentation and health</h3>
             <div class="table-wrap">
@@ -621,14 +626,14 @@ for place in places:                      # your own list
                         <tr><td>POST</td><td><code>/auth/password</code></td><td>account</td><td>Change the password.</td></tr>
                         <tr><td>POST</td><td><code>/auth/email</code></td><td>account</td><td>Request an email change; confirms at the new address.</td></tr>
                         <tr><td>POST</td><td><code>/auth/email/confirm</code></td><td>public</td><td>Consume the email-change token.</td></tr>
-                        <tr><td>GET</td><td><code>/auth/usage</code></td><td>account</td><td>Image storage and photo count.</td></tr>
+                        <tr><td>GET</td><td><code>/auth/usage</code></td><td>account</td><td>Image storage and upload count for the site's Account dialog.</td></tr>
                         <tr><td>POST</td><td><code>/auth/forgot</code></td><td>public</td><td>Send a password-reset link.</td></tr>
                         <tr><td>POST</td><td><code>/auth/reset</code></td><td>public</td><td>Set a new password from a reset token.</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            <h3>Pins, tags and media</h3>
+            <h3>Pins and tags</h3>
             <div class="table-wrap">
                 <table>
                     <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Purpose</th></tr></thead>
@@ -641,10 +646,10 @@ for place in places:                      # your own list
                         <tr><td>DELETE</td><td><code>/pins/{id}</code></td><td>owner / admin</td><td>Delete a pin; 204.</td></tr>
                         <tr><td>POST</td><td><code>/pins/{id}/delete</code></td><td>owner / admin</td><td>The POST alias; returns <code>{"ok": true}</code>.</td></tr>
                         <tr><td>GET</td><td><code>/tags</code></td><td>public / account</td><td>Tag counts, optionally scoped to a viewport.</td></tr>
-                        <tr><td>POST</td><td><code>/media</code></td><td>account</td><td>Upload a JPEG, PNG or WebP; 201.</td></tr>
                     </tbody>
                 </table>
             </div>
+            <p class="small">The map page also has a private upload route for its own editor. It is not part of the API, is omitted from the OpenAPI schema, and accepts requests only from the site's own origin. API clients must supply image URLs.</p>
 
             <h3>Messages and reports</h3>
             <div class="table-wrap">
@@ -671,7 +676,7 @@ for place in places:                      # your own list
             <h2>13. Support and changes</h2>
             <p>For a question about a specific set of places, a larger import or a partnership, use <strong>Message admin</strong> under the map. It reaches the person who runs the service.</p>
             <p>The public <code>/public</code> routes are intended to stay stable. New fields may be added to responses, so a client should ignore fields it does not know. The generated OpenAPI document at <a href="https://hotm-api.eclecity.net/openapi.json">/openapi.json</a> is the authoritative machine-readable description; if this page and the schema disagree, the schema is right.</p>
-            <p>Known gaps at the time of writing: there is no API key, no batch endpoint, no external-id field and no server-side paging beyond the 1000-pin public cap. If your plan depends on one of these, ask before building around it.</p>
+            <p>Known gaps at the time of writing: there is no API key, no batch endpoint, no external-id field and no server-side paging beyond the 1000-pin public cap. API image rows are URL-only by design; uploads belong to the site editor and its 50-photo cap. If your plan depends on one of these, ask before building around it.</p>
         </section>
 
         <p class="bottom"><a class="back" href="./">&larr; Back to the map</a> &nbsp; <a href="manual.html">User guide</a></p>

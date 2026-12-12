@@ -66,6 +66,12 @@ class Settings:
             os.environ.get("HOTM_FREE_IMAGE_BYTES", str(20 * 1024 * 1024))
         )
     )
+    # The website editor may upload photographs; the API is URL-only. This
+    # caps how many files one account may add. Set it to 0 to remove the count
+    # cap (the byte allowance above still applies).
+    upload_photo_limit: int = field(
+        default_factory=lambda: int(os.environ.get("HOTM_UPLOAD_PHOTO_LIMIT", "50"))
+    )
 
     # The public page, used in verification and reset links.
     ui_url: str = field(

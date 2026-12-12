@@ -337,6 +337,8 @@
     variable UsedBytes
     variable LimitBytes
     variable PhotoCount
+    variable PhotoLimit
+    variable PhotoText
     variable UsedTenths
     variable UsedMB
     variable MBPart
@@ -438,7 +440,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 08a1b4f1
+!! @hash 6bf0b9d3
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -2772,7 +2774,7 @@ OpenAccountDetails:
 !!!
 !! Show the account's uploaded-image use against the free allowance.
 !!
-!! Remote image links add no stored bytes, so they do not appear here. The tenths are rounded by adding half a megabyte before the integer divide.
+!! Remote image links add no stored bytes, so they do not appear here. Only files uploaded from the editor count towards the allowance and the per-account photograph cap. The tenths are rounded by adding half a megabyte before the integer divide.
 LoadUsage:
     set Success
     rest get Usage from Api cat `/auth/usage` on failure clear Success
@@ -2780,6 +2782,7 @@ LoadUsage:
     put property `bytes` of Usage into UsedBytes
     put property `limit_bytes` of Usage into LimitBytes
     put property `photos` of Usage into PhotoCount
+    put property `photo_limit` of Usage into PhotoLimit
     put UsedBytes into UsedTenths
     multiply UsedTenths by 10
     add 524288 to UsedTenths
@@ -2792,9 +2795,13 @@ LoadUsage:
         put property `photo` of T into PhotoWord
     else
         put property `photos` of T into PhotoWord
-    set the content of AccountUsageText to UsedText cat ` MB ` cat property `of` of T cat ` ` cat LimitMB cat ` MB ` cat property `used` of T cat ` (` cat PhotoCount cat ` ` cat PhotoWord cat `)`
+    if PhotoLimit is greater than 0
+        put `(` cat PhotoCount cat ` ` cat property `of` of T cat ` ` cat PhotoLimit cat ` ` cat PhotoWord cat `)` into PhotoText
+    else
+        put `(` cat PhotoCount cat ` ` cat PhotoWord cat `)` into PhotoText
+    set the content of AccountUsageText to UsedText cat ` MB ` cat property `of` of T cat ` ` cat LimitMB cat ` MB ` cat property `used` of T cat ` ` cat PhotoText
     return
-!! @hash 0616dece
+!! @hash 2a015331
 !!!
 !! Close the account dialog without changing anything.
 CloseAccountDetails:

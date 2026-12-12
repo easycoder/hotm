@@ -372,7 +372,10 @@ def confirm_email_change(payload: TokenIn, request: Request, conn: DB) -> UserOu
 def image_usage(user: User, conn: DB) -> ImageUsage:
     used, photos = storage.image_usage(conn, user["id"])
     return ImageUsage(
-        bytes=used, limit_bytes=settings.free_image_bytes, photos=photos
+        bytes=used,
+        limit_bytes=settings.free_image_bytes,
+        photos=photos,
+        photo_limit=settings.upload_photo_limit,
     )
 
 

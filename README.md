@@ -83,9 +83,11 @@ pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts
 the story on the whole panel, with Close, Edit and Delete fixed at the bottom;
 the map returns when you close it. Uploaded images are resized and stripped of
-metadata in the browser before they are uploaded. An image row can also point
-at a direct `http(s)` URL and use no account storage; the Account dialog shows
-uploaded-image use against a 20 MB free allowance. The 20 most-used tags in the
+metadata in the browser before they are uploaded. Uploads are capped at 50
+photographs and 20 MB per account, shown in the Account dialog. An image row
+can also point at a direct `http(s)` URL, which uses no account storage and
+does not count towards the 50. The API never accepts an upload: API-created
+pins use image URLs only. The 20 most-used tags in the
 current view are offered as tappable chips. Keep a pin private if you prefer.
 **Message admin** under the map opens a contact panel; a signed-in message is
 also stored as a normal thread for the admin, so they can reply in the app.

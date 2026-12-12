@@ -1,10 +1,10 @@
 # Change
 
-**Reload the map once** (hard-refresh if the old Help label sticks). The help button now says **Help & reference**, and the manual has two tabs: **User guide** and **Reference & API**.
+**Restart the API and reload the map.** Photograph uploads are now a site-editor feature only and capped at 50 per account; the API is URL-only.
 
-- `ui/reference.html` is the organisation-facing reference: what HOTM is, the pin/zoom model, publishing by hand or with an AI/script, the full public and signed-in API, story rows, photographs, tags, a bulk-import recipe, content rules and the complete endpoint list.
-- `ui/manual.html` keeps the user guide, gains the tab switch and a link for organisations, and both pages share the new `ui/docs.css`.
-- `sw.js` caches the new pages under `hotm-shell-v18`; `.htaccess` serves the docs with `no-cache`.
-- The API now enforces the 1000-pin cap when `/public/pins` omits `limit`, as the reference says.
+- `POST /media` is hidden from OpenAPI and returns 403 unless the request comes from the map page's origin. API clients must put an image URL in an image row.
+- The site editor still resizes and uploads, but the server stops at 50 files per account (`HOTM_UPLOAD_PHOTO_LIMIT`) within the existing 20 MB allowance. `/auth/usage` returns `photo_limit`, and the Account dialog shows "N of 50 photos".
+- The manual explains the cap and the free image-link route; the reference says the API takes URLs only and records the site-only upload route.
+- Fixed the nginx `/media` redirect that turned the editor's upload POST into a GET. `/media` now has its own exact location beside `/media/`.
 
-58 API tests pass. Live `/public/pins` still returns 194 country pins; both documentation pages, the CSS and the new Help label are deployed.
+60 API tests pass. Deployed API and UI; production has no uploaded media at present, so nobody is retroactively over the cap.
