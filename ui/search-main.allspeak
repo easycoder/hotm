@@ -25,6 +25,7 @@
     button SearchButton
     button ResetButton
     button LocateButton
+    button PasteButton
     button CopyUrlButton
     button CopyCurlButton
     span Status
@@ -98,7 +99,7 @@
     variable HasNear
     variable NearMissing
     variable I
-!! @hash ee35c42c
+!! @hash f600b3cd
 !!!
 
 !! Boot the page: bind the form, build result slots, read the API address, restore the last search.
@@ -129,6 +130,7 @@ Start:
     attach SearchButton to `search-button`
     attach ResetButton to `reset-button`
     attach LocateButton to `locate-button`
+    attach PasteButton to `paste-button`
     attach CopyUrlButton to `copy-url`
     attach CopyCurlButton to `copy-curl`
     attach Status to `status`
@@ -145,6 +147,7 @@ Start:
     on click SearchButton gosub RunSearch
     on click ResetButton gosub ResetForm
     on click LocateButton gosub UseMyLocation
+    on click PasteButton gosub PasteLocation
     on click CopyUrlButton gosub CopyApiUrl
     on click CopyCurlButton gosub CopyCurl
     rest get Config from `config.json` on failure put `` into Config
@@ -155,7 +158,7 @@ Start:
     end
     gosub LoadSaved
     stop
-!! @hash 675b4db5
+!! @hash dd21e579
 !!!
 
 !! Build a fixed set of result rows once, so the click handler survives every new search.
@@ -197,6 +200,37 @@ UseMyLocation:
     set the content of Status to `Finding your location…`
     set attribute `class` of Status to `status`
     locate me giving MyLat and MyLng on failure go to LocateFailed
+    gosub ApplyLocation
+    set the content of Status to `Location loaded. Adjust the radius, then press Search.`
+    set attribute `class` of Status to `status`
+    return
+LocateFailed:
+    set the content of Status to `Could not get your location: ` cat the error
+    set attribute `class` of Status to `status error`
+    return
+!! @hash 9aa400f2
+!!!
+
+!! Read a "latitude, longitude" pair from the clipboard.
+!!
+!! The pair copied by a pin's Manage > Copy location is exactly this shape. Parsing it here means the search page does not need a text field between the clipboard and the two inputs.
+PasteLocation:
+    set the content of Status to `Reading the clipboard…`
+    set attribute `class` of Status to `status`
+    paste location giving MyLat and MyLng on failure go to PasteFailed
+    gosub ApplyLocation
+    set the content of Status to `Location pasted. Adjust the radius, then press Search.`
+    set attribute `class` of Status to `status`
+    return
+PasteFailed:
+    set the content of Status to `Could not paste a location: ` cat the error
+    set attribute `class` of Status to `status error`
+    return
+!! @hash ad50f5dd
+!!!
+
+!! Put a located or pasted pair into the form, offering a radius only when the field is empty.
+ApplyLocation:
     set the content of NearLatInput to MyLat
     set the content of NearLngInput to MyLng
     put the content of RadiusInput into RadiusText
@@ -206,16 +240,9 @@ UseMyLocation:
         set the content of RadiusInput to `2`
         set the default of RadiusUnitSelect to `km`
     end
-    set the content of Status to `Location loaded. Adjust the radius, then press Search.`
-    set attribute `class` of Status to `status`
     return
-LocateFailed:
-    set the content of Status to `Could not get your location: ` cat the error
-    set attribute `class` of Status to `status error`
-    return
-!! @hash 79455598
+!! @hash f5732abf
 !!!
-
 !! Restore the last search from browser storage, then run it again.
 !!
 !! The form is remembered field by field; an empty stored value leaves the control's default in place. A first visit has nothing stored and simply shows Ready.

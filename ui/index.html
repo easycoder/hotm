@@ -284,6 +284,8 @@
         }
 
         .story-footer {
+            position: relative;
+            z-index: 41;
             display: flex;
             flex: 0 0 auto;
             flex-wrap: wrap;
@@ -311,6 +313,42 @@
         }
         .story-footer .story-footer-primary { font-weight: 600; }
         .story-footer .story-footer-danger { color: #a12222; border-color: #d9b8b8; }
+
+        .manage-wrap { position: relative; display: inline-flex; }
+        .manage-menu {
+            position: absolute;
+            right: 0;
+            bottom: calc(100% + 0.45em);
+            z-index: 52;
+            display: none;
+            flex-direction: column;
+            min-width: 11em;
+            padding: 0.35em;
+            background: #fff;
+            border: 1px solid #c9c3b6;
+            border-radius: 6px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        }
+        .manage-menu button {
+            display: flex;
+            width: 100%;
+            margin: 0;
+            padding: 0.55em 0.7em;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            justify-content: flex-start;
+            text-align: left;
+        }
+        .manage-menu button:hover { background: #f1eee6; }
+        .manage-menu .story-footer-danger { color: #a12222; }
+        .manage-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            background: transparent;
+        }
 
         .inbox-card {
             padding: 0.75em 0;

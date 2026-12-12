@@ -73,6 +73,11 @@
     button MessageOwnerButton
     button EditButton
     button DeleteButton
+    div ManageWrap
+    button ManageButton
+    div ManageMenu
+    button ManageCopyLocation
+    div ManageBackdrop
     button SaveButton
     button CancelButton
     button MoreButton
@@ -261,6 +266,7 @@
     variable Index
     variable Count
     variable Selected
+    variable ManageOpen
     variable Title
     variable Author
     variable Story
@@ -440,7 +446,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 6bf0b9d3
+!! @hash 72392447
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -747,17 +753,32 @@
     set attribute `id` of ReportButton to `report-button`
     set attribute `class` of ReportButton to `story-footer-secondary`
     set the content of ReportButton to property `report` of T
-    create MoveButton in StoryActions
+    create ManageWrap in StoryActions
+    set attribute `id` of ManageWrap to `manage-wrap`
+    set attribute `class` of ManageWrap to `manage-wrap`
+    create ManageButton in ManageWrap
+    set attribute `id` of ManageButton to `manage-button`
+    set attribute `class` of ManageButton to `story-footer-primary`
+    set the content of ManageButton to property `manage` of T
+    create ManageMenu in ManageWrap
+    set attribute `id` of ManageMenu to `manage-menu`
+    set attribute `class` of ManageMenu to `manage-menu`
+    set the style `display` of ManageMenu to `none`
+    create MoveButton in ManageMenu
     set attribute `id` of MoveButton to `move-button`
-    set attribute `class` of MoveButton to `story-footer-secondary`
+    set attribute `class` of MoveButton to `story-manage-item`
     set the content of MoveButton to property `move` of T
-    create EditButton in StoryActions
+    create EditButton in ManageMenu
     set attribute `id` of EditButton to `edit-button`
-    set attribute `class` of EditButton to `story-footer-primary`
+    set attribute `class` of EditButton to `story-manage-item`
     set the content of EditButton to property `editStory` of T
-    create DeleteButton in StoryActions
+    create ManageCopyLocation in ManageMenu
+    set attribute `id` of ManageCopyLocation to `manage-copy-location`
+    set attribute `class` of ManageCopyLocation to `story-manage-item`
+    set the content of ManageCopyLocation to property `copyLocation` of T
+    create DeleteButton in ManageMenu
     set attribute `id` of DeleteButton to `delete-button`
-    set attribute `class` of DeleteButton to `story-footer-danger`
+    set attribute `class` of DeleteButton to `story-manage-item story-footer-danger`
     set the content of DeleteButton to property `deletePin` of T
     create SaveButton in StoryActions
     set attribute `id` of SaveButton to `edit-save`
@@ -767,6 +788,11 @@
     set attribute `id` of CancelButton to `edit-cancel`
     set attribute `class` of CancelButton to `story-footer-secondary`
     set the content of CancelButton to property `cancel` of T
+
+    create ManageBackdrop in StoryPanel
+    set attribute `id` of ManageBackdrop to `manage-backdrop`
+    set attribute `class` of ManageBackdrop to `manage-backdrop`
+    set the style `display` of ManageBackdrop to `none`
 
     create EditForm in StoryBody
     set attribute `id` of EditForm to `edit-form`
@@ -811,7 +837,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash cf3b6e70
+!! @hash 7a873820
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -930,7 +956,10 @@
     on click ReportDismiss go to ApplyDismiss
     on click ReportButton go to OpenReport
     on click CopyIdButton go to CopyPinId
-    on click MoveButton go to StartMove
+    on click ManageButton go to ToggleManage
+    on click ManageBackdrop go to CloseManageMenu
+    on click ManageCopyLocation go to CopyLocation
+    on click MoveButton go to StartMoveFromManage
     on click MoveDone go to FinishMove
     on click MoveCancel go to CancelMove
     on click ShowOnMapButton go to ShowPinOnMap
@@ -953,8 +982,8 @@
     on click AccountEmailSave go to SaveEmailChange
     on click AccountPasswordSave go to SavePasswordChange
     on click CloseButton go to ClosePin
-    on click EditButton go to StartEdit
-    on click DeleteButton go to DeletePin
+    on click EditButton go to StartEditFromManage
+    on click DeleteButton go to DeleteFromManage
     on click SaveButton go to SavePin
     on click CancelButton go to CancelEdit
     on click RowHead go to ToggleRow
@@ -974,7 +1003,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 797eca05
+!! @hash 1f01c85c
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -2600,8 +2629,13 @@ UploadFailed:
 ShowReadFooter:
     set the style `display` of StoryActions to `flex`
     set the style `display` of CloseButton to `inline-block`
+    set the style `display` of ManageMenu to `none`
+    set the style `display` of ManageBackdrop to `none`
+    clear ManageOpen
     if CanEdit
     begin
+        set the style `display` of ManageWrap to `inline-flex`
+        set the style `display` of ManageCopyLocation to `inline-block`
         if Suspended and not IsAdmin
         begin
             set the style `display` of EditButton to `none`
@@ -2617,9 +2651,11 @@ ShowReadFooter:
     end
     else
     begin
+        set the style `display` of ManageWrap to `none`
         set the style `display` of EditButton to `none`
         set the style `display` of MoveButton to `none`
         set the style `display` of DeleteButton to `none`
+        set the style `display` of ManageCopyLocation to `none`
     end
     if PinLatitude is empty
         set the style `display` of ShowOnMapButton to `none`
@@ -2642,7 +2678,7 @@ ShowReadFooter:
     set the style `display` of CancelButton to `none`
     return
 
-!! @hash 87a38eb4
+!! @hash e60d0f1e
 !!!
 !! The editor's footer: Save and Cancel, with the reading actions out of the way.
 ShowEditFooter:
@@ -2651,20 +2687,27 @@ ShowEditFooter:
     set the style `display` of ShowOnMapButton to `none`
     set the style `display` of MessageOwnerButton to `none`
     set the style `display` of ReportButton to `none`
+    set the style `display` of ManageWrap to `none`
+    set the style `display` of ManageMenu to `none`
+    set the style `display` of ManageBackdrop to `none`
+    clear ManageOpen
     set the style `display` of EditButton to `none`
     set the style `display` of DeleteButton to `none`
     set the style `display` of SaveButton to `inline-block`
     set the style `display` of CancelButton to `inline-block`
     return
 
-!! @hash 0e2b7267
+!! @hash 4e598862
 !!!
 !! No pin is open, so there is no footer.
 HideFooter:
     set the style `display` of StoryActions to `none`
+    set the style `display` of ManageMenu to `none`
+    set the style `display` of ManageBackdrop to `none`
+    clear ManageOpen
     return
 
-!! @hash 569fdea4
+!! @hash 6d772dd4
 !!!
 !! Save the view, then open the guide here, so Back returns to the same place.
 OpenManual:
@@ -3723,6 +3766,64 @@ CopyPinId:
     stop
 !! @hash 336731f0
 !!!
+!! Toggle the Manage menu from its single footer button.
+ToggleManage:
+    if ManageOpen
+        gosub CloseManageMenu
+    else
+        gosub OpenManageMenu
+    return
+!! @hash 447375f7
+!!!
+
+!! Show the Manage menu above its button, with a transparent backdrop for closing it.
+OpenManageMenu:
+    set the style `display` of ManageMenu to `flex`
+    set the style `display` of ManageBackdrop to `block`
+    set ManageOpen
+    return
+!! @hash 19b143b1
+!!!
+
+!! Hide the Manage menu and let the page take clicks again.
+CloseManageMenu:
+    set the style `display` of ManageMenu to `none`
+    set the style `display` of ManageBackdrop to `none`
+    clear ManageOpen
+    return
+!! @hash 21618ed1
+!!!
+
+!! Menu choices close the menu before running their action.
+StartMoveFromManage:
+    gosub CloseManageMenu
+    go to StartMove
+!! @hash 3554912c
+!!!
+
+!! Menu choice: open the story editor after closing the menu.
+StartEditFromManage:
+    gosub CloseManageMenu
+    go to StartEdit
+!! @hash e18e7011
+!!!
+
+!! Menu choice: confirm deletion after closing the menu.
+DeleteFromManage:
+    gosub CloseManageMenu
+    go to DeletePin
+!! @hash eded1315
+!!!
+
+!! Copy the selected pin's coordinates in the form the Search Lab pastes.
+CopyLocation:
+    if PinLatitude is empty stop
+    clipboard copy PinLatitude cat `, ` cat PinLongitude
+    gosub CloseManageMenu
+    stop
+!! @hash 84d9fb03
+!!!
+
 !! Leave the pin and bring the map back.
 ClosePin:
     clear Selected

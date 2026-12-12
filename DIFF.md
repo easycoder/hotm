@@ -1,8 +1,8 @@
 # Change
 
-**Reload the search page** (or hard-refresh). **Use my location**, under Near a point, now fills the latitude and longitude from the browser and offers a 2 km radius when the radius field is empty.
+**Reload the map and the search lab.** An open pin now has one **Manage** button at the bottom; its menu holds Move, Edit story, Copy location and Delete. **Copy location** copies `latitude, longitude`, and the search lab's new **Paste location** button, next to **Use my location**, reads that pair.
 
-- `ui/js/locate.js` adds the AllSpeak command `locate me giving Latitude and Longitude` with an `on failure` clause. `search.html` loads it before starting AllSpeak; a refusal or a browser without geolocation shows the reason.
-- The button only preloads; it does not run the search, so the radius can be adjusted first. Existing saved searches still restore normally.
-- The service worker is now `hotm-shell-v21` and includes the location plugin. No API change.
-- 68 API tests still pass. Tested with a stubbed position (headless Chrome denies the real permission): the fields filled, the 2 km radius appeared, and Search returned the expected nearby result.
+- Only a pin you can edit shows Manage. Move and Edit are hidden for a suspended pin unless you are an admin; Delete and Copy location remain.
+- The menu closes on a choice, on its transparent backdrop, or when the footer changes. `ui/js/locate.js` gains `paste location giving Latitude and Longitude`; a refused clipboard permission is reported in the search status line.
+- Added `manage` and `copyLocation` strings for all six languages, and updated the manual's footer steps. Service worker is `hotm-shell-v22`. No API change.
+- 68 API tests pass and both AllSpeak files are clean under `asdoc-check`.

@@ -108,12 +108,19 @@ input:hover, select:hover { border-color: #9e978a; }
     padding: 0.05em 0.25em;
     border-radius: 3px;
 }
+.locate-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5em;
+    margin: 0 0 0.6em;
+}
 .locate-button {
     width: 100%;
-    margin: 0 0 0.6em;
     border-color: var(--blue);
     color: var(--blue);
     background: #f4f8fd;
+    font-size: 0.86em;
+    padding: 0.48em 0.5em;
 }
 .locate-button:hover { background: #e7f0fa; }
 .form-actions { display: flex; gap: 0.6em; margin-top: 1.1em; }

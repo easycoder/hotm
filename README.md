@@ -58,7 +58,7 @@ by `deploy/deploy-ui.sh`.
 
 The public search lab is at <http://localhost:8080/search.html>; it keeps the
 last search in the browser, can copy the API URL or a curl command, and its
-**Use my location** button preloads a nearby search.
+**Use my location** and **Paste location** buttons preload a nearby search.
 
 With the API running, the unauthenticated public read API is at
 <http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.

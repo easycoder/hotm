@@ -63,7 +63,10 @@
                             <input id="near-lng" type="text" inputmode="decimal" placeholder="-1.5497">
                         </label>
                     </div>
-                    <button id="locate-button" type="button" class="locate-button">Use my location</button>
+                    <div class="locate-actions">
+                        <button id="locate-button" type="button" class="locate-button">Use my location</button>
+                        <button id="paste-button" type="button" class="locate-button">Paste location</button>
+                    </div>
                     <div class="row two">
                         <label>Radius
                             <input id="radius-input" type="text" inputmode="decimal" placeholder="2">
@@ -189,7 +192,7 @@
         s.src = 'https://allspeak.ai/dist/allspeak.js?v=' + t;
         s.onload = function() {
             var p = document.createElement('script');
-            p.src = 'js/locate.js?v=1';
+            p.src = 'js/locate.js?v=3';
             p.onload = function() { AllSpeak_Startup(); };
             p.onerror = function() {
                 var status = document.getElementById('status');

@@ -14,9 +14,10 @@ const AllSpeak_Locate = {
 	name: `AllSpeak_Locate`,
 
 	getHandler: token => {
-		return AllSpeak_Language.reverseWord(token) === `locate`
-			? AllSpeak_Locate.Locate
-			: null;
+		const word = AllSpeak_Language.reverseWord(token);
+		if (word === `locate`) return AllSpeak_Locate.Locate;
+		if (word === `paste`) return AllSpeak_Locate.Paste;
+		return null;
 	},
 
 	Locate: {
@@ -70,19 +71,19 @@ const AllSpeak_Locate = {
 			if (command.isSymbol) {
 				return command.pc + 1;
 			}
-			if (typeof navigator === `undefined` || !navigator.geolocation) {
-				return locateFail(program, command,
-					new Error(`This browser has no location service`));
-			}
 			const scriptId = program.script;
 			const pc = program.pc;
+			if (typeof navigator === `undefined` || !navigator.geolocation) {
+				return locateFail(scriptId, pc,
+					new Error(`This browser has no location service`));
+			}
 			navigator.geolocation.getCurrentPosition(
 				position => locateContinue(
 					scriptId, pc,
 					position.coords.latitude,
 					position.coords.longitude
 				),
-				error => locateFail(program, command,
+				error => locateFail(scriptId, pc,
 					new Error(error && error.message ? error.message : `location unavailable`)),
 				{ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
 			);
@@ -90,9 +91,80 @@ const AllSpeak_Locate = {
 		}
 	},
 
-	// The runtime calls the domain's own `run`, which dispatches to the one
-	// command this vocabulary defines.
-	run: program => AllSpeak_Locate.Locate.run(program),
+	Paste: {
+
+		compile: compiler => {
+			const lino = compiler.getLino();
+			if (!compiler.nextIsWord(`location`)) {
+				return false;
+			}
+			if (!compiler.nextIsWord(`giving`)) {
+				throw new Error(`Expected 'giving' after 'paste location'`);
+			}
+			compiler.next();
+			if (!compiler.isSymbol()) {
+				throw new Error(`Expected a variable for latitude`);
+			}
+			const lat = compiler.getSymbolRecord();
+			if (lat.keyword !== `variable`) {
+				throw new Error(`'${lat.name}' is not a variable`);
+			}
+			if (!compiler.nextIsWord(`and`)) {
+				throw new Error(`Expected 'and' before the longitude variable`);
+			}
+			compiler.next();
+			if (!compiler.isSymbol()) {
+				throw new Error(`Expected a variable for longitude`);
+			}
+			const lng = compiler.getSymbolRecord();
+			if (lng.keyword !== `variable`) {
+				throw new Error(`'${lng.name}' is not a variable`);
+			}
+			compiler.next();
+			const pc = compiler.getPc();
+			compiler.addCommand({
+				domain: `locate`,
+				keyword: `paste`,
+				lino,
+				lat: lat.name,
+				lng: lng.name,
+				onError: null
+			});
+			if (compiler.consumeFailureClause()) {
+				compiler.getCommandAt(pc).onError = compiler.getPc() + 1;
+				compiler.completeHandler();
+			}
+			return true;
+		},
+
+		run: program => {
+			const command = program[program.pc];
+			if (command.isSymbol) {
+				return command.pc + 1;
+			}
+			const scriptId = program.script;
+			const pc = program.pc;
+			if (typeof navigator === `undefined` || !navigator.clipboard ||
+					!navigator.clipboard.readText) {
+				return locateFail(scriptId, pc,
+					new Error(`This browser cannot read the clipboard`));
+			}
+			navigator.clipboard.readText().then(
+				text => pasteContinue(scriptId, pc, text),
+				error => locateFail(scriptId, pc,
+					new Error(error && error.message ? error.message : `clipboard unavailable`))
+			);
+			return 0;
+		}
+	},
+
+	// The runtime calls the domain's own `run`; pick the command's handler.
+	run: program => {
+		const command = program[program.pc];
+		return command.keyword === `paste`
+			? AllSpeak_Locate.Paste.run(program)
+			: AllSpeak_Locate.Locate.run(program);
+	},
 
 	value: {
 		compile: () => null,
@@ -106,6 +178,31 @@ const AllSpeak_Locate = {
 };
 
 function locateContinue(scriptId, pc, lat, lng) {
+	assignPosition(scriptId, pc, lat.toFixed(6), lng.toFixed(6));
+}
+
+function pasteContinue(scriptId, pc, text) {
+	const p = AllSpeak.scripts[scriptId];
+	if (!p) return;
+	const c = p[pc];
+	if (!c) return;
+	const parts = String(text || ``).trim().split(/[\s,]+/).filter(Boolean);
+	if (parts.length < 2) {
+		locateFail(scriptId, pc,
+			new Error(`The clipboard does not contain "latitude, longitude"`));
+		return;
+	}
+	const lat = Number(parts[0]);
+	const lng = Number(parts[1]);
+	if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+		locateFail(scriptId, pc,
+			new Error(`The clipboard does not contain "latitude, longitude"`));
+		return;
+	}
+	assignPosition(scriptId, pc, lat.toFixed(6), lng.toFixed(6));
+}
+
+function assignPosition(scriptId, pc, latText, lngText) {
 	const p = AllSpeak.scripts[scriptId];
 	if (!p) return;
 	const c = p[pc];
@@ -117,25 +214,29 @@ function locateContinue(scriptId, pc, lat, lng) {
 	latRecord.value[latIndex] = {
 		type: `constant`,
 		numeric: false,
-		content: lat.toFixed(6)
+		content: latText
 	};
 	lngRecord.value[lngIndex] = {
 		type: `constant`,
 		numeric: false,
-		content: lng.toFixed(6)
+		content: lngText
 	};
 	latRecord.used = true;
 	lngRecord.used = true;
 	p.run(c.pc + 1);
 }
 
-function locateFail(program, command, error) {
+function locateFail(scriptId, pc, error) {
+	const p = AllSpeak.scripts[scriptId];
+	if (!p) return;
+	const command = p[pc];
+	if (!command) return;
 	const message = (error && (error.message || String(error))) || `unknown error`;
 	if (command.onError) {
-		program.errorMessage = message;
-		program.run(command.onError);
+		p.errorMessage = message;
+		p.run(command.onError);
 	} else {
-		program.runtimeError(command.lino, message);
+		p.runtimeError(command.lino, message);
 	}
 	return 0;
 }

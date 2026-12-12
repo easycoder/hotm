@@ -118,7 +118,7 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
    `ui/reference.html`, reached from the **Reference & API** tab on the manual
    and the **Help & reference** button; the desktop search lab at
    `ui/search.html` exercises the filters, keeps the last form and can preload
-   the browser's current position. Next: decide
+   the browser's current position or a copied pin location. Next: decide
    whether the surface needs
    a versioned path, paging beyond the 1000-pin cap, and an API key or rate
    limit if third-party traffic warrants one.
