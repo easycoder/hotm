@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf9f6">
+    <meta name="description" content="A desktop search lab for the Here On The Map public API.">
+    <title>Search lab — Here On The Map</title>
+    <link rel="stylesheet" href="search.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">Here On The Map <span class="tag">Search lab</span></div>
+        <nav class="topnav" aria-label="Site">
+            <a href="./">Map</a>
+            <a href="manual.html">User guide</a>
+            <a href="reference.html">Reference</a>
+        </nav>
+    </header>
+
+    <main class="app">
+        <aside class="sidebar" aria-label="Search parameters">
+            <h1>Search the public API</h1>
+            <p class="intro">Set the parameters and press Search. The form is remembered in this browser; copy the API URL or a curl command.</p>
+
+            <form id="search-form" autocomplete="off" onsubmit="return false">
+                <fieldset>
+                    <legend>Zoom band</legend>
+                    <div class="row two">
+                        <label>Minimum zoom
+                            <input id="min-zoom" type="number" min="0" max="22" value="0">
+                        </label>
+                        <label>Maximum zoom
+                            <input id="max-zoom" type="number" min="1" max="23" value="23">
+                        </label>
+                    </div>
+                    <p class="hint">The lower level is included; the upper level is the first one left out.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Tags</legend>
+                    <label class="full">Tags
+                        <input id="tags-input" type="text" placeholder="store,-country">
+                    </label>
+                    <p class="hint">Positive tags match any one. Prefix a tag with <code>-</code> to exclude it.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Named areas</legend>
+                    <label class="full">Areas
+                        <input id="areas-input" type="text" placeholder="country=Italy,state=Tuscany">
+                    </label>
+                    <p class="hint">One or more <code>level=name</code> pairs, comma separated. Country, state, county and any other level work.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Near a point</legend>
+                    <div class="row two">
+                        <label>Latitude
+                            <input id="near-lat" type="text" inputmode="decimal" placeholder="53.7973">
+                        </label>
+                        <label>Longitude
+                            <input id="near-lng" type="text" inputmode="decimal" placeholder="-1.5497">
+                        </label>
+                    </div>
+                    <div class="row two">
+                        <label>Radius
+                            <input id="radius-input" type="text" inputmode="decimal" placeholder="2">
+                        </label>
+                        <label>Unit
+                            <select id="radius-unit">
+                                <option>km</option>
+                                <option>m</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p class="hint">Supply both coordinates and a radius, or leave all three blank. Results carry a distance and default to nearest first.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Dates</legend>
+                    <div class="row two">
+                        <label>Created after
+                            <input id="created-after" type="text" placeholder="2026-01-01">
+                        </label>
+                        <label>Created before
+                            <input id="created-before" type="text" placeholder="2026-12-31">
+                        </label>
+                    </div>
+                    <div class="row two">
+                        <label>Updated after
+                            <input id="updated-after" type="text" placeholder="2026-01-01">
+                        </label>
+                        <label>Updated before
+                            <input id="updated-before" type="text" placeholder="2026-12-31">
+                        </label>
+                    </div>
+                    <p class="hint">ISO 8601 dates or date-times, interpreted as UTC. The lower bound is included; the upper bound is not.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Other filters</legend>
+                    <div class="row two">
+                        <label>Language
+                            <input id="lang-input" type="text" placeholder="en">
+                        </label>
+                        <label>Story
+                            <select id="has-story">
+                                <option>Any</option>
+                                <option>With a story</option>
+                                <option>Only empty</option>
+                            </select>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Sort and page</legend>
+                    <label class="full">Sort
+                        <input id="sort-input" type="text" placeholder="zoom,-title">
+                    </label>
+                    <p class="hint">Comma-separated keys: <code>zoom</code>, <code>title</code>, <code>created</code>, <code>updated</code>, <code>distance</code>. Prefix a key with <code>-</code> to reverse it.</p>
+                    <div class="row two">
+                        <label>Limit
+                            <input id="limit-input" type="number" min="1" max="1000" value="100">
+                        </label>
+                        <label>Offset
+                            <input id="offset-input" type="number" min="0" value="0">
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="form-actions">
+                    <button id="search-button" type="button" class="primary">Search</button>
+                    <button id="reset-button" type="button" class="secondary">Reset</button>
+                </div>
+            </form>
+        </aside>
+
+        <section class="workspace">
+            <div class="statusbar">
+                <div class="statusline">
+                    <span id="status" class="status">Ready.</span>
+                    <span id="total-label" class="total"></span>
+                </div>
+                <div class="actions">
+                    <button id="copy-url" type="button">Copy API URL</button>
+                    <button id="copy-curl" type="button">Copy curl</button>
+                </div>
+            </div>
+
+            <div class="requestline">
+                <span class="request-label">Request</span>
+                <span id="request-url">—</span>
+            </div>
+
+            <div class="results" aria-live="polite">
+                <div class="results-head" aria-hidden="true">
+                    <span>ID</span>
+                    <span>Title</span>
+                    <span>Distance</span>
+                </div>
+                <div id="results-body"></div>
+                <p id="results-empty" class="empty">No search yet.</p>
+            </div>
+
+            <section class="detail" aria-label="Pin detail">
+                <div class="detail-head">
+                    <h2 id="detail-title">Select a pin</h2>
+                    <a id="open-map" class="open-map" href="#" style="display:none">Open on map →</a>
+                </div>
+                <div id="detail-meta" class="detail-meta">Choose a result to read its text.</div>
+                <pre id="detail-story" class="detail-story"></pre>
+            </section>
+        </section>
+    </main>
+
+    <pre id="allspeak-script" style="display:none">
+    variable Script
+    rest get Script from `search-main.allspeak`
+    run Script
+    </pre>
+
+    <script>
+    (function() {
+        var t = Date.now();
+        var s = document.createElement('script');
+        s.src = 'https://allspeak.ai/dist/allspeak.js?v=' + t;
+        s.onload = function() { AllSpeak_Startup(); };
+        document.head.appendChild(s);
+    })();
+    </script>
+</body>
+</html>

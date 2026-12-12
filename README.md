@@ -15,6 +15,7 @@ The old site was a WordPress plugin demonstration; the archive of it is in
 | `ui/` | The AllSpeak browser page: Leaflet map, pin scan, story panel |
 | `ui/manual.html` | The user guide (the **User guide** tab) |
 | `ui/reference.html` | The organisation and API reference (the **Reference & API** tab) |
+| `ui/search.html` | The desktop search lab for the public API |
 | `ui/js/osm.js` | The `osm` map plugin, modelled on the bundled `gmap` vocabulary |
 | `api/` | FastAPI service over SQLite, seeded from the archive |
 | `api/seed/` | 72 public legacy pins, 3 authors, 39 tags, 32 photographs |
@@ -54,6 +55,9 @@ under the map.
 The UI fetches its API address from `ui/config.json`; it is `localhost:8000`
 in the checkout. Production uses `ui/config.production.json`, copied into place
 by `deploy/deploy-ui.sh`.
+
+The public search lab is at <http://localhost:8080/search.html>; it keeps the
+last search in the browser and can copy the API URL or a curl command.
 
 With the API running, the unauthenticated public read API is at
 <http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.

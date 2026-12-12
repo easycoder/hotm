@@ -675,23 +675,30 @@ def test_public_api_is_readable_from_any_origin(client):
         "/public/pins", params={"limit": 1}, headers={"Origin": origin}
     )
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "*"
-    assert "access-control-allow-credentials" not in response.headers
+    assert response.headers["access-control-allow-origin"] == origin
+    assert response.headers["access-control-allow-credentials"] == "true"
 
     preflight = client.options(
         "/public/pins",
         headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
     )
     assert preflight.status_code == 204
-    assert preflight.headers["access-control-allow-origin"] == "*"
+    assert preflight.headers["access-control-allow-origin"] == origin
+    assert preflight.headers["access-control-allow-credentials"] == "true"
     assert "GET" in preflight.headers["access-control-allow-methods"]
 
-    # The UI's own credentialed CORS must not leak onto the public routes.
+    # Without an Origin there is no credential mode to satisfy, so `*` is fine.
+    plain = client.get("/public/pins", params={"limit": 1})
+    assert plain.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in plain.headers
+
+    # The public routes echo the UI's origin too, rather than the UI's
+    # credentialed exact-origin header being lost.
     ui_response = client.get(
         "/public/pins", params={"limit": 1}, headers={"Origin": "http://localhost:8080"}
     )
-    assert ui_response.headers["access-control-allow-origin"] == "*"
-    assert "access-control-allow-credentials" not in ui_response.headers
+    assert ui_response.headers["access-control-allow-origin"] == "http://localhost:8080"
+    assert ui_response.headers["access-control-allow-credentials"] == "true"
 
 
 

@@ -1,9 +1,8 @@
 # Change
 
-**Restart the API and reload the reference.** `/public/pins` now accepts named-area filters such as `country=Italy`.
+**Restart the API and reload the map once.** There is a new desktop search lab at `search.html`, linked from the Reference, and the public CORS policy now supports the browser's credentialed reads.
 
-- Any query parameter not already defined is an area filter: `country=Italy`, `state=Tuscany`, `county=Yorkshire`, `ward=Centro`. They combine with AND; one value per level, up to five.
-- A pin matches when tagged `country:italy` (preferred), `italy`, `country=italy`, both `country` and `italy`, or when it is the entity pin tagged `country` and titled Italy. It is a tag lookup, not a boundary lookup.
-- The country pins and the archive's local pins now carry country, state or county tags, so `country=Italy`, `state=Tuscany` and `county=West Yorkshire` return places; legacy country titles without the flag emoji are tagged `country` too. New pins need the tag (documented).
-- The reference has the parameter, the convention and recipes; the demo client accepts `--area country=Italy`.
-- 68 API tests pass. API and UI are deployed.
+- `ui/search.html` + `ui/search-main.allspeak` + `ui/search.css` give a desktop form for zoom, tags, named areas, radius, dates, language, story presence, sort, limit and offset; a results table; a detail panel; a remembered last search; and copy-as-API-URL / copy-as-curl.
+- The public CORS middleware now echoes the caller's origin and allows credentials, because AllSpeak `rest get` always sends them. The public routes never read the session, so this exposes only public data. The rest of the map is unchanged.
+- The Reference links to the lab; the service worker is `hotm-shell-v20` and the search assets are `no-cache`.
+- 68 API tests pass. Local end-to-end: `country=Italy` restored from storage, seven matches (three shown), a detail click, and a radius + tag + date + `has_story` query all worked.

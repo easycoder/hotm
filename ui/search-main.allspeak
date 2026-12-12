@@ -1,0 +1,811 @@
+!! The search lab: a desktop form over the public API, with results and pin detail.
+!!
+!! The page is plain HTML and the logic is this script. `search.html` carries the form and result slots; this file binds them, builds the API request and paints the response.
+!   search-main.allspeak
+
+    script SearchLab
+
+    input MinZoomInput
+    input MaxZoomInput
+    input TagsInput
+    input AreasInput
+    input NearLatInput
+    input NearLngInput
+    input RadiusInput
+    input CreatedAfterInput
+    input CreatedBeforeInput
+    input UpdatedAfterInput
+    input UpdatedBeforeInput
+    input LangInput
+    input LimitInput
+    input OffsetInput
+    input SortInput
+    select RadiusUnitSelect
+    select HasStorySelect
+    button SearchButton
+    button ResetButton
+    button CopyUrlButton
+    button CopyCurlButton
+    span Status
+    span TotalLabel
+    span RequestUrl
+    div ResultsBody
+    p ResultsEmpty
+    div ResultRow
+    span ResultId
+    span ResultTitle
+    span ResultDistance
+    h2 DetailTitle
+    div DetailMeta
+    pre DetailStory
+    a OpenMapLink
+
+    variable Api
+    variable Config
+    variable SavedValue
+    variable HasSaved
+    variable MaxResults
+    variable SlotIndex
+    variable ResultCount
+    variable Displayed
+    variable Total
+    variable Results
+    variable Pins
+    variable Pin
+    variable PinId
+    variable PinTitle
+    variable PinZoom
+    variable PinAuthor
+    variable PinDistance
+    variable PinTags
+    variable PinTagsText
+    variable Detail
+    variable StoryText
+    variable MetaText
+    variable SelectedIndex
+    variable NewIndex
+    variable MinZoom
+    variable MaxZoom
+    variable TagText
+    variable AreaText
+    variable AreaPart
+    variable CommaPos
+    variable NextPos
+    variable EqualsPos
+    variable AreaKey
+    variable AreaValue
+    variable NearLat
+    variable NearLng
+    variable RadiusText
+    variable RadiusUnit
+    variable DateText
+    variable LangText
+    variable StoryIndex
+    variable SortText
+    variable LimitText
+    variable OffsetText
+    variable QueryUrl
+    variable EncodeSource
+    variable EncodedText
+    variable ParamName
+    variable ValueText
+    variable BuildOk
+    variable BuildError
+    variable CurlText
+    variable HasNear
+    variable NearMissing
+    variable I
+!! @hash 9a348260
+!!!
+
+!! Boot the page: bind the form, build result slots, read the API address, restore the last search.
+!!
+!! The layout is plain HTML because this is a desktop tool rather than a map screen; all behaviour stays in AllSpeak. The API address comes from the same `config.json` the map page uses.
+Start:
+    put `http://localhost:8000` into Api
+    put 100 into MaxResults
+    put -1 into SelectedIndex
+    put `` into QueryUrl
+    attach MinZoomInput to `min-zoom`
+    attach MaxZoomInput to `max-zoom`
+    attach TagsInput to `tags-input`
+    attach AreasInput to `areas-input`
+    attach NearLatInput to `near-lat`
+    attach NearLngInput to `near-lng`
+    attach RadiusInput to `radius-input`
+    attach RadiusUnitSelect to `radius-unit`
+    attach CreatedAfterInput to `created-after`
+    attach CreatedBeforeInput to `created-before`
+    attach UpdatedAfterInput to `updated-after`
+    attach UpdatedBeforeInput to `updated-before`
+    attach LangInput to `lang-input`
+    attach HasStorySelect to `has-story`
+    attach LimitInput to `limit-input`
+    attach OffsetInput to `offset-input`
+    attach SortInput to `sort-input`
+    attach SearchButton to `search-button`
+    attach ResetButton to `reset-button`
+    attach CopyUrlButton to `copy-url`
+    attach CopyCurlButton to `copy-curl`
+    attach Status to `status`
+    attach TotalLabel to `total-label`
+    attach RequestUrl to `request-url`
+    attach ResultsBody to `results-body`
+    attach ResultsEmpty to `results-empty`
+    attach DetailTitle to `detail-title`
+    attach DetailMeta to `detail-meta`
+    attach DetailStory to `detail-story`
+    attach OpenMapLink to `open-map`
+    set the content of Status to `Loading…`
+    gosub BuildResultSlots
+    on click SearchButton gosub RunSearch
+    on click ResetButton gosub ResetForm
+    on click CopyUrlButton gosub CopyApiUrl
+    on click CopyCurlButton gosub CopyCurl
+    rest get Config from `config.json` on failure put `` into Config
+    if Config
+    begin
+        put property `api` of Config into Api
+        if the length of Api is 0 put `http://localhost:8000` into Api
+    end
+    gosub LoadSaved
+    stop
+!! @hash e342ea0d
+!!!
+
+!! Build a fixed set of result rows once, so the click handler survives every new search.
+!!
+!! Creating rows on every search would either lose the handler or register it repeatedly. The rows are hidden until a search fills them; the three child spans are the table columns.
+BuildResultSlots:
+    set the elements of ResultRow to MaxResults
+    set the elements of ResultId to MaxResults
+    set the elements of ResultTitle to MaxResults
+    set the elements of ResultDistance to MaxResults
+    put 0 into SlotIndex
+    while SlotIndex is less than MaxResults
+    begin
+        index ResultRow to SlotIndex
+        create ResultRow in ResultsBody
+        set attribute `class` of ResultRow to `result-row`
+        set attribute `tabindex` of ResultRow to `0`
+        set the style `display` of ResultRow to `none`
+        index ResultId to SlotIndex
+        create ResultId in ResultRow
+        set attribute `class` of ResultId to `result-id`
+        index ResultTitle to SlotIndex
+        create ResultTitle in ResultRow
+        set attribute `class` of ResultTitle to `result-title`
+        index ResultDistance to SlotIndex
+        create ResultDistance in ResultRow
+        set attribute `class` of ResultDistance to `result-distance`
+        add 1 to SlotIndex
+    end
+    on click ResultRow gosub OpenResult
+    return
+!! @hash 3d4398c1
+!!!
+
+!! Restore the last search from browser storage, then run it again.
+!!
+!! The form is remembered field by field; an empty stored value leaves the control's default in place. A first visit has nothing stored and simply shows Ready.
+LoadSaved:
+    clear HasSaved
+    get SavedValue from storage as `hotm.search.min_zoom`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of MinZoomInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.max_zoom`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of MaxZoomInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.tags`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of TagsInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.areas`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of AreasInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.near_lat`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of NearLatInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.near_lng`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of NearLngInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.radius`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of RadiusInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.unit`
+    if the length of SavedValue is greater than 0 set the default of RadiusUnitSelect to SavedValue
+    get SavedValue from storage as `hotm.search.created_after`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of CreatedAfterInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.created_before`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of CreatedBeforeInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.updated_after`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of UpdatedAfterInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.updated_before`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of UpdatedBeforeInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.lang`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of LangInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.has_story`
+    if SavedValue is `1` set the default of HasStorySelect to `With a story`
+    if SavedValue is `2` set the default of HasStorySelect to `Only empty`
+    if the length of SavedValue is greater than 0 set HasSaved
+    get SavedValue from storage as `hotm.search.sort`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of SortInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.limit`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of LimitInput to SavedValue
+        set HasSaved
+    end
+    get SavedValue from storage as `hotm.search.offset`
+    if the length of SavedValue is greater than 0
+    begin
+        set the content of OffsetInput to SavedValue
+        set HasSaved
+    end
+    if HasSaved
+        gosub RunSearch
+    else
+        set the content of Status to `Ready.`
+    return
+!! @hash c2100510
+!!!
+
+!! Validate the form, build the API request, remember the form and send the search.
+RunSearch:
+    set the content of Status to `Searching…`
+    set attribute `class` of Status to `status`
+    gosub BuildQuery
+    if not BuildOk
+    begin
+        set the content of Status to BuildError
+        set attribute `class` of Status to `status error`
+        return
+    end
+    gosub SaveState
+    set the content of RequestUrl to QueryUrl
+    rest get Results from QueryUrl or
+    begin
+        set the content of Status to `Search failed: ` cat the error
+        set attribute `class` of Status to `status error`
+        set the content of ResultsEmpty to `The search failed.`
+        set the style `display` of ResultsEmpty to `block`
+        set the content of TotalLabel to ``
+        return
+    end
+    gosub ShowResults
+    return
+!! @hash 85951c70
+!!!
+
+!! Read every control and assemble the request. `BuildOk` says whether the form was acceptable.
+BuildQuery:
+    clear BuildOk
+    put `` into BuildError
+    put the content of MinZoomInput into MinZoom
+    put trim MinZoom into MinZoom
+    if the length of MinZoom is 0 put `0` into MinZoom
+    add 0 to MinZoom
+    put the content of MaxZoomInput into MaxZoom
+    put trim MaxZoom into MaxZoom
+    if the length of MaxZoom is 0 put `23` into MaxZoom
+    add 0 to MaxZoom
+    if MinZoom is not less than MaxZoom
+    begin
+        put `Maximum zoom must be greater than minimum zoom.` into BuildError
+        return
+    end
+    put Api cat `/public/pins?min_zoom=` cat MinZoom cat `&max_zoom=` cat MaxZoom into QueryUrl
+
+    put the content of TagsInput into TagText
+    put trim TagText into TagText
+    if the length of TagText is greater than 0
+    begin
+        put `tags` into ParamName
+        put TagText into ValueText
+        gosub AppendParam
+    end
+
+    put the content of AreasInput into AreaText
+    put trim AreaText into AreaText
+    if the length of AreaText is greater than 0
+    begin
+        gosub ParseAreas
+        if the length of BuildError is greater than 0 return
+    end
+
+    put the content of NearLatInput into NearLat
+    put trim NearLat into NearLat
+    put the content of NearLngInput into NearLng
+    put trim NearLng into NearLng
+    put the content of RadiusInput into RadiusText
+    put trim RadiusText into RadiusText
+    clear HasNear
+    clear NearMissing
+    if the length of NearLat is greater than 0 set HasNear
+    if the length of NearLng is greater than 0 set HasNear
+    if the length of RadiusText is greater than 0 set HasNear
+    if HasNear
+    begin
+        gosub HandleNear
+        if the length of BuildError is greater than 0 return
+    end
+
+    put the content of CreatedAfterInput into DateText
+    put trim DateText into DateText
+    if the length of DateText is greater than 0
+    begin
+        put `created_after` into ParamName
+        put DateText into ValueText
+        gosub AppendParam
+    end
+    put the content of CreatedBeforeInput into DateText
+    put trim DateText into DateText
+    if the length of DateText is greater than 0
+    begin
+        put `created_before` into ParamName
+        put DateText into ValueText
+        gosub AppendParam
+    end
+    put the content of UpdatedAfterInput into DateText
+    put trim DateText into DateText
+    if the length of DateText is greater than 0
+    begin
+        put `updated_after` into ParamName
+        put DateText into ValueText
+        gosub AppendParam
+    end
+    put the content of UpdatedBeforeInput into DateText
+    put trim DateText into DateText
+    if the length of DateText is greater than 0
+    begin
+        put `updated_before` into ParamName
+        put DateText into ValueText
+        gosub AppendParam
+    end
+
+    put the content of LangInput into LangText
+    put trim LangText into LangText
+    if the length of LangText is greater than 0
+    begin
+        put `lang` into ParamName
+        put LangText into ValueText
+        gosub AppendParam
+    end
+
+    put the selected index of HasStorySelect into StoryIndex
+    if StoryIndex is 1
+    begin
+        put `has_story` into ParamName
+        put `true` into ValueText
+        gosub AppendParam
+    end
+    if StoryIndex is 2
+    begin
+        put `has_story` into ParamName
+        put `false` into ValueText
+        gosub AppendParam
+    end
+
+    put the content of SortInput into SortText
+    put trim SortText into SortText
+    if the length of SortText is greater than 0
+    begin
+        put `sort` into ParamName
+        put SortText into ValueText
+        gosub AppendParam
+    end
+
+    put the content of LimitInput into LimitText
+    put trim LimitText into LimitText
+    if the length of LimitText is 0 put `100` into LimitText
+    add 0 to LimitText
+    if LimitText is less than 1
+    begin
+        put `Limit must be at least 1.` into BuildError
+        return
+    end
+    if LimitText is greater than 1000
+    begin
+        put `Limit must be at most 1000.` into BuildError
+        return
+    end
+    put `limit` into ParamName
+    put LimitText into ValueText
+    gosub AppendParam
+
+    put the content of OffsetInput into OffsetText
+    put trim OffsetText into OffsetText
+    if the length of OffsetText is 0 put `0` into OffsetText
+    add 0 to OffsetText
+    if OffsetText is less than 0
+    begin
+        put `Offset cannot be negative.` into BuildError
+        return
+    end
+    put `offset` into ParamName
+    put OffsetText into ValueText
+    gosub AppendParam
+
+    set BuildOk
+    return
+!! @hash e74e06a5
+!!!
+
+!! Encode a distance search once the form has any of its three values.
+HandleNear:
+    clear NearMissing
+    if the length of NearLat is 0 set NearMissing
+    if the length of NearLng is 0 set NearMissing
+    if the length of RadiusText is 0 set NearMissing
+    if NearMissing
+    begin
+        put `Give latitude, longitude and radius together, or leave all three blank.` into BuildError
+        return
+    end
+    put `near_lat` into ParamName
+    put NearLat into ValueText
+    gosub AppendParam
+    put `near_lng` into ParamName
+    put NearLng into ValueText
+    gosub AppendParam
+    put the selected item of RadiusUnitSelect into RadiusUnit
+    if RadiusUnit is `km`
+        put `radius_km` into ParamName
+    else
+        put `radius_m` into ParamName
+    end
+    put RadiusText into ValueText
+    gosub AppendParam
+    return
+!! @hash 65f33542
+!!!
+
+!! Expand `level=name` into separate query parameters.
+ParseAreas:
+    put 0 into I
+    while the length of AreaText is greater than 0
+    begin
+        put position of `,` in AreaText into CommaPos
+        if CommaPos is -1
+        begin
+            put AreaText into AreaPart
+            put `` into AreaText
+        end
+        else
+        begin
+            put from 0 to CommaPos of AreaText into AreaPart
+            put CommaPos into NextPos
+            add 1 to NextPos
+            put from NextPos of AreaText into AreaText
+        end
+        put trim AreaPart into AreaPart
+        if the length of AreaPart is greater than 0
+        begin
+            put position of `=` in AreaPart into EqualsPos
+            if EqualsPos is -1
+            begin
+                put `Each area looks like country=Italy.` into BuildError
+                return
+            end
+            put from 0 to EqualsPos of AreaPart into AreaKey
+            put EqualsPos into NextPos
+            add 1 to NextPos
+            put from NextPos of AreaPart into AreaValue
+            put trim AreaKey into AreaKey
+            put trim AreaValue into AreaValue
+            if the length of AreaKey is 0 or the length of AreaValue is 0
+            begin
+                put `Each area needs a level and a name.` into BuildError
+                return
+            end
+            put AreaKey into ParamName
+            put AreaValue into ValueText
+            gosub AppendParam
+            add 1 to I
+            if I is greater than 5
+            begin
+                put `Use at most five named areas.` into BuildError
+                return
+            end
+        end
+    end
+    return
+!! @hash 2e437725
+!!!
+
+!! Add one encoded parameter to the request.
+AppendParam:
+    put ValueText into EncodeSource
+    gosub PercentEncode
+    put QueryUrl cat `&` cat ParamName cat `=` cat EncodedText into QueryUrl
+    return
+!! @hash dbfedffb
+!!!
+
+!! Percent-encode a query value. `%` must be first so the encodings themselves are not doubled.
+PercentEncode:
+    put `` cat EncodeSource into EncodedText
+    replace `%` with `%25` in EncodedText
+    replace `&` with `%26` in EncodedText
+    replace `=` with `%3D` in EncodedText
+    replace `+` with `%2B` in EncodedText
+    replace `#` with `%23` in EncodedText
+    replace `?` with `%3F` in EncodedText
+    replace `'` with `%27` in EncodedText
+    replace `"` with `%22` in EncodedText
+    replace ` ` with `%20` in EncodedText
+    return
+!! @hash 185027c8
+!!!
+
+!! Remember the current form so the next visit opens with it.
+SaveState:
+    put MinZoom into storage as `hotm.search.min_zoom`
+    put MaxZoom into storage as `hotm.search.max_zoom`
+    put the content of TagsInput into storage as `hotm.search.tags`
+    put the content of AreasInput into storage as `hotm.search.areas`
+    put the content of NearLatInput into storage as `hotm.search.near_lat`
+    put the content of NearLngInput into storage as `hotm.search.near_lng`
+    put the content of RadiusInput into storage as `hotm.search.radius`
+    put the selected item of RadiusUnitSelect into storage as `hotm.search.unit`
+    put the content of CreatedAfterInput into storage as `hotm.search.created_after`
+    put the content of CreatedBeforeInput into storage as `hotm.search.created_before`
+    put the content of UpdatedAfterInput into storage as `hotm.search.updated_after`
+    put the content of UpdatedBeforeInput into storage as `hotm.search.updated_before`
+    put the content of LangInput into storage as `hotm.search.lang`
+    put StoryIndex into storage as `hotm.search.has_story`
+    put the content of SortInput into storage as `hotm.search.sort`
+    put LimitText into storage as `hotm.search.limit`
+    put OffsetText into storage as `hotm.search.offset`
+    return
+!! @hash 4c8f3a24
+!!!
+
+!! Paint the returned list into the fixed rows, then report the total and the number shown.
+ShowResults:
+    put property `pins` of Results into Pins
+    put property `total` of Results into Total
+    put the json count of Pins into ResultCount
+    put ResultCount into Displayed
+    if Displayed is greater than MaxResults put MaxResults into Displayed
+    set the content of TotalLabel to `Total: ` cat Total
+    if Total is greater than Displayed
+        set the content of TotalLabel to `Total: ` cat Total cat ` · showing first ` cat Displayed
+    put 0 into I
+    while I is less than MaxResults
+    begin
+        index ResultRow to I
+        if I is less than Displayed
+        begin
+            put element I of Pins into Pin
+            put property `id` of Pin into PinId
+            put `` cat PinId into PinId
+            put property `title` of Pin into PinTitle
+            put property `distance_m` of Pin into PinDistance
+            put `` cat PinDistance into PinDistance
+            if the length of PinDistance is 0
+                put `—` into PinDistance
+            else
+                put PinDistance cat ` m` into PinDistance
+            set property `pin_id` of ResultRow to PinId
+            index ResultId to I
+            set the content of ResultId to `#` cat PinId
+            index ResultTitle to I
+            set the content of ResultTitle to PinTitle
+            index ResultDistance to I
+            set the content of ResultDistance to PinDistance
+            set attribute `class` of ResultRow to `result-row`
+            set the style `display` of ResultRow to `grid`
+        end
+        else
+        begin
+            set the style `display` of ResultRow to `none`
+        end
+        add 1 to I
+    end
+    if ResultCount is 0
+    begin
+        set the content of ResultsEmpty to `No pins matched.`
+        set the style `display` of ResultsEmpty to `block`
+    end
+    else
+    begin
+        set the style `display` of ResultsEmpty to `none`
+    end
+    put -1 into SelectedIndex
+    set the content of DetailTitle to `Select a pin`
+    set the content of DetailMeta to `Choose a result to read its text.`
+    set the content of DetailStory to ``
+    set the style `display` of OpenMapLink to `none`
+    set the content of Status to `Search complete.`
+    set attribute `class` of Status to `status`
+    return
+!! @hash ea5086c5
+!!!
+
+!! Open one result: fetch its full text and show the facts, tags and story in the detail panel.
+OpenResult:
+    put property `pin_id` of ResultRow into PinId
+    put `` cat PinId into PinId
+    if the length of PinId is 0 return
+    put the index of ResultRow into NewIndex
+    if SelectedIndex is not -1
+    begin
+        index ResultRow to SelectedIndex
+        set attribute `class` of ResultRow to `result-row`
+    end
+    index ResultRow to NewIndex
+    set attribute `class` of ResultRow to `result-row selected`
+    put NewIndex into SelectedIndex
+    set the content of Status to `Loading pin #` cat PinId cat `…`
+    rest get Detail from Api cat `/public/pins/` cat PinId or
+    begin
+        set the content of Status to `Could not load pin #` cat PinId cat `: ` cat the error
+        set attribute `class` of Status to `status error`
+        return
+    end
+    put property `title` of Detail into PinTitle
+    put property `zoom` of Detail into PinZoom
+    put property `author` of Detail into PinAuthor
+    if the length of PinAuthor is 0 put `unattributed` into PinAuthor
+    put property `tags` of Detail into PinTags
+    join PinTags with `, ` into PinTagsText
+    put `Pin #` cat PinId cat ` · Zoom ` cat PinZoom cat ` · ` cat PinAuthor into MetaText
+    if the length of PinTagsText is greater than 0 put MetaText cat newline cat `Tags: ` cat PinTagsText into MetaText
+    put MetaText cat newline cat `Created: ` cat property `created_at` of Detail into MetaText
+    put MetaText cat newline cat `Updated: ` cat property `updated_at` of Detail into MetaText
+    set the content of DetailTitle to PinTitle
+    set the content of DetailMeta to MetaText
+    put property `story` of Detail into StoryText
+    if the length of StoryText is 0 put `No story has been written for this pin yet.` into StoryText
+    set the content of DetailStory to StoryText
+    set attribute `href` of OpenMapLink to `./?pin=` cat PinId
+    set the style `display` of OpenMapLink to `inline`
+    set the content of Status to `Pin #` cat PinId cat ` loaded.`
+    set attribute `class` of Status to `status`
+    return
+!! @hash 7da98ce4
+!!!
+
+!! Clear the form, the remembered search and the result list; the fixed slots stay in place.
+ResetForm:
+    set the content of MinZoomInput to `0`
+    set the content of MaxZoomInput to `23`
+    set the content of TagsInput to ``
+    set the content of AreasInput to ``
+    set the content of NearLatInput to ``
+    set the content of NearLngInput to ``
+    set the content of RadiusInput to ``
+    set the default of RadiusUnitSelect to `km`
+    set the content of CreatedAfterInput to ``
+    set the content of CreatedBeforeInput to ``
+    set the content of UpdatedAfterInput to ``
+    set the content of UpdatedBeforeInput to ``
+    set the content of LangInput to ``
+    set the default of HasStorySelect to `Any`
+    set the content of SortInput to ``
+    set the content of LimitInput to `100`
+    set the content of OffsetInput to `0`
+    put 0 into I
+    while I is less than MaxResults
+    begin
+        index ResultRow to I
+        set the style `display` of ResultRow to `none`
+        set attribute `class` of ResultRow to `result-row`
+        add 1 to I
+    end
+    set the content of ResultsEmpty to `No search yet.`
+    set the style `display` of ResultsEmpty to `block`
+    set the content of TotalLabel to ``
+    set the content of RequestUrl to `—`
+    set the content of Status to `Ready.`
+    set attribute `class` of Status to `status`
+    set the content of DetailTitle to `Select a pin`
+    set the content of DetailMeta to `Choose a result to read its text.`
+    set the content of DetailStory to ``
+    set the style `display` of OpenMapLink to `none`
+    put -1 into SelectedIndex
+    gosub ClearSaved
+    return
+!! @hash 4b2d82bd
+!!!
+
+!! Forget every remembered field so the next visit starts clean.
+ClearSaved:
+    put `` into storage as `hotm.search.min_zoom`
+    put `` into storage as `hotm.search.max_zoom`
+    put `` into storage as `hotm.search.tags`
+    put `` into storage as `hotm.search.areas`
+    put `` into storage as `hotm.search.near_lat`
+    put `` into storage as `hotm.search.near_lng`
+    put `` into storage as `hotm.search.radius`
+    put `` into storage as `hotm.search.unit`
+    put `` into storage as `hotm.search.created_after`
+    put `` into storage as `hotm.search.created_before`
+    put `` into storage as `hotm.search.updated_after`
+    put `` into storage as `hotm.search.updated_before`
+    put `` into storage as `hotm.search.lang`
+    put `` into storage as `hotm.search.has_story`
+    put `` into storage as `hotm.search.sort`
+    put `` into storage as `hotm.search.limit`
+    put `` into storage as `hotm.search.offset`
+    return
+!! @hash 5998b018
+!!!
+
+!! Copy the API request URL for a quick browser or terminal check.
+CopyApiUrl:
+    gosub BuildQuery
+    if not BuildOk
+    begin
+        set the content of Status to BuildError
+        set attribute `class` of Status to `status error`
+        return
+    end
+    clipboard copy QueryUrl
+    set the content of Status to `API URL copied.`
+    set attribute `class` of Status to `status`
+    return
+!! @hash c9180c5c
+!!!
+
+!! Copy a ready-to-run curl command for the API request.
+CopyCurl:
+    gosub BuildQuery
+    if not BuildOk
+    begin
+        set the content of Status to BuildError
+        set attribute `class` of Status to `status error`
+        return
+    end
+    put `curl '` cat QueryUrl cat `'` into CurlText
+    clipboard copy CurlText
+    set the content of Status to `curl command copied.`
+    set attribute `class` of Status to `status`
+    return
+!! @hash 83dd7840
+!!!

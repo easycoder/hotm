@@ -179,7 +179,7 @@
             <h3>Sessions and cookies</h3>
             <p>Sign in with <code>POST /auth/login</code>. The response sets an <code>HttpOnly</code> session cookie named <code>session</code>; send it on every later request. The cookie is <code>SameSite=Lax</code> and, in production, <code>Secure</code>. A command-line client should keep a cookie jar; a Python client can use <code>urllib</code> with <code>http.cookiejar</code>, or <code>requests.Session</code>.</p>
             <p>There are no API keys, bearer tokens or OAuth flows yet. The account must verify its email address before the first sign-in. The verification link goes to the website, and opening it proves the address and signs that browser in.</p>
-            <p>Browser clients on another origin can read <code>/public</code> freely: those responses carry <code>Access-Control-Allow-Origin: *</code> and no credentials. The account routes use the site's own exact-origin policy and are intended for the website or a server-side script, not a third-party browser page. Server-side scripts are not affected by CORS.</p>
+            <p>Browser clients on another origin can read <code>/public</code> freely: those responses echo the caller's origin and allow credentials, because the browser runtime sends them. The public routes never read the session. The account routes use the site's own exact-origin policy and are intended for the website or a server-side script, not a third-party browser page. Server-side scripts are not affected by CORS.</p>
 
             <h3>Errors</h3>
             <p>An error is a JSON object with a <code>detail</code> string:</p>
@@ -250,6 +250,9 @@
         <section id="public">
             <h2>5. Public read API</h2>
             <p>These two routes need no account. They never return a private or suspended pin. They are the right starting point for a reading tool, a map of your own, or a check that an import worked.</p>
+            <div class="note">
+                <p><strong>Try it.</strong> The <a href="search.html">Search lab</a> is a desktop form over this endpoint. It remembers the last search and can copy the API URL or a curl command.</p>
+            </div>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins</span></h3>
             <p>Search public pins by stored zoom level, place, date and tags. The list returns an id, a title and — when you search around a centre — a distance.</p>

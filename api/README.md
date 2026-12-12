@@ -190,7 +190,7 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 
 The two routes below are the stable, unauthenticated read surface for third
 parties. They ignore the session, never return a private or suspended pin, and
-answer any browser origin with `Access-Control-Allow-Origin: *` (no cookies).
+answer any browser origin; the response echoes the caller's origin and allows credentials, because the browser runtime's `rest get` sends them. The public routes never read the session.
 They also appear in `/docs`. The interactive client at
 `../public_api_demo.py` asks for the parameters and prints the results. The
 organisation-facing version, with the place model and bulk-import guidance, is

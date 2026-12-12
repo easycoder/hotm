@@ -88,14 +88,20 @@ async def public_cors(request: Request, call_next):
     else:
         response = await call_next(request)
 
-    response.headers["Access-Control-Allow-Origin"] = "*"
+    # The public pages use `rest get`, which always asks the browser to send
+    # credentials. Echo the calling origin rather than `*`, so a credentialed
+    # browser request is accepted; the public routes never read the session, so
+    # allowing credentials exposes no more than the public data already does.
+    origin = request.headers.get("origin") or ""
+    if origin:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
+    else:
+        response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Accept"
     response.headers["Access-Control-Max-Age"] = "86400"
-    # `*` cannot be combined with credentials; drop anything the inner
-    # middleware added for an allowed UI origin.
-    if "access-control-allow-credentials" in response.headers:
-        del response.headers["access-control-allow-credentials"]
     return response
 
 
