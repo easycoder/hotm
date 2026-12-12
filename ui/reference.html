@@ -222,6 +222,7 @@
                         <tr><td>Public list</td><td>Up to 1000 pins per request; omit <code>limit</code> for all matches up to that cap.</td></tr>
                         <tr><td>API image rows</td><td>URLs only; the API does not accept uploads.</td></tr>
                         <tr><td>Site editor uploads</td><td>50 photographs per account by default, 12 MB per file, within a 20 MB storage allowance.</td></tr>
+                        <tr><td>Named-area filters</td><td>Up to 5 per request, one value per level.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -261,6 +262,7 @@
                         <tr><td><code>min_zoom</code></td><td>integer</td><td>0</td><td>Lowest stored level to include. Inclusive.</td></tr>
                         <tr><td><code>max_zoom</code></td><td>integer</td><td>23</td><td>First stored level to leave out. Exclusive; must be greater than <code>min_zoom</code>.</td></tr>
                         <tr><td><code>tags</code></td><td>string</td><td>—</td><td>Comma-separated. Positive names match <strong>any</strong> one; a name prefixed with <code>-</code> excludes pins carrying it. Every negation applies, so <code>store,-country,-museum</code> means “tagged store, not country, not museum”.</td></tr>
+                        <tr><td><code>&lt;level&gt;=&lt;name&gt;</code></td><td>string</td><td>—</td><td>Any extra parameter is a named-area filter: <code>country=Italy</code>, <code>state=Tuscany</code>, <code>county=Yorkshire</code>. See below.</td></tr>
                         <tr><td><code>north</code>, <code>south</code>, <code>east</code>, <code>west</code></td><td>number</td><td>—</td><td>Viewport bounds. Supply all four or none. <code>south</code> must not exceed <code>north</code>, and <code>west</code> must not exceed <code>east</code>.</td></tr>
                         <tr><td><code>near_lat</code>, <code>near_lng</code></td><td>number</td><td>—</td><td>Centre for a distance search. Both are required together.</td></tr>
                         <tr><td><code>radius_m</code> or <code>radius_km</code></td><td>number</td><td>—</td><td>Radius around the centre, in metres or kilometres. Use one of the two; it is required with a centre.</td></tr>
@@ -296,7 +298,21 @@
                 <li>A map rectangle: <code>?north=54&amp;south=53&amp;west=-2&amp;east=-1&amp;tags=store</code>.</li>
                 <li>Nearby shops, nearest first: <code>?near_lat=53.7973&amp;near_lng=-1.5497&amp;radius_m=500&amp;tags=store,-country</code>.</li>
                 <li>Page through a large result: <code>?tags=store&amp;sort=title&amp;limit=50&amp;offset=50</code>.</li>
+                <li>The country pin for Italy: <code>?country=Italy</code>.</li>
+                <li>A region with content: <code>?state=Tuscany&amp;has_story=true</code>.</li>
             </ul>
+
+            <h3>Named areas: country, state, county</h3>
+            <p>Any query parameter that is not one of the filters above is an area filter. The parameter name is the level and the value is the entity: <code>?country=Italy</code>, <code>?state=Tuscany</code>, <code>?county=Yorkshire</code>, <code>?ward=Centro</code>. Several filters are combined, so <code>?country=Italy&amp;state=Tuscany</code> needs both.</p>
+            <p>A pin matches an area when it carries one of these tags:</p>
+            <ul>
+                <li>the preferred <code>country:italy</code> tag: the level, a colon, and the lower-case name with spaces as hyphens;</li>
+                <li>the literal <code>country=italy</code> tag;</li>
+                <li>the entity tag alone, <code>italy</code>;</li>
+                <li>both <code>country</code> and <code>italy</code>; or</li>
+                <li>the level tag and a title that starts with the name. The country pins themselves match this way: tagged <code>country</code> and titled <code>Italy 🇮🇹</code>.</li>
+            </ul>
+            <p>This is a tag lookup, not a boundary lookup. The country pins and the archive's local pins already carry their country tag, so <code>?country=Italy</code> returns the Italy pin and the Italian places. A new pin in Italy appears only after it carries <code>country:italy</code> (or one of the other forms). The five-tag limit makes one tag per level the practical convention: <code>country:italy</code>, <code>state:tuscany</code>, <code>county:florence</code>.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins/{id}</span></h3>
             <p>Return one public pin: its facts, its full story as Markdown, and the same story as typed rows.</p>
@@ -620,7 +636,7 @@ for place in places:                      # your own list
                 <table>
                     <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Purpose</th></tr></thead>
                     <tbody>
-                        <tr><td>GET</td><td><code>/public/pins</code></td><td>public</td><td>Ids, titles and optional distances for a zoom band, place, date range, language, story flag and tags (with negations).</td></tr>
+                        <tr><td>GET</td><td><code>/public/pins</code></td><td>public</td><td>Ids, titles and optional distances for a zoom band, place, date range, language, story flag, tags (with negations) and named areas.</td></tr>
                         <tr><td>GET</td><td><code>/public/pins/{id}</code></td><td>public</td><td>One public pin's text and rows.</td></tr>
                     </tbody>
                 </table>

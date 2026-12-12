@@ -556,7 +556,8 @@
       "created_at": 1549996669,
       "tags": [
         "city",
-        "leeds"
+        "leeds",
+        "country:united-kingdom"
       ]
     },
     {
@@ -585,7 +586,8 @@
       "created_at": 1549996648,
       "tags": [
         "manchester",
-        "city"
+        "city",
+        "country:united-kingdom"
       ]
     },
     {
@@ -627,7 +629,8 @@
       "created_at": 1549996628,
       "tags": [
         "london",
-        "city"
+        "city",
+        "country:united-kingdom"
       ]
     },
     {
@@ -830,7 +833,8 @@
       "tags": [
         "briggate",
         "leeds",
-        "shopping"
+        "shopping",
+        "country:united-kingdom"
       ]
     },
     {
@@ -847,7 +851,8 @@
       "tags": [
         "leeds",
         "headrow",
-        "shopping"
+        "shopping",
+        "country:united-kingdom"
       ]
     },
     {
@@ -865,7 +870,8 @@
         "leeds",
         "town hall",
         "library",
-        "headrow"
+        "headrow",
+        "country:united-kingdom"
       ]
     },
     {
@@ -900,7 +906,8 @@
       "tags": [
         "florence",
         "firenze",
-        "italy"
+        "italy",
+        "country:italy"
       ]
     },
     {
@@ -917,7 +924,8 @@
       "tags": [
         "mountain",
         "vesuvio",
-        "volcano"
+        "volcano",
+        "country:italy"
       ]
     },
     {
@@ -933,10 +941,10 @@
       "created_at": 1550081241,
       "tags": [
         "torino",
-        "turin",
         "park",
         "valentino",
-        "medieval"
+        "medieval",
+        "country:italy"
       ]
     },
     {
@@ -953,7 +961,8 @@
       "tags": [
         "sorrento",
         "lemon",
-        "limoncino"
+        "limoncino",
+        "country:italy"
       ]
     },
     {
@@ -971,7 +980,8 @@
         "agrotecnica",
         "irrigation",
         "outdoor",
-        "tools"
+        "tools",
+        "country:italy"
       ]
     },
     {
@@ -986,11 +996,11 @@
       "private": 0,
       "created_at": 1550336112,
       "tags": [
-        "baiardo",
         "bajardo",
         "church",
         "earthquake",
-        "san nicolo"
+        "san nicolo",
+        "country:italy"
       ]
     },
     {
@@ -1007,7 +1017,8 @@
       "tags": [
         "brimham",
         "national trust",
-        "rocks"
+        "rocks",
+        "country:united-kingdom"
       ]
     }
   ]

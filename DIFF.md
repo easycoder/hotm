@@ -1,8 +1,9 @@
 # Change
 
-**Restart the API and reload the reference.** `/public/pins` is now a full public search.
+**Restart the API and reload the reference.** `/public/pins` now accepts named-area filters such as `country=Italy`.
 
-- Filters: the stored zoom band, tags with negation (`store,-country`; any number of `-tag` exclusions), viewport bounds, `near_lat`/`near_lng` with `radius_m` or `radius_km`, `created_after`/`created_before`, `updated_after`/`updated_before`, `lang` and `has_story`.
-- A radius result carries `distance_m` and defaults to nearest first. `sort` takes a comma-separated set of keys (`zoom`, `title`, `created`, `updated`, `distance`), each optionally prefixed with `-`; `limit` and `offset` page the result. The response now includes `offset` and `limit`.
-- The reference page and API README have the parameter table and search recipes; the demo script's tag field accepts negations.
-- 67 API tests pass. API and UI are deployed.
+- Any query parameter not already defined is an area filter: `country=Italy`, `state=Tuscany`, `county=Yorkshire`, `ward=Centro`. They combine with AND; one value per level, up to five.
+- A pin matches when tagged `country:italy` (preferred), `italy`, `country=italy`, both `country` and `italy`, or when it is the entity pin tagged `country` and titled Italy. It is a tag lookup, not a boundary lookup.
+- The country pins and the archive's local pins now carry their country tag, so `country=Italy` returns the Italy pin and its Italian places; legacy country titles without the flag emoji are tagged `country` too. New pins need the tag (documented).
+- The reference has the parameter, the convention and recipes; the demo client accepts `--area country=Italy`.
+- 68 API tests pass. API and UI are deployed.

@@ -109,8 +109,9 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
 6. **Live and languages** — optional MQTT/SSE updates; French UI; translation cache.
 7. **Public API — started.** Two unauthenticated reads: `/public/pins` (id,
    title and, near a centre, distance for a stored-zoom band, with tags —
-   including negations — a viewport, a radius, creation/update date ranges,
-   language, story presence, multi-key sorting and offset paging) and
+   including negations — named areas (`country:italy`, `state:tuscany`), a
+   viewport, a radius, creation/update date ranges, language, story presence,
+   multi-key sorting and offset paging) and
    `/public/pins/{id}` (title, author, tags, dates, full Markdown story and
    typed rows). Private and suspended pins stay hidden, and any browser origin
    may call them. The organisation-facing place model and API narrative is

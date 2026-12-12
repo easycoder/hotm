@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """A tiny interactive client for the public Here On The Map API.
 
-It asks for a zoom band, optional tags and a limit, prints the matching pin
-ids and names, then reads one pin in full. Tags may be negated, for example
-"store,-country". The API must be running; the default address is the local
-development one. The reference page documents the place, date and sort
-filters; this script keeps to the original zoom/tag/limit questions.
+It asks for a zoom band, optional tags, an optional named area and a limit,
+prints the matching pin ids and names, then reads one pin in full. Tags may be
+negated, for example "store,-country"; a named area is "country=Italy" or
+"country=Italy,state=Tuscany". The API must be running; the default address is
+the local development one. The reference page documents the radius, date and
+sort filters too.
 
     python3 public_api_demo.py
     python3 public_api_demo.py --api https://hotm-api.eclecity.net
@@ -143,6 +144,10 @@ def main() -> int:
     parser.add_argument("--min-zoom", type=int, help="lowest pin zoom, inclusive")
     parser.add_argument("--max-zoom", type=int, help="first pin zoom to leave out")
     parser.add_argument("--tags", help="comma-separated tags; any one matches")
+    parser.add_argument(
+        "--area",
+        help="named area filters, e.g. country=Italy or country=Italy,state=Tuscany",
+    )
     parser.add_argument("--limit", type=int, help=f"how many pins, up to {MAX_LIMIT}")
     parser.add_argument("--pin", type=int, help="read this pin id instead of asking")
     args = parser.parse_args()
@@ -168,6 +173,31 @@ def main() -> int:
         tags = ask("Tags, comma-separated (use -tag to exclude; blank for any)", "")
     tags = ",".join(part.strip() for part in tags.split(",") if part.strip())
 
+    if args.area is not None:
+        area = args.area
+    else:
+        area = ask("Named area, e.g. country=Italy (blank for any)", "")
+    area_params: dict[str, str] = {}
+    for part in area.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            print("An area filter looks like country=Italy.")
+            return 2
+        key, value = part.split("=", 1)
+        key, value = key.strip().lower(), value.strip()
+        if not key or not value:
+            print("An area filter needs a level and a name, like country=Italy.")
+            return 2
+        if key in {
+            "min_zoom", "max_zoom", "tags", "limit", "offset", "sort",
+            "near_lat", "near_lng", "radius_m", "radius_km",
+        }:
+            print(f"{key} is a search parameter, not an area level.")
+            return 2
+        area_params[key] = value
+
     if args.limit is not None:
         limit = args.limit
         if not 1 <= limit <= MAX_LIMIT:
@@ -179,6 +209,7 @@ def main() -> int:
     params: dict[str, int | str] = {"min_zoom": min_zoom, "max_zoom": max_zoom}
     if tags:
         params["tags"] = tags
+    params.update(area_params)
     if limit is not None:
         params["limit"] = limit
     url = f"{api}/public/pins?{urlencode(params)}"
@@ -192,6 +223,10 @@ def main() -> int:
     description = f"at zoom {min_zoom} up to (but not including) {max_zoom}"
     if tags:
         description += f" tagged {tags}"
+    if area_params:
+        description += " in " + ", ".join(
+            f"{key}={value}" for key, value in area_params.items()
+        )
     word = "pin" if total == 1 else "pins"
     print(f"\n{total} {word} {description}.")
     if len(pins) < total:

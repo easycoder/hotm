@@ -502,6 +502,91 @@ def test_public_pins_validate_geo_filters(client):
     ).status_code == 422
 
 
+def test_public_pins_search_by_named_area(client):
+    italy = pin_id("Italy")
+    initial = client.get(
+        "/public/pins", params={"country": "Italy", "limit": 1000}
+    ).json()
+    assert italy in {pin["id"] for pin in initial["pins"]}
+
+    france = client.get(
+        "/public/pins", params={"country": "France", "limit": 1000}
+    ).json()
+    assert italy not in {pin["id"] for pin in france["pins"]}
+
+    client.post("/auth/logout")
+    email = "area-search@example.test"
+    register(client, email)
+    login(client, email)
+    created: list[int] = []
+    try:
+        def make(title: str, tags: list[str]) -> int:
+            pin = client.post(
+                "/pins",
+                json={
+                    "latitude": 43,
+                    "longitude": 11,
+                    "zoom": 9,
+                    "title": title,
+                    "tags": tags,
+                },
+            ).json()
+            created.append(pin["id"])
+            return pin["id"]
+
+        make("Area structured", ["country:italy", "area_test"])
+        make("Area entity", ["italy", "area_test"])
+        make("Area pair", ["country", "italy", "area_test"])
+        make("Area literal", ["country=italy", "area_test"])
+        make("Area state", ["country:italy", "state:tuscany", "area_test"])
+        make(
+            "Area both",
+            ["country:italy", "state:tuscany", "county:florence", "area_test"],
+        )
+        make("Area ward", ["ward:centro", "area_test"])
+
+        def ids(**params):
+            query = {"tags": "area_test", "limit": 100, **params}
+            response = client.get("/public/pins", params=query)
+            assert response.status_code == 200, response.text
+            return {pin["id"] for pin in response.json()["pins"]}
+
+        assert len(ids(country="Italy")) == 6
+        assert len(ids(state="Tuscany")) == 2
+        assert len(ids(country="Italy", state="Tuscany")) == 2
+        assert len(ids(county="Florence")) == 1
+        assert len(ids(country="France")) == 0
+        assert len(ids(ward="Centro")) == 1
+
+        # A local pin tagged with the country is included; the entity pin is
+        # matched by its own level tag and its title.
+        assert len(ids(country="italy")) == 6
+        assert len(ids(country="Italy", tags="area_test,-italy")) == 4
+
+        # A value with no name, a duplicate level and too many levels are
+        # refused rather than silently ignored.
+        assert client.get(
+            "/public/pins", params={"country": ""}
+        ).status_code == 400
+        assert client.get(
+            "/public/pins",
+            params=[("country", "Italy"), ("country", "France")],
+        ).status_code == 400
+        too_many = {
+            "country": "Italy",
+            "state": "Tuscany",
+            "county": "Florence",
+            "ward": "Centro",
+            "city": "Florence",
+            "town": "Fiesole",
+        }
+        assert client.get("/public/pins", params=too_many).status_code == 400
+    finally:
+        for pin_value in created:
+            client.post(f"/pins/{pin_value}/delete")
+        client.post("/auth/logout")
+
+
 def test_public_pins_limit_and_total(client):
     everything = client.get("/public/pins").json()
     assert everything["total"] == len(everything["pins"])

@@ -13,9 +13,11 @@ matching "at and above one level and below another".
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from .deps import DB
 from .models import PublicPinDetail, PublicPinList, PublicPinRef
@@ -46,6 +48,71 @@ SORTS = {
     "updated": "datetime({p}updated_at)",
     "distance": "distance_m",
 }
+
+# Every declared query parameter. Anything else is an area filter:
+# `country=Italy`, `state=Tuscany`, `county=Yorkshire`.
+KNOWN_PARAMS = {
+    "min_zoom", "max_zoom", "tags", "north", "south", "east", "west",
+    "near_lat", "near_lng", "radius_m", "radius_km",
+    "created_after", "created_before", "updated_after", "updated_before",
+    "lang", "has_story", "sort", "limit", "offset",
+}
+
+TAG_EXISTS = (
+    "EXISTS (SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id"
+    " WHERE pt.pin_id = p.id AND t.name = ?)"
+)
+
+
+def _slug(value: str) -> str:
+    """A tag-friendly spelling of an area name: `United States` -> united-states."""
+    text = unicodedata.normalize("NFKD", value)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _area_filters(request: Request) -> list[tuple[str, str]]:
+    """Read the named-area filters: `country=Italy`, `state=Tuscany`.
+
+    The query parameter name is the level and the value is the entity. A pin
+    belongs to that area when it carries `level:slug` (preferred), the literal
+    `level=slug`, the entity tag alone, both `level` and the entity tag, or is
+    the entity pin itself (tagged with the level and titled with the name).
+    """
+    filters: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for key, value in request.query_params.multi_items():
+        level = key.strip().lower()
+        if level in KNOWN_PARAMS:
+            continue
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", level):
+            raise HTTPException(
+                status_code=400, detail=f"Unknown query parameter '{key}'"
+            )
+        entity = value.strip()
+        if not entity:
+            raise HTTPException(
+                status_code=400, detail=f"The area filter '{level}' needs a name"
+            )
+        if len(entity) > 80:
+            raise HTTPException(
+                status_code=400, detail=f"The area filter '{level}' is too long"
+            )
+        if level in seen:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Use one value for the area level '{level}'",
+            )
+        if not _slug(entity):
+            raise HTTPException(
+                status_code=400,
+                detail=f"The area name in '{level}' has no letters or numbers",
+            )
+        seen.add(level)
+        filters.append((level, entity))
+    if len(filters) > 5:
+        raise HTTPException(status_code=400, detail="Use at most 5 area filters")
+    return filters
 
 
 def _wanted_tags(value: str | None) -> tuple[list[str], list[str]]:
@@ -150,6 +217,7 @@ def _order_by(keys: list[tuple[str, str]], prefix: str) -> str:
 
 @router.get("/pins", response_model=PublicPinList, response_model_exclude_none=True)
 def public_pins(
+    request: Request,
     conn: DB,
     min_zoom: int = Query(
         0, ge=0, le=22, description="Lowest pin zoom to include (inclusive)."
@@ -287,6 +355,7 @@ def public_pins(
             )
 
     positive_tags, negative_tags = _wanted_tags(tags)
+    area_filters = _area_filters(request)
 
     where = [PUBLIC_WHERE, "p.zoom >= ?", "p.zoom < ?"]
     params: list[float | int | str] = [min_zoom, max_zoom]
@@ -307,6 +376,25 @@ def public_pins(
             f" WHERE pt.pin_id = p.id AND t.name IN ({marks}))"
         )
         params.extend(names)
+
+    for level, entity in area_filters:
+        slug = _slug(entity)
+        label = entity.lower()
+        where.append(
+            "(EXISTS (SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id"
+            " WHERE pt.pin_id = p.id AND t.name IN (?, ?, ?))"
+            f" OR ({TAG_EXISTS} AND {TAG_EXISTS})"
+            f" OR ({TAG_EXISTS} AND instr(lower(trim(p.title)), ?) = 1))"
+        )
+        params.extend([
+            f"{level}:{slug}",
+            f"{level}={slug}",
+            slug,
+            level,
+            slug,
+            level,
+            label,
+        ])
 
     if created_from is not None:
         where.append("datetime(p.created_at) >= datetime(?)")

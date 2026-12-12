@@ -201,7 +201,11 @@ organisation-facing version, with the place model and bulk-import guidance, is
   above one level and below another"; the default band is every level. `tags`
   is comma-separated: positive names match **any** one, a name prefixed with
   `-` excludes pins carrying it, and any number of negations can be combined
-  (`store,-country,-museum`). `north`/`south`/`east`/`west` limit a rectangle
+  (`store,-country,-museum`). Any other query parameter is a named-area
+  filter, `country=Italy` or `state=Tuscany`: a pin matches `country:italy`,
+  `italy`, `country=italy`, both `country` and `italy`, or is the entity pin
+  tagged `country` and titled Italy (up to 5 area filters, one per level).
+  `north`/`south`/`east`/`west` limit a rectangle
   (all four or none); `near_lat`/`near_lng` with `radius_m` or `radius_km`
   search around a point, return `distance_m`, and sort nearest first by default.
   `created_after`/`created_before` and `updated_after`/`updated_before` take ISO
@@ -220,6 +224,7 @@ organisation-facing version, with the place model and bulk-import guidance, is
 ```bash
 curl 'https://hotm-api.eclecity.net/public/pins?min_zoom=3&max_zoom=10&tags=country&limit=5'
 curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&near_lng=-1.5497&radius_km=2&tags=leeds,-country'
+curl 'https://hotm-api.eclecity.net/public/pins?country=Italy&has_story=true'
 curl 'https://hotm-api.eclecity.net/public/pins/42'
 ```
 

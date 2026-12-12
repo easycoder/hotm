@@ -225,22 +225,34 @@ def _add_tag(conn: sqlite3.Connection, pin_id: int, name: str) -> None:
     )
 
 
+def _title_key(value: str) -> str:
+    """A title without its flag emoji or punctuation, for country matching."""
+    text = unicodedata.normalize("NFKD", value or "")
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
 def _tag_pins(conn: sqlite3.Connection) -> None:
     """Give every pin a tag, and country pins the canonical `country` tag.
 
     A pin with no tags can never match a tag filter, which makes it effectively
-    private. Country pins are recognised by title from the country seed; any
-    other untagged pin falls back to `story`. Idempotent.
+    private. Country pins are recognised by title from the country seed, with
+    or without the flag emoji, so the archive's "Italy" and the imported
+    "Italy 🇮🇹" are treated alike. Any other untagged pin falls back to
+    `story`. Idempotent.
     """
     seed = Path(__file__).resolve().parent.parent / "seed" / "countries.json"
     if seed.exists():
         data = json.loads(seed.read_text(encoding="utf-8"))
-        for country in data.get("countries", []):
-            row = conn.execute(
-                "SELECT id FROM pins WHERE title = ?", (country["title"],)
-            ).fetchone()
-            if row:
-                _add_tag(conn, row["id"], "country")
+        keys = {
+            _title_key(country["title"])
+            for country in data.get("countries", [])
+            if country.get("title")
+        }
+        if keys:
+            for row in conn.execute("SELECT id, title FROM pins"):
+                if _title_key(row["title"]) in keys:
+                    _add_tag(conn, row["id"], "country")
     rows = conn.execute(
         "SELECT p.id FROM pins p WHERE NOT EXISTS"
         " (SELECT 1 FROM pin_tags pt WHERE pt.pin_id = p.id)"
