@@ -63,6 +63,7 @@
                             <input id="near-lng" type="text" inputmode="decimal" placeholder="-1.5497">
                         </label>
                     </div>
+                    <button id="locate-button" type="button" class="locate-button">Use my location</button>
                     <div class="row two">
                         <label>Radius
                             <input id="radius-input" type="text" inputmode="decimal" placeholder="2">
@@ -186,7 +187,16 @@
         var t = Date.now();
         var s = document.createElement('script');
         s.src = 'https://allspeak.ai/dist/allspeak.js?v=' + t;
-        s.onload = function() { AllSpeak_Startup(); };
+        s.onload = function() {
+            var p = document.createElement('script');
+            p.src = 'js/locate.js?v=1';
+            p.onload = function() { AllSpeak_Startup(); };
+            p.onerror = function() {
+                var status = document.getElementById('status');
+                if (status) status.textContent = 'Could not load the location helper.';
+            };
+            document.head.appendChild(p);
+        };
         document.head.appendChild(s);
     })();
     </script>

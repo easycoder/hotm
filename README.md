@@ -57,7 +57,8 @@ in the checkout. Production uses `ui/config.production.json`, copied into place
 by `deploy/deploy-ui.sh`.
 
 The public search lab is at <http://localhost:8080/search.html>; it keeps the
-last search in the browser and can copy the API URL or a curl command.
+last search in the browser, can copy the API URL or a curl command, and its
+**Use my location** button preloads a nearby search.
 
 With the API running, the unauthenticated public read API is at
 <http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.

@@ -24,6 +24,7 @@
     select HasStorySelect
     button SearchButton
     button ResetButton
+    button LocateButton
     button CopyUrlButton
     button CopyCurlButton
     span Status
@@ -44,6 +45,8 @@
     variable Config
     variable SavedValue
     variable HasSaved
+    variable MyLat
+    variable MyLng
     variable MaxResults
     variable SlotIndex
     variable ResultCount
@@ -95,7 +98,7 @@
     variable HasNear
     variable NearMissing
     variable I
-!! @hash 9a348260
+!! @hash ee35c42c
 !!!
 
 !! Boot the page: bind the form, build result slots, read the API address, restore the last search.
@@ -125,6 +128,7 @@ Start:
     attach SortInput to `sort-input`
     attach SearchButton to `search-button`
     attach ResetButton to `reset-button`
+    attach LocateButton to `locate-button`
     attach CopyUrlButton to `copy-url`
     attach CopyCurlButton to `copy-curl`
     attach Status to `status`
@@ -140,6 +144,7 @@ Start:
     gosub BuildResultSlots
     on click SearchButton gosub RunSearch
     on click ResetButton gosub ResetForm
+    on click LocateButton gosub UseMyLocation
     on click CopyUrlButton gosub CopyApiUrl
     on click CopyCurlButton gosub CopyCurl
     rest get Config from `config.json` on failure put `` into Config
@@ -150,7 +155,7 @@ Start:
     end
     gosub LoadSaved
     stop
-!! @hash e342ea0d
+!! @hash 675b4db5
 !!!
 
 !! Build a fixed set of result rows once, so the click handler survives every new search.
@@ -183,6 +188,32 @@ BuildResultSlots:
     on click ResultRow gosub OpenResult
     return
 !! @hash 3d4398c1
+!!!
+
+!! Preload the browser's current position into the two coordinate fields.
+!!
+!! A radius is offered when the field is empty, so one click gives a usable nearby search; it does not run the search, which lets the reader adjust the radius first.
+UseMyLocation:
+    set the content of Status to `Finding your location…`
+    set attribute `class` of Status to `status`
+    locate me giving MyLat and MyLng on failure go to LocateFailed
+    set the content of NearLatInput to MyLat
+    set the content of NearLngInput to MyLng
+    put the content of RadiusInput into RadiusText
+    put trim RadiusText into RadiusText
+    if the length of RadiusText is 0
+    begin
+        set the content of RadiusInput to `2`
+        set the default of RadiusUnitSelect to `km`
+    end
+    set the content of Status to `Location loaded. Adjust the radius, then press Search.`
+    set attribute `class` of Status to `status`
+    return
+LocateFailed:
+    set the content of Status to `Could not get your location: ` cat the error
+    set attribute `class` of Status to `status error`
+    return
+!! @hash 79455598
 !!!
 
 !! Restore the last search from browser storage, then run it again.
