@@ -276,11 +276,11 @@
             </div>
             <p>Positive tags are OR-ed; negated tags exclude from the result. With a centre, <code>distance_m</code> is added to each result and the default order is nearest first. <code>total</code> is the number of matches before <code>limit</code> and <code>offset</code>, which are both echoed in the response.</p>
             <div class="example-label">Request — a radius search</div>
-            <pre><code>curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&amp;near_lng=-1.5497&amp;radius_km=2&amp;tags=leeds,-country&amp;sort=distance,title&amp;limit=5'</code></pre>
+            <pre><code>curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&amp;near_lng=-1.5497&amp;radius_m=50&amp;tags=leeds,-country&amp;sort=distance,title&amp;limit=5'</code></pre>
             <div class="example-label">Response</div>
             <pre><code>{
   "pins": [
-    {"id": 42, "title": "Leeds", "distance_m": 0.0}
+    {"id": 42, "title": "Leeds", "distance_m": 4.1}
   ],
   "total": 1,
   "offset": 0,
