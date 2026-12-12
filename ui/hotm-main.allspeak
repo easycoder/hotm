@@ -127,6 +127,20 @@
     div AccountUsageLabel
     div AccountUsageText
     div AccountUsageHint
+    div AccountApiLabel
+    div AccountApiHint
+    input AccountTokenName
+    button AccountTokenCreate
+    div AccountTokenFeedback
+    div AccountTokenSecretWrap
+    div AccountTokenSecretLabel
+    div AccountTokenSecret
+    button AccountTokenCopy
+    div AccountTokenList
+    div AccountTokenEmpty
+    div AccountTokenRow
+    div AccountTokenInfo
+    button AccountTokenRevoke
     label AccountNameLabel
     div AccountNameHint
     input AccountNameInput
@@ -384,6 +398,17 @@
     variable StoryHTML
     variable ContactBody
     variable ContactSending
+    variable ApiTokens
+    variable ApiToken
+    variable ApiTokenIndex
+    variable ApiTokenCount
+    variable MaxApiTokens
+    variable ApiTokenId
+    variable ApiTokenName
+    variable ApiTokenText
+    variable ApiTokenSecret
+    variable ApiTokenResult
+    variable Created
 
     variable MaxRows
     variable RowCount
@@ -446,7 +471,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 72392447
+!! @hash aae1b4cf
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -513,6 +538,17 @@
     attach AccountUsageLabel to `account-usage-label`
     attach AccountUsageText to `account-usage-text`
     attach AccountUsageHint to `account-usage-hint`
+    attach AccountApiLabel to `account-api-label`
+    attach AccountApiHint to `account-api-hint`
+    attach AccountTokenName to `account-token-name`
+    attach AccountTokenCreate to `account-token-create`
+    attach AccountTokenFeedback to `account-token-feedback`
+    attach AccountTokenSecretWrap to `account-token-secret-wrap`
+    attach AccountTokenSecretLabel to `account-token-secret-label`
+    attach AccountTokenSecret to `account-token-secret`
+    attach AccountTokenCopy to `account-token-copy`
+    attach AccountTokenList to `account-token-list`
+    attach AccountTokenEmpty to `account-token-empty`
     attach AccountNameLabel to `account-name-label`
     attach AccountNameHint to `account-name-hint`
     attach AccountNameInput to `account-name-input`
@@ -586,8 +622,7 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash e866d4c3
-!! @verified e866d4c3
+!! @hash 9fbd66f1
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -868,6 +903,13 @@
     set the content of AccountUsageLabel to property `imageStorage` of T
     set the content of AccountUsageText to ``
     set the content of AccountUsageHint to property `storageFree` of T
+    set the content of AccountApiLabel to property `apiTokens` of T
+    set the content of AccountApiHint to property `apiTokensHint` of T
+    set attribute `placeholder` of AccountTokenName to property `tokenNamePlaceholder` of T
+    set the content of AccountTokenCreate to property `createToken` of T
+    set the content of AccountTokenSecretLabel to property `tokenNew` of T
+    set the content of AccountTokenCopy to property `tokenCopy` of T
+    set the content of AccountTokenEmpty to property `tokenNoTokens` of T
     set the content of AccountNameLabel to property `displayName` of T
     set the content of AccountNameHint to property `displayNameHint` of T
     set the content of AccountNameSave to property `saveName` of T
@@ -920,8 +962,9 @@
     set the content of ThreadClose to property `close` of T
     gosub BuildInboxCards
     gosub BuildReportCards
-!! @hash 593700aa
-!! @verified 593700aa
+    gosub BuildAccountTokenRows
+    on click AccountTokenRevoke go to RevokeApiToken
+!! @hash 307ae2ef
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -981,6 +1024,8 @@
     on click AccountUsernameSave go to SaveUsername
     on click AccountEmailSave go to SaveEmailChange
     on click AccountPasswordSave go to SavePasswordChange
+    on click AccountTokenCreate go to CreateApiToken
+    on click AccountTokenCopy go to CopyApiToken
     on click CloseButton go to ClosePin
     on click EditButton go to StartEditFromManage
     on click DeleteButton go to DeleteFromManage
@@ -1003,7 +1048,7 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash 1f01c85c
+!! @hash fe455aa9
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -2810,10 +2855,17 @@ OpenAccountDetails:
     set the style `color` of AccountUsernameFeedback to `#a12222`
     set the style `color` of AccountEmailFeedback to `#a12222`
     set the style `color` of AccountPasswordFeedback to `#a12222`
+    set the content of AccountTokenName to ``
+    set the content of AccountTokenFeedback to ``
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    set the content of AccountTokenSecret to ``
+    set the style `display` of AccountTokenSecretWrap to `none`
+    set the style `display` of AccountTokenList to `block`
     gosub LoadUsage
+    gosub LoadApiTokens
     set the style `display` of AccountOverlay to `flex`
     stop
-!! @hash fe2e8fca
+!! @hash 8abdad02
 !!!
 !! Show the account's uploaded-image use against the free allowance.
 !!
@@ -2849,9 +2901,155 @@ LoadUsage:
 !! Close the account dialog without changing anything.
 CloseAccountDetails:
     set the style `display` of AccountOverlay to `none`
+    set the content of AccountTokenSecret to ``
+    set the style `display` of AccountTokenSecretWrap to `none`
+    set the content of AccountTokenFeedback to ``
     stop
-!! @hash ccfa24c1
+!! @hash 6b7e2944
 !!!
+!! Load the signed-in account's tokens into the fixed rows.
+!!
+!! The list is newest first. Revoked tokens are shown with a Revoked note and no Revoke button; active tokens get a button. A failure leaves the previous list alone and reports the error in the token feedback line.
+LoadApiTokens:
+    set Success
+    rest get ApiTokens from Api cat `/auth/tokens` on failure clear Success
+    if not Success
+    begin
+        set the content of AccountTokenFeedback to property `tokenLoadFailed` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        return
+    end
+    put the json count of ApiTokens into ApiTokenCount
+    put 0 into ApiTokenIndex
+    while ApiTokenIndex is less than MaxApiTokens
+    begin
+        index AccountTokenRow to ApiTokenIndex
+        index AccountTokenInfo to ApiTokenIndex
+        index AccountTokenRevoke to ApiTokenIndex
+        if ApiTokenIndex is less than ApiTokenCount
+        begin
+            put element ApiTokenIndex of ApiTokens into ApiToken
+            put property `id` of ApiToken into ApiTokenId
+            put property `name` of ApiToken into ApiTokenName
+            put ApiTokenName cat ` · ` cat property `prefix` of ApiToken into ApiTokenText
+            if property `expires_at` of ApiToken is empty
+                put ApiTokenText cat newline cat property `tokenNever` of T into ApiTokenText
+            else
+                put ApiTokenText cat newline cat property `tokenExpires` of T cat `: ` cat property `expires_at` of ApiToken into ApiTokenText
+            if property `revoked` of ApiToken
+            begin
+                put ApiTokenText cat newline cat property `tokenRevokedLabel` of T into ApiTokenText
+                set the style `display` of AccountTokenRevoke to `none`
+            end
+            else
+            begin
+                set the style `display` of AccountTokenRevoke to `inline-block`
+            end
+            set the content of AccountTokenInfo to ApiTokenText
+            set property `token_id` of AccountTokenRow to ApiTokenId
+            set property `token_name` of AccountTokenRow to ApiTokenName
+            set the content of AccountTokenRevoke to property `tokenRevoke` of T
+            set the style `display` of AccountTokenRow to `flex`
+        end
+        else
+        begin
+            set the style `display` of AccountTokenRow to `none`
+            set property `token_id` of AccountTokenRow to ``
+            set property `token_name` of AccountTokenRow to ``
+        end
+        add 1 to ApiTokenIndex
+    end
+    if ApiTokenCount is 0
+    begin
+        set the style `display` of AccountTokenEmpty to `block`
+        set the style `display` of AccountTokenList to `none`
+    end
+    else
+    begin
+        set the style `display` of AccountTokenEmpty to `none`
+        set the style `display` of AccountTokenList to `block`
+    end
+    return
+!! @hash d725cf67
+!!!
+
+!! Create a personal access token and show its secret once.
+!!
+!! The secret is placed in the wrap above the list so it can be copied before the dialog closes. The list is refreshed after the create so the new token appears with its prefix and expiry.
+CreateApiToken:
+    put the content of AccountTokenName into ApiTokenName
+    put trim ApiTokenName into ApiTokenName
+    if ApiTokenName is empty
+    begin
+        set the content of AccountTokenFeedback to property `tokenNameRequired` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
+    if the length of ApiTokenName is greater than 80
+    begin
+        set the content of AccountTokenFeedback to property `tokenNameTooLong` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `name` of Payload to ApiTokenName
+    rest post Payload to Api cat `/auth/tokens` giving Created on failure go to TokenCreateFailed
+    put property `token` of Created into ApiTokenSecret
+    set the content of AccountTokenSecret to ApiTokenSecret
+    set the style `display` of AccountTokenSecretWrap to `block`
+    set the content of AccountTokenName to ``
+    set the content of AccountTokenFeedback to property `tokenCreated` of T
+    set the style `color` of AccountTokenFeedback to `#2f6b2f`
+    gosub LoadApiTokens
+    stop
+
+TokenCreateFailed:
+    if the error includes `429`
+        set the content of AccountTokenFeedback to property `tokenLimit` of T
+    else
+        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    stop
+!! @hash 3e2bc062
+!!!
+
+!! Copy the newly created token, the only time it is available in full.
+CopyApiToken:
+    if the length of ApiTokenSecret is 0 return
+    clipboard copy ApiTokenSecret
+    set the content of AccountTokenFeedback to property `tokenCopied` of T
+    set the style `color` of AccountTokenFeedback to `#2f6b2f`
+    return
+!! @hash 54620269
+!!!
+
+!! Revoke one token after a confirmation.
+!!
+!! A token belongs to this account; revoking it cuts off every script using it immediately. The row's id is stored when the list is rendered, so the button never has to parse the visible text.
+RevokeApiToken:
+    put the index of AccountTokenRevoke into ApiTokenIndex
+    index AccountTokenRow to ApiTokenIndex
+    put property `token_id` of AccountTokenRow into ApiTokenId
+    put property `token_name` of AccountTokenRow into ApiTokenName
+    if ApiTokenId is 0 stop
+    put property `tokenRevokeConfirm` of T into Prompt
+    if confirm Prompt
+    begin
+        put `` into Payload
+        rest post Payload to Api cat `/auth/tokens/` cat ApiTokenId cat `/revoke` giving ApiTokenResult on failure go to TokenRevokeFailed
+        set the content of AccountTokenFeedback to property `tokenRevoked` of T
+        set the style `color` of AccountTokenFeedback to `#2f6b2f`
+        gosub LoadApiTokens
+    end
+    stop
+
+TokenRevokeFailed:
+    set the content of AccountTokenFeedback to property `tokenRevokeFailed` of T
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    stop
+!! @hash ef58829a
+!!!
+
 !! Change the display name shown on pins and in the account bar.
 SaveName:
     put the content of AccountNameInput into NewName
@@ -3000,6 +3198,34 @@ PasswordChangeFailed:
     stop
 !! @hash 428bbdfd
 !!!
+!! Build the fixed token rows once, so each Revoke button keeps its click handler.
+!!
+!! The account's token list can hold at most 20 active tokens, so 20 slots are enough. Each row keeps the token id and name as properties; opening the Account dialog fills and hides the rows.
+BuildAccountTokenRows:
+    put 20 into MaxApiTokens
+    set the elements of AccountTokenRow to MaxApiTokens
+    set the elements of AccountTokenInfo to MaxApiTokens
+    set the elements of AccountTokenRevoke to MaxApiTokens
+    put 0 into ApiTokenIndex
+    while ApiTokenIndex is less than MaxApiTokens
+    begin
+        index AccountTokenRow to ApiTokenIndex
+        create AccountTokenRow in AccountTokenList
+        set attribute `class` of AccountTokenRow to `account-token-row`
+        set the style `display` of AccountTokenRow to `none`
+        index AccountTokenInfo to ApiTokenIndex
+        create AccountTokenInfo in AccountTokenRow
+        set attribute `class` of AccountTokenInfo to `account-token-info`
+        index AccountTokenRevoke to ApiTokenIndex
+        create AccountTokenRevoke in AccountTokenRow
+        set attribute `class` of AccountTokenRevoke to `account-token-revoke`
+        set the content of AccountTokenRevoke to property `tokenRevoke` of T
+        add 1 to ApiTokenIndex
+    end
+    return
+!! @hash ece16f3e
+!!!
+
 !! Build the fixed inbox cards once, before their click handlers are wired.
 !!
 !! Each card keeps its elements for the life of the page; opening the inbox only fills and hides them. That keeps the Reply buttons' handlers attached across refreshes.

@@ -717,7 +717,7 @@
     "overflow-y": "auto",
     "-webkit-overflow-scrolling": "touch",
     "#": [
-      "$AccountTitle", "$AccountUsageSection", "$AccountNameSection",
+      "$AccountTitle", "$AccountUsageSection", "$AccountApiSection", "$AccountNameSection",
       "$AccountUsernameSection", "$AccountEmailSection", "$AccountPasswordSection"
     ]
   },
@@ -763,6 +763,141 @@
     "font-size": "80%",
     "color": "#6b655a",
     "line-height": "1.4"
+  },
+
+  "$AccountApiSection": {
+    "#element": "div",
+    "margin-bottom": "1em",
+    "padding-bottom": "0.8em",
+    "border-bottom": "1px solid #eee",
+    "#": [
+      "$AccountApiLabel", "$AccountApiHint", "$AccountTokenName",
+      "$AccountTokenCreate", "$AccountTokenFeedback", "$AccountTokenSecretWrap",
+      "$AccountTokenList", "$AccountTokenEmpty"
+    ]
+  },
+
+  "$AccountApiLabel": {
+    "#element": "div",
+    "@id": "account-api-label",
+    "#content": "API tokens",
+    "font-size": "85%",
+    "font-weight": "600",
+    "margin-bottom": "0.2em"
+  },
+
+  "$AccountApiHint": {
+    "#element": "div",
+    "@id": "account-api-hint",
+    "#content": "Use a token for scripts and imports. It is shown once; copy it now.",
+    "font-size": "80%",
+    "color": "#6b655a",
+    "line-height": "1.4",
+    "margin-bottom": "0.45em"
+  },
+
+  "$AccountTokenName": {
+    "#element": "input",
+    "@id": "account-token-name",
+    "@type": "text",
+    "@maxlength": "80",
+    "@placeholder": "e.g. Mountain import",
+    "width": "100%",
+    "box-sizing": "border-box",
+    "padding": "0.45em",
+    "border": "1px solid #bbb",
+    "border-radius": "3px",
+    "font-size": "100%",
+    "margin-bottom": "0.45em"
+  },
+
+  "$AccountTokenCreate": {
+    "#element": "button",
+    "@id": "account-token-create",
+    "#content": "Create token",
+    "padding": "0.45em 0.8em",
+    "border": "0",
+    "border-radius": "4px",
+    "background": "#1d1d1b",
+    "color": "#fff",
+    "font-family": "inherit",
+    "font-size": "95%",
+    "cursor": "pointer"
+  },
+
+  "$AccountTokenFeedback": {
+    "#element": "div",
+    "@id": "account-token-feedback",
+    "@aria-live": "polite",
+    "min-height": "1.2em",
+    "margin-top": "0.4em",
+    "color": "#a12222",
+    "line-height": "1.4",
+    "overflow-wrap": "anywhere"
+  },
+
+  "$AccountTokenSecretWrap": {
+    "#element": "div",
+    "@id": "account-token-secret-wrap",
+    "display": "none",
+    "margin-top": "0.5em",
+    "padding": "0.6em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#f7f5f0"
+  },
+
+  "$AccountTokenSecretLabel": {
+    "#element": "div",
+    "@id": "account-token-secret-label",
+    "#content": "New token",
+    "font-size": "80%",
+    "font-weight": "600",
+    "margin-bottom": "0.3em"
+  },
+
+  "$AccountTokenSecret": {
+    "#element": "div",
+    "@id": "account-token-secret",
+    "#content": "",
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "font-size": "82%",
+    "line-height": "1.4",
+    "overflow-wrap": "anywhere",
+    "word-break": "break-all",
+    "background": "#fff",
+    "padding": "0.45em",
+    "border-radius": "3px",
+    "border": "1px solid #ddd8cd"
+  },
+
+  "$AccountTokenCopy": {
+    "#element": "button",
+    "@id": "account-token-copy",
+    "#content": "Copy token",
+    "margin-top": "0.45em",
+    "padding": "0.35em 0.7em",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "background": "#fff",
+    "font-family": "inherit",
+    "font-size": "85%",
+    "cursor": "pointer"
+  },
+
+  "$AccountTokenList": {
+    "#element": "div",
+    "@id": "account-token-list",
+    "margin-top": "0.5em"
+  },
+
+  "$AccountTokenEmpty": {
+    "#element": "div",
+    "@id": "account-token-empty",
+    "#content": "No tokens yet.",
+    "display": "none",
+    "font-size": "85%",
+    "color": "#6b655a"
   },
 
   "$AccountNameSection": {

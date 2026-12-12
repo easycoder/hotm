@@ -350,6 +350,40 @@
             background: transparent;
         }
 
+        .account-token-row {
+            display: flex;
+            gap: 0.6em;
+            align-items: flex-start;
+            padding: 0.5em 0;
+            border-top: 1px solid #eee;
+        }
+        .account-token-row:first-child { border-top: 0; }
+        .account-token-info {
+            flex: 1 1 auto;
+            min-width: 0;
+            font-size: 82%;
+            line-height: 1.4;
+            color: #4a463f;
+            overflow-wrap: anywhere;
+        }
+        .account-token-info strong {
+            display: block;
+            color: #1d1d1b;
+            font-size: 108%;
+            font-weight: 600;
+        }
+        .account-token-revoke {
+            flex: 0 0 auto;
+            padding: 0.3em 0.55em;
+            border: 1px solid #c9c3b6;
+            border-radius: 4px;
+            background: #fff;
+            color: #a12222;
+            font: inherit;
+            font-size: 80%;
+            cursor: pointer;
+        }
+
         .inbox-card {
             padding: 0.75em 0;
             border-bottom: 1px solid #eee;

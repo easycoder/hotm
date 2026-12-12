@@ -12,7 +12,9 @@ at `https://hotm-api.eclecity.net/docs`, and the raw contract is
 ## 1. Create a token
 
 The token belongs to one account, is shown once, and carries only the
-`pins:write` scope. It never grants admin access.
+`pins:write` scope. It never grants admin access. The site's Account dialog has
+an **API tokens** section for creating, copying and revoking tokens; the CLI
+below is the equivalent for a terminal.
 
 ```bash
 python3 tools/create_api_token.py \
