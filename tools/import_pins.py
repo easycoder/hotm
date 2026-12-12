@@ -106,6 +106,9 @@ def main() -> int:
             failures += 1
             print(f"[{index}/{len(pins)}] {status} FAILED: {title} :: {body}")
         results.append({"index": index, "title": title, "status": status, "body": body})
+        if status in (401, 403):
+            print("Authentication failed; stopping. Create a fresh token.", file=sys.stderr)
+            break
         if args.delay > 0 and index < len(pins):
             time.sleep(args.delay)
 
