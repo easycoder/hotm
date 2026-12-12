@@ -7,4 +7,4 @@
 - Preview: `POST /v1/pins/preview` validates and reports the same verdict without writing a pin, conflict row or audit row. The runner uses it for test mode.
 - Tooling: `tools/create_api_token.py` logs in and creates a token; `tools/import_pins.py` reads a JSON list, runs `--dry-run` through the preview endpoint, then the real create, retries `429`, and writes a report. The full workflow is in `docs/import-pins.md`.
 - Conflicts are at `GET /admin/pin-conflicts`; creates write to `api_audit`. The in-process write limit is 120 per minute per token.
-- 82 API tests pass; unknown pin fields are now rejected with 422. Token creation is CLI/API only for now; there is no account-dialog token section yet.
+- The Reference now covers personal tokens, the preview route, the `/v1/pins` body, same-place behaviour and the test-then-real import recipe. 82 API tests pass; unknown pin fields are rejected with 422. Token creation is CLI/API only for now; there is no account-dialog token section yet.
