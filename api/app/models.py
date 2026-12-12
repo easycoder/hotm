@@ -48,10 +48,11 @@ class PinDetail(PinSummary):
 
 
 class PublicPinRef(BaseModel):
-    """One row of the public pin list: the id and the pin's name (title)."""
+    """One row of the public pin list: id, name, and distance when searched."""
 
     id: int
     title: str
+    distance_m: float | None = None
 
 
 class PublicPinList(BaseModel):
@@ -59,6 +60,8 @@ class PublicPinList(BaseModel):
 
     pins: list[PublicPinRef]
     total: int
+    offset: int = 0
+    limit: int = 1000
 
 
 class PublicPinDetail(BaseModel):

@@ -73,8 +73,9 @@ under `eclecity.net` so the session cookie stays first-party.
 ## Status
 
 Map, pins, stories, accounts, email verification, password reset, and
-all 194 UN member country pins are live. An unauthenticated public API returns
-pins by zoom band and tag, and one pin's full text; see
+all 194 UN member country pins are live. An unauthenticated public API searches
+pins by zoom band, tag (including negations), place, date and more, and returns
+one pin's full text; see
 [api/README.md](api/README.md#endpoints). The **Help & reference** button opens
 the user guide and an organisation/API reference at
 [ui/reference.html](ui/reference.html).

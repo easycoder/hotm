@@ -2,8 +2,10 @@
 """A tiny interactive client for the public Here On The Map API.
 
 It asks for a zoom band, optional tags and a limit, prints the matching pin
-ids and names, then reads one pin in full. The API must be running; the
-default address is the local development one.
+ids and names, then reads one pin in full. Tags may be negated, for example
+"store,-country". The API must be running; the default address is the local
+development one. The reference page documents the place, date and sort
+filters; this script keeps to the original zoom/tag/limit questions.
 
     python3 public_api_demo.py
     python3 public_api_demo.py --api https://hotm-api.eclecity.net
@@ -163,7 +165,7 @@ def main() -> int:
     if args.tags is not None:
         tags = args.tags
     else:
-        tags = ask("Tags, comma-separated (blank for any)", "")
+        tags = ask("Tags, comma-separated (use -tag to exclude; blank for any)", "")
     tags = ",".join(part.strip() for part in tags.split(",") if part.strip())
 
     if args.limit is not None:

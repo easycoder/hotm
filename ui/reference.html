@@ -251,7 +251,7 @@
             <p>These two routes need no account. They never return a private or suspended pin. They are the right starting point for a reading tool, a map of your own, or a check that an import worked.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins</span></h3>
-            <p>Return the ids and names of pins in a range of stored zoom levels, optionally restricted to tags.</p>
+            <p>Search public pins by stored zoom level, place, date and tags. The list returns an id, a title and — when you search around a centre — a distance.</p>
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -259,27 +259,44 @@
                     </thead>
                     <tbody>
                         <tr><td><code>min_zoom</code></td><td>integer</td><td>0</td><td>Lowest stored level to include. Inclusive.</td></tr>
-                        <tr><td><code>max_zoom</code></td><td>integer</td><td>23</td><td>First stored level to leave out. Exclusive. Must be greater than <code>min_zoom</code>.</td></tr>
-                        <tr><td><code>tags</code></td><td>string</td><td>—</td><td>Comma-separated. A pin matches if it carries <strong>any</strong> one of them.</td></tr>
-                        <tr><td><code>limit</code></td><td>integer</td><td>all</td><td>1–1000. Omit for all matches, up to the 1000 cap.</td></tr>
+                        <tr><td><code>max_zoom</code></td><td>integer</td><td>23</td><td>First stored level to leave out. Exclusive; must be greater than <code>min_zoom</code>.</td></tr>
+                        <tr><td><code>tags</code></td><td>string</td><td>—</td><td>Comma-separated. Positive names match <strong>any</strong> one; a name prefixed with <code>-</code> excludes pins carrying it. Every negation applies, so <code>store,-country,-museum</code> means “tagged store, not country, not museum”.</td></tr>
+                        <tr><td><code>north</code>, <code>south</code>, <code>east</code>, <code>west</code></td><td>number</td><td>—</td><td>Viewport bounds. Supply all four or none. <code>south</code> must not exceed <code>north</code>, and <code>west</code> must not exceed <code>east</code>.</td></tr>
+                        <tr><td><code>near_lat</code>, <code>near_lng</code></td><td>number</td><td>—</td><td>Centre for a distance search. Both are required together.</td></tr>
+                        <tr><td><code>radius_m</code> or <code>radius_km</code></td><td>number</td><td>—</td><td>Radius around the centre, in metres or kilometres. Use one of the two; it is required with a centre.</td></tr>
+                        <tr><td><code>created_after</code>, <code>created_before</code></td><td>ISO 8601</td><td>—</td><td>Insertion date or date-time. The lower bound is inclusive and the upper exclusive, in UTC; a date alone means midnight.</td></tr>
+                        <tr><td><code>updated_after</code>, <code>updated_before</code></td><td>ISO 8601</td><td>—</td><td>The same range on the last-change time, useful for a resync.</td></tr>
+                        <tr><td><code>lang</code></td><td>string</td><td>—</td><td>Exact pin language, such as <code>en</code> or <code>fr</code>.</td></tr>
+                        <tr><td><code>has_story</code></td><td>boolean</td><td>—</td><td><code>true</code> keeps pins with text; <code>false</code> keeps empty pins.</td></tr>
+                        <tr><td><code>sort</code></td><td>string</td><td>distance with a centre, otherwise zoom,title</td><td>Comma-separated keys: <code>zoom</code>, <code>title</code>, <code>created</code>, <code>updated</code>, <code>distance</code>. Prefix a key with <code>-</code> to reverse it. <code>distance</code> needs a centre.</td></tr>
+                        <tr><td><code>limit</code></td><td>integer</td><td>all (1000)</td><td>1–1000. Omit for all matches, up to the 1000 cap.</td></tr>
+                        <tr><td><code>offset</code></td><td>integer</td><td>0</td><td>How many matches to skip, for paging.</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p>Results are ordered by zoom, then title. <code>total</code> is the number of matches before <code>limit</code>, so <code>total</code> larger than the returned array means there are more pins.</p>
-            <div class="example-label">Request</div>
-            <pre><code>curl 'https://hotm-api.eclecity.net/public/pins?min_zoom=3&amp;max_zoom=10&amp;tags=country&amp;limit=5'</code></pre>
+            <p>Positive tags are OR-ed; negated tags exclude from the result. With a centre, <code>distance_m</code> is added to each result and the default order is nearest first. <code>total</code> is the number of matches before <code>limit</code> and <code>offset</code>, which are both echoed in the response.</p>
+            <div class="example-label">Request — a radius search</div>
+            <pre><code>curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&amp;near_lng=-1.5497&amp;radius_km=2&amp;tags=leeds,-country&amp;sort=distance,title&amp;limit=5'</code></pre>
             <div class="example-label">Response</div>
             <pre><code>{
   "pins": [
-    {"id": 75, "title": "Australia 🇦🇺"},
-    {"id": 76, "title": "Brazil 🇧🇷"},
-    {"id": 77, "title": "Canada 🇨🇦"},
-    {"id": 78, "title": "China 🇨🇳"},
-    {"id": 221, "title": "Russia 🇷🇺"}
+    {"id": 42, "title": "Leeds", "distance_m": 0.0}
   ],
-  "total": 194
+  "total": 1,
+  "offset": 0,
+  "limit": 5
 }</code></pre>
-            <p class="small">The list intentionally returns only <code>id</code> and <code>title</code>. Fetch a detail for the full text.</p>
+            <p class="small">Without a centre, <code>distance_m</code> is omitted. The list returns <code>id</code>, <code>title</code> and optionally <code>distance_m</code>; fetch a detail for the full text.</p>
+
+            <h3>Search recipes</h3>
+            <ul>
+                <li>Everything with a story, except country pins: <code>?tags=-country&amp;has_story=true</code>.</li>
+                <li>A chain's December pins: <code>?tags=example-stores&amp;created_after=2026-12-01&amp;created_before=2027-01-01</code>.</li>
+                <li>What changed recently: <code>?tags=example-stores&amp;updated_after=2026-12-01T00:00:00Z&amp;sort=-updated</code>.</li>
+                <li>A map rectangle: <code>?north=54&amp;south=53&amp;west=-2&amp;east=-1&amp;tags=store</code>.</li>
+                <li>Nearby shops, nearest first: <code>?near_lat=53.7973&amp;near_lng=-1.5497&amp;radius_m=500&amp;tags=store,-country</code>.</li>
+                <li>Page through a large result: <code>?tags=store&amp;sort=title&amp;limit=50&amp;offset=50</code>.</li>
+            </ul>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins/{id}</span></h3>
             <p>Return one public pin: its facts, its full story as Markdown, and the same story as typed rows.</p>
@@ -330,7 +347,7 @@
             <p>Every row carries all fields so a client never has to tell a missing value from a null one: a text row has an empty <code>src</code>, an image row an empty <code>markdown</code>, and so on. Images are URLs, never bytes. A private or suspended pin, or a missing id, answers 404.</p>
 
             <div class="note">
-                <p><strong>Finding a pin again.</strong> The public list gives you <code>id</code> and <code>title</code>, not your own identifier. Keep a small mapping from your records to the returned <code>id</code>. If an import is interrupted, you can list a chain tag and match titles to see which places already exist; there is no external-id field yet.</p>
+                <p><strong>Finding a pin again.</strong> The public list gives you <code>id</code> and <code>title</code>, not your own identifier. Keep a small mapping from your records to the returned <code>id</code>. If an import is interrupted, you can list a chain tag and match titles to see which places already exist; <code>updated_after</code> tells you what changed since the last run. There is no external-id field yet.</p>
             </div>
         </section>
 
@@ -603,7 +620,7 @@ for place in places:                      # your own list
                 <table>
                     <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Purpose</th></tr></thead>
                     <tbody>
-                        <tr><td>GET</td><td><code>/public/pins</code></td><td>public</td><td>Ids and titles in a zoom band, optionally filtered by any of a set of tags.</td></tr>
+                        <tr><td>GET</td><td><code>/public/pins</code></td><td>public</td><td>Ids, titles and optional distances for a zoom band, place, date range, language, story flag and tags (with negations).</td></tr>
                         <tr><td>GET</td><td><code>/public/pins/{id}</code></td><td>public</td><td>One public pin's text and rows.</td></tr>
                     </tbody>
                 </table>

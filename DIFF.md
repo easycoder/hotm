@@ -1,10 +1,8 @@
 # Change
 
-**Restart the API and reload the map.** Photograph uploads are now a site-editor feature only and capped at 50 per account; the API is URL-only.
+**Restart the API and reload the reference.** `/public/pins` is now a full public search.
 
-- `POST /media` is hidden from OpenAPI and returns 403 unless the request comes from the map page's origin. API clients must put an image URL in an image row.
-- The site editor still resizes and uploads, but the server stops at 50 files per account (`HOTM_UPLOAD_PHOTO_LIMIT`) within the existing 20 MB allowance. `/auth/usage` returns `photo_limit`, and the Account dialog shows "N of 50 photos".
-- The manual explains the cap and the free image-link route; the reference says the API takes URLs only and records the site-only upload route.
-- Fixed the nginx `/media` redirect that turned the editor's upload POST into a GET. `/media` now has its own exact location beside `/media/`.
-
-60 API tests pass. Deployed API and UI; production has no uploaded media at present, so nobody is retroactively over the cap.
+- Filters: the stored zoom band, tags with negation (`store,-country`; any number of `-tag` exclusions), viewport bounds, `near_lat`/`near_lng` with `radius_m` or `radius_km`, `created_after`/`created_before`, `updated_after`/`updated_before`, `lang` and `has_story`.
+- A radius result carries `distance_m` and defaults to nearest first. `sort` takes a comma-separated set of keys (`zoom`, `title`, `created`, `updated`, `distance`), each optionally prefixed with `-`; `limit` and `offset` page the result. The response now includes `offset` and `limit`.
+- The reference page and API README have the parameter table and search recipes; the demo script's tag field accepts negations.
+- 67 API tests pass. API and UI are deployed.

@@ -196,13 +196,21 @@ They also appear in `/docs`. The interactive client at
 organisation-facing version, with the place model and bulk-import guidance, is
 `../ui/reference.html`.
 
-- `GET /public/pins?min_zoom=0&max_zoom=23&tags=country,street&limit=100` —
-  `{pins: [{id, title}], total}`. `min_zoom` is inclusive and `max_zoom`
-  exclusive, matching "at and above one level and below another"; the default
-  band includes every level. `tags` is comma-separated and a pin needs **any**
-  of them. Omit `limit` for all matches, up to 1000; `total` is the full count
-  before the limit, so a caller can tell when to narrow the query. Results are
-  ordered by zoom, then title.
+- `GET /public/pins` — `{pins: [{id, title, distance_m?}], total, offset,
+  limit}`. `min_zoom` is inclusive and `max_zoom` exclusive, matching "at and
+  above one level and below another"; the default band is every level. `tags`
+  is comma-separated: positive names match **any** one, a name prefixed with
+  `-` excludes pins carrying it, and any number of negations can be combined
+  (`store,-country,-museum`). `north`/`south`/`east`/`west` limit a rectangle
+  (all four or none); `near_lat`/`near_lng` with `radius_m` or `radius_km`
+  search around a point, return `distance_m`, and sort nearest first by default.
+  `created_after`/`created_before` and `updated_after`/`updated_before` take ISO
+  8601 times (lower inclusive, upper exclusive); `lang` and `has_story` filter
+  the rest. `sort` is a comma-separated list of `zoom`, `title`, `created`,
+  `updated` and `distance`, each optionally prefixed with `-` for descending;
+  with no sort, a centre means distance and otherwise zoom,title. `limit`
+  (1–1000, default all up to 1000) and `offset` page the result; `total` is the
+  count before them and `offset`/`limit` are echoed.
 - `GET /public/pins/{id}` — `{id, title, author, lang, zoom, latitude,
   longitude, tags, created_at, updated_at, story, rows}`. `story` is the full
   text as one Markdown document; `rows` is the same content as typed blocks,
@@ -211,6 +219,7 @@ organisation-facing version, with the place model and bulk-import guidance, is
 
 ```bash
 curl 'https://hotm-api.eclecity.net/public/pins?min_zoom=3&max_zoom=10&tags=country&limit=5'
+curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&near_lng=-1.5497&radius_km=2&tags=leeds,-country'
 curl 'https://hotm-api.eclecity.net/public/pins/42'
 ```
 

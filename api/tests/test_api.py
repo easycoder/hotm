@@ -216,16 +216,308 @@ def test_public_pins_filter_by_tags(client):
         "/public/pins",
         params={"min_zoom": 4, "max_zoom": 5, "tags": "leeds"},
     ).json()
-    assert excluded == {"pins": [], "total": 0}
+    assert excluded == {"pins": [], "total": 0, "offset": 0, "limit": 1000}
+
+
+def test_public_pins_filter_by_negated_tags(client):
+    with db.connect() as conn:
+        expected = conn.execute(
+            """
+            SELECT count(*) FROM pins p
+             WHERE p.private = 0 AND p.suspended = 0
+               AND NOT EXISTS (
+                   SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+                    WHERE pt.pin_id = p.id AND t.name IN ('leeds')
+               )
+            """
+        ).fetchone()[0]
+    body = client.get(
+        "/public/pins", params={"tags": "-leeds", "limit": 1000}
+    ).json()
+    assert body["total"] == expected
+
+    with db.connect() as conn:
+        no_leeds_or_city = {
+            row["id"]
+            for row in conn.execute(
+                """
+                SELECT p.id FROM pins p
+                 WHERE p.private = 0 AND p.suspended = 0
+                   AND NOT EXISTS (
+                       SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+                        WHERE pt.pin_id = p.id
+                          AND t.name IN ('leeds', 'city')
+                   )
+                """
+            )
+        }
+    excluded = client.get(
+        "/public/pins", params={"tags": "-leeds,-city", "limit": 1000}
+    ).json()
+    assert {pin["id"] for pin in excluded["pins"]} <= no_leeds_or_city
+
+    # A positive tag combines with any number of negations.
+    with db.connect() as conn:
+        street_without_leeds = conn.execute(
+            """
+            SELECT count(*) FROM pins p
+             WHERE p.private = 0 AND p.suspended = 0
+               AND EXISTS (
+                   SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+                    WHERE pt.pin_id = p.id AND t.name = 'street'
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM pin_tags pt JOIN tags t ON t.id = pt.tag_id
+                    WHERE pt.pin_id = p.id AND t.name = 'leeds'
+               )
+            """
+        ).fetchone()[0]
+    combined = client.get(
+        "/public/pins", params={"tags": "street,-leeds", "limit": 1000}
+    ).json()
+    assert combined["total"] == street_without_leeds
+
+    # Contradictory filters match nothing.
+    assert client.get(
+        "/public/pins", params={"tags": "leeds,-leeds"}
+    ).json()["total"] == 0
+
+
+def test_public_pins_search_within_a_radius(client):
+    leeds = pin_id("Leeds")
+    params = {
+        "near_lat": 53.7973,
+        "near_lng": -1.5497,
+        "radius_km": 1,
+        "tags": "leeds",
+        "limit": 100,
+    }
+    body = client.get("/public/pins", params=params).json()
+    ids = [pin["id"] for pin in body["pins"]]
+    assert leeds in ids
+    assert body["total"] == len(ids)
+    assert all(0 <= pin["distance_m"] <= 1000 for pin in body["pins"])
+    # The default order with a centre is nearest first.
+    distances = [pin["distance_m"] for pin in body["pins"]]
+    assert distances == sorted(distances)
+
+    metres = {
+        "near_lat": 53.7973,
+        "near_lng": -1.5497,
+        "radius_m": 1000,
+        "tags": "leeds",
+    }
+    same = client.get("/public/pins", params=metres).json()
+    assert [pin["id"] for pin in same["pins"]] == ids
+
+    # An explicit sort still works on a radius query.
+    by_title = client.get(
+        "/public/pins", params={**params, "sort": "title"}
+    ).json()
+    titles = [pin["title"] for pin in by_title["pins"]]
+    assert titles == sorted(titles, key=str.casefold)
+
+    tiny = {**metres, "radius_m": 1}
+    assert client.get("/public/pins", params=tiny).json()["total"] == 0
+
+
+def test_public_pins_search_by_date_range(client):
+    leeds = pin_id("Leeds")
+    band = {"min_zoom": 9, "max_zoom": 10, "tags": "leeds"}
+    inside = client.get(
+        "/public/pins",
+        params={
+            **band,
+            "created_after": "2019-01-01",
+            "created_before": "2020-01-01",
+        },
+    ).json()
+    assert [pin["id"] for pin in inside["pins"]] == [leeds]
+
+    outside = client.get(
+        "/public/pins",
+        params={**band, "created_after": "2020-01-01"},
+    ).json()
+    assert outside["total"] == 0
+
+    updated = client.get(
+        "/public/pins",
+        params={
+            **band,
+            "updated_after": "2019-01-01",
+            "updated_before": "2020-01-01",
+        },
+    ).json()
+    assert [pin["id"] for pin in updated["pins"]] == [leeds]
+
+    assert client.get(
+        "/public/pins", params={"created_after": "not-a-date"}
+    ).status_code == 400
+    assert client.get(
+        "/public/pins",
+        params={"created_after": "2020-01-01", "created_before": "2019-01-01"},
+    ).status_code == 400
+
+
+def test_public_pins_search_within_bounds(client):
+    leeds = pin_id("Leeds")
+    body = client.get(
+        "/public/pins",
+        params={
+            "north": 54,
+            "south": 53,
+            "west": -2,
+            "east": -1,
+            "tags": "leeds",
+            "limit": 100,
+        },
+    ).json()
+    assert leeds in {pin["id"] for pin in body["pins"]}
+
+    far = client.get(
+        "/public/pins",
+        params={"north": 10, "south": 9, "west": 9, "east": 10, "tags": "leeds"},
+    ).json()
+    assert far["total"] == 0
+    assert client.get("/public/pins", params={"north": 54}).status_code == 400
+
+
+def test_public_pins_filter_by_story_and_language(client):
+    with db.connect() as conn:
+        public_ids = {
+            row["id"]
+            for row in conn.execute(
+                "SELECT id FROM pins WHERE private = 0 AND suspended = 0"
+            )
+        }
+        empty_ids = {
+            row["id"]
+            for row in conn.execute(
+                "SELECT id FROM pins"
+                " WHERE private = 0 AND suspended = 0"
+                " AND trim(coalesce(story, '')) = ''"
+            )
+        }
+    with_story = client.get(
+        "/public/pins", params={"has_story": "true", "limit": 1000}
+    ).json()
+    empty = client.get(
+        "/public/pins", params={"has_story": "false", "limit": 1000}
+    ).json()
+    assert with_story["total"] + empty["total"] == len(public_ids)
+    assert not ({pin["id"] for pin in with_story["pins"]} & empty_ids)
+    assert {pin["id"] for pin in empty["pins"]} <= empty_ids
+
+    english = client.get(
+        "/public/pins", params={"lang": "en", "limit": 1000}
+    ).json()
+    assert english["total"] > 0
+    with db.connect() as conn:
+        languages = {
+            row["id"]: row["lang"]
+            for row in conn.execute("SELECT id, lang FROM pins").fetchall()
+        }
+    assert all(languages[pin["id"]] == "en" for pin in english["pins"])
+    assert client.get(
+        "/public/pins", params={"lang": "EN", "limit": 1}
+    ).json()["total"] == english["total"]
+
+
+def test_public_pins_sort_keys_and_paging(client):
+    params = {"min_zoom": 4, "max_zoom": 10, "limit": 100, "sort": "zoom,-title"}
+    body = client.get("/public/pins", params=params).json()
+    with db.connect() as conn:
+        expected = [
+            row["id"]
+            for row in conn.execute(
+                """
+                SELECT id FROM pins
+                 WHERE private = 0 AND suspended = 0 AND zoom >= 4 AND zoom < 10
+                 ORDER BY zoom ASC, title COLLATE NOCASE DESC, id ASC
+                """
+            )
+        ]
+    assert [pin["id"] for pin in body["pins"]] == expected[:100]
+
+    newest = client.get(
+        "/public/pins",
+        params={
+            "min_zoom": 4,
+            "max_zoom": 10,
+            "limit": 5,
+            "sort": "-created,title",
+        },
+    ).json()
+    with db.connect() as conn:
+        expected_newest = [
+            row["id"]
+            for row in conn.execute(
+                """
+                SELECT id FROM pins
+                 WHERE private = 0 AND suspended = 0 AND zoom >= 4 AND zoom < 10
+                 ORDER BY datetime(created_at) DESC, title COLLATE NOCASE ASC, id ASC
+                 LIMIT 5
+                """
+            )
+        ]
+    assert [pin["id"] for pin in newest["pins"]] == expected_newest
+
+    first = client.get(
+        "/public/pins", params={"sort": "title", "limit": 3}
+    ).json()
+    second = client.get(
+        "/public/pins", params={"sort": "title", "limit": 3, "offset": 3}
+    ).json()
+    everything = client.get(
+        "/public/pins", params={"sort": "title", "limit": 1000}
+    ).json()
+    assert [pin["id"] for pin in first["pins"] + second["pins"]] == [
+        pin["id"] for pin in everything["pins"][:6]
+    ]
+    assert first["offset"] == 0
+    assert second["offset"] == 3
+
+    assert client.get(
+        "/public/pins", params={"sort": "nope"}
+    ).status_code == 400
+    assert client.get(
+        "/public/pins", params={"sort": "distance"}
+    ).status_code == 400
+
+
+def test_public_pins_validate_geo_filters(client):
+    for params in (
+        {"near_lat": 53.8},
+        {"near_lng": -1.5},
+        {"near_lat": 53.8, "near_lng": -1.5},
+        {"radius_km": 1},
+        {"near_lat": 53.8, "near_lng": -1.5, "radius_km": 1, "radius_m": 1000},
+    ):
+        assert client.get("/public/pins", params=params).status_code == 400
+    assert client.get(
+        "/public/pins", params={"near_lat": 91, "near_lng": 0, "radius_km": 1}
+    ).status_code == 422
+    assert client.get(
+        "/public/pins", params={"near_lat": 0, "near_lng": 0, "radius_km": 0}
+    ).status_code == 422
 
 
 def test_public_pins_limit_and_total(client):
     everything = client.get("/public/pins").json()
     assert everything["total"] == len(everything["pins"])
+    assert everything["offset"] == 0
+    assert everything["limit"] == 1000
 
     limited = client.get("/public/pins", params={"limit": 3}).json()
     assert limited["total"] == everything["total"]
     assert len(limited["pins"]) == 3
+    assert limited["limit"] == 3
+
+    skipped = client.get("/public/pins", params={"limit": 3, "offset": 2}).json()
+    assert [pin["id"] for pin in skipped["pins"]] == [
+        pin["id"] for pin in everything["pins"][2:5]
+    ]
+    assert skipped["offset"] == 2
 
 
 def test_public_pins_validate_the_zoom_band(client):
