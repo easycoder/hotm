@@ -2328,6 +2328,16 @@ def test_api_tokens_are_shown_once_and_can_be_revoked(client):
     assert revoked.status_code == 200
     assert revoked.json()["ok"] is True
 
+    active = client.get("/auth/tokens")
+    assert active.status_code == 200
+    assert [row["name"] for row in active.json()] == ["API test"]
+
+    history = client.get("/auth/tokens", params={"include_revoked": "true"})
+    assert history.status_code == 200
+    assert {row["name"] for row in history.json()} == {"API test", "Second tool"}
+    revoked_row = next(row for row in history.json() if row["name"] == "Second tool")
+    assert revoked_row["revoked"] is True
+
     response = client.post(
         "/v1/pins",
         headers={"Authorization": f"Bearer {created.json()['token']}"},

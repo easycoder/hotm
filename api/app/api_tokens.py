@@ -64,11 +64,34 @@ def _clean_name(value: str) -> str:
 
 
 @router.get("", response_model=list[ApiTokenOut])
-def list_tokens(user: User, conn: DB) -> list[ApiTokenOut]:
-    rows = conn.execute(
-        "SELECT * FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC, id DESC",
-        (user["id"],),
-    ).fetchall()
+def list_tokens(
+    user: User,
+    conn: DB,
+    include_revoked: bool = False,
+) -> list[ApiTokenOut]:
+    """List active tokens by default; revoked/expired rows are audit history.
+
+    The Account dialog should not grow a museum of every token ever revoked,
+    so the normal list hides them. Passing `include_revoked=true` exposes the
+    retained rows for an audit without deleting the history.
+    """
+    if include_revoked:
+        rows = conn.execute(
+            "SELECT * FROM api_tokens WHERE user_id = ?"
+            " ORDER BY created_at DESC, id DESC",
+            (user["id"],),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            """
+            SELECT * FROM api_tokens
+             WHERE user_id = ?
+               AND revoked_at IS NULL
+               AND (expires_at IS NULL OR datetime(expires_at) > datetime('now'))
+             ORDER BY created_at DESC, id DESC
+            """,
+            (user["id"],),
+        ).fetchall()
     return [_out(row) for row in rows]
 
 

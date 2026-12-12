@@ -264,8 +264,10 @@ fallback on `/v1`; admin changes stay in the interactive session.
   `{"name": "Import tool"}` and optional `expires_in_days` (1–365, default 365).
   The response contains the token once; later reads never return it. The route
   is origin-gated against the approved UI origins.
-- `GET /auth/tokens` — list the signed-in account's tokens (name, prefix,
-  scopes, timestamps, revoked flag). Secrets are never returned.
+- `GET /auth/tokens` — list the signed-in account's active tokens (name,
+  prefix, scopes, expiry). Revoked and expired rows are retained for audit but
+  hidden by default; add `?include_revoked=true` to include them. Secrets are
+  never returned.
 - `POST /auth/tokens/{id}/revoke` — revoke one token immediately.
 - `POST /v1/pins/preview` — validate a create and run the same-place check
   without writing. Returns a `PinPreview` with `dry_run`, `duplicate` and the

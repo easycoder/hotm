@@ -443,7 +443,7 @@
             <p><code>name</code> is up to 80 characters. <code>expires_in_days</code> is optional, 1–365, default 365. 403 means the email is not verified or the request came from an unapproved origin; 429 means the account already has 20 active tokens.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/auth/tokens</span></h3>
-            <p>List the signed-in account's tokens. The secret is never returned; use <code>id</code>, <code>name</code>, <code>prefix</code>, <code>scopes</code>, <code>created_at</code>, <code>last_used_at</code>, <code>expires_at</code> and <code>revoked</code> to manage them.</p>
+            <p>List the signed-in account's active tokens. Revoked and expired rows are retained for audit but hidden; add <code>?include_revoked=true</code> to include them. The secret is never returned; use <code>id</code>, <code>name</code>, <code>prefix</code>, <code>scopes</code>, <code>created_at</code>, <code>last_used_at</code>, <code>expires_at</code> and <code>revoked</code> to manage them.</p>
 
             <h3 class="endpoint"><span class="method post">POST</span><span class="path">/auth/tokens/{id}/revoke</span></h3>
             <p>Revoke one of the account's tokens immediately. Returns <code>{"ok": true, "message": "Token revoked"}</code>. A revoked token answers 401 on the write API. Create a new token if the old one is lost; it cannot be recovered.</p>
