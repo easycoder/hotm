@@ -252,6 +252,48 @@ curl 'https://hotm-api.eclecity.net/public/pins/42'
 - `POST /media` — the site editor's private upload route; not part of the API
   (hidden from OpenAPI, origin-gated, and capped).
 
+**Write API for registered users**
+
+This is a machine-to-machine surface, separate from the public read API and
+from the browser session. The only credential is a personal access token with
+the `pins:write` scope. Tokens are created while signed in, shown once, stored
+only as a hash, and can be revoked. There is no admin scope and no cookie
+fallback on `/v1`; admin changes stay in the interactive session.
+
+- `POST /auth/tokens` — create a token for the signed-in account. Body
+  `{"name": "Import tool"}` and optional `expires_in_days` (1–365, default 365).
+  The response contains the token once; later reads never return it. The route
+  is origin-gated against the approved UI origins.
+- `GET /auth/tokens` — list the signed-in account's tokens (name, prefix,
+  scopes, timestamps, revoked flag). Secrets are never returned.
+- `POST /auth/tokens/{id}/revoke` — revoke one token immediately.
+- `POST /v1/pins` — create one pin with `Authorization: Bearer hotm_...`.
+  Body is the normal `PinCreate` shape: `title`, `latitude`, `longitude`,
+  `zoom`, `story` or `rows`, `tags` (at least one), `lang`, optional `private`.
+  The token owner is the pin owner. There is no `user_id`, batch or external id;
+  the returned numeric pin id is the only identifier.
+- A create within `HOTM_PIN_COLLISION_M` (default 1 metre) of an existing pin:
+  identical details from the same owner returns the existing pin with `200`;
+  different details from the same owner returns `409` with
+  `existing_pin_id`; another owner's public pin returns a generic `409` with a
+  `conflict_id` and no other-owner details. Another owner's private or
+  suspended pin is invisible and does not block the create.
+- Conflicts are recorded in `pin_conflicts` for an administrator. The review
+  queue is `GET /admin/pin-conflicts?status=open` (admin session only).
+- Each create is written to `api_audit`. The in-process limit is
+  `HOTM_API_WRITE_PER_MINUTE` (default 120 per token); a multi-worker
+  deployment needs a shared limiter.
+
+```bash
+TOKEN=$(curl -s -X POST https://hotm-api.eclecity.net/auth/tokens \
+  -H 'Content-Type: application/json' -b cookies.txt \
+  -d '{"name":"Import tool"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+
+curl -X POST https://hotm-api.eclecity.net/v1/pins \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title":"New place","latitude":53.8,"longitude":-1.55,"zoom":12,"story":"A story.","tags":["leeds"]}'
+```
+
 **Accounts**
 
 - `POST /auth/register` — create, or claim a legacy author with the same email.

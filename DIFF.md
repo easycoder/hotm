@@ -1,8 +1,9 @@
 # Change
 
-**Reload the map and the search lab.** An open pin now has one **Manage** button at the bottom; its menu holds Move, Edit story, Copy location and Delete. **Copy location** copies `latitude, longitude`, and the search lab's new **Paste location** button, next to **Use my location**, reads that pair.
+**Restart the API.** This adds the first machine-to-machine write: `POST /v1/pins` with a personal access token.
 
-- Only a pin you can edit shows Manage. Move and Edit are hidden for a suspended pin unless you are an admin; Delete and Copy location remain.
-- The menu closes on a choice, on its transparent backdrop, or when the footer changes. `ui/js/locate.js` gains `paste location giving Latitude and Longitude`; a refused clipboard permission is reported in the search status line.
-- Added `manage` and `copyLocation` strings for all six languages, and updated the manual's footer steps. Service worker is `hotm-shell-v22`. No API change.
-- 68 API tests pass and both AllSpeak files are clean under `asdoc-check`.
+- Tokens are created while signed in with `POST /auth/tokens`, listed at `GET /auth/tokens`, and revoked with `POST /auth/tokens/{id}/revoke`. They are shown once, stored as hashes, and carry only `pins:write`. No admin token exists.
+- `POST /v1/pins` takes the normal pin fields with `Authorization: Bearer …`, sets the owner from the token, and returns `201` with the pin id. It never accepts a session cookie.
+- A create within `HOTM_PIN_COLLISION_M` (default 1 m) of an existing pin: identical details from the same owner returns the existing pin with `200`; different details returns `409` with `existing_pin_id`; another owner's public pin returns a generic `409` with no other-owner details. Another owner's private or suspended pin is invisible and is recorded for the admin queue instead.
+- Conflicts appear at `GET /admin/pin-conflicts`; every machine create is written to `api_audit`. The in-process write limit is 120 per minute per token.
+- 79 API tests pass. Token management is API-only for now; the account-dialog UI is the next piece.

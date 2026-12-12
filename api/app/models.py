@@ -208,6 +208,26 @@ class PinUpdate(BaseModel):
         return value
 
 
+class ApiTokenCreateIn(BaseModel):
+    name: str
+    expires_in_days: int | None = None
+
+
+class ApiTokenOut(BaseModel):
+    id: int
+    name: str
+    prefix: str
+    scopes: list[str] = Field(default_factory=list)
+    created_at: str = ""
+    last_used_at: str | None = None
+    expires_at: str | None = None
+    revoked: bool = False
+
+
+class ApiTokenCreatedOut(ApiTokenOut):
+    token: str
+
+
 class MessageIn(BaseModel):
     message: str
     pin_id: int | None = None

@@ -88,6 +88,60 @@ CREATE TABLE IF NOT EXISTS tokens (
 CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens (user_id, kind);
 CREATE INDEX IF NOT EXISTS idx_tokens_hash ON tokens (token_hash);
 
+-- Long-lived personal access tokens for the machine-to-machine write API.
+-- Only a hash is stored; the prefix lets the owner recognise a token without
+-- revealing the secret, and `scopes` is a comma-separated allowlist.
+CREATE TABLE IF NOT EXISTS api_tokens (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name         TEXT    NOT NULL,
+    prefix       TEXT    NOT NULL,
+    token_hash   TEXT    NOT NULL UNIQUE,
+    scopes       TEXT    NOT NULL DEFAULT 'pins:write',
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    last_used_at TEXT,
+    expires_at   TEXT,
+    revoked_at   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens (user_id);
+CREATE INDEX IF NOT EXISTS idx_api_tokens_prefix ON api_tokens (prefix);
+
+-- A create that found an existing pin at the same drop point. The candidate
+-- payload is kept for an administrator to compare; it is never returned to a
+-- caller who does not own the existing pin.
+CREATE TABLE IF NOT EXISTS pin_conflicts (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_id        INTEGER REFERENCES api_tokens(id) ON DELETE SET NULL,
+    latitude        REAL    NOT NULL,
+    longitude       REAL    NOT NULL,
+    existing_pin_id INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+    existing_owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    same_owner      INTEGER NOT NULL DEFAULT 0 CHECK (same_owner IN (0, 1)),
+    reason          TEXT    NOT NULL DEFAULT 'location_conflict',
+    candidate_json  TEXT    NOT NULL DEFAULT '',
+    status          TEXT    NOT NULL DEFAULT 'open',
+    created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_pin_conflicts_created ON pin_conflicts (created_at);
+CREATE INDEX IF NOT EXISTS idx_pin_conflicts_status ON pin_conflicts (status);
+
+-- One row per machine write. The token id is enough to identify the tool; the
+-- secret and the request body are never stored here.
+CREATE TABLE IF NOT EXISTS api_audit (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    token_id   INTEGER REFERENCES api_tokens(id) ON DELETE SET NULL,
+    action     TEXT    NOT NULL,
+    pin_id     INTEGER REFERENCES pins(id) ON DELETE SET NULL,
+    outcome    TEXT    NOT NULL,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_audit_created ON api_audit (created_at);
+
 -- A pending change of email address. The link goes to the new address; only
 -- its hash is stored, and consuming it moves the account to `new_email`.
 CREATE TABLE IF NOT EXISTS email_changes (

@@ -121,7 +121,8 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
    the browser's current position or a copied pin location. Next: decide
    whether the surface needs
    a versioned path, paging beyond the 1000-pin cap, and an API key or rate
-   limit if third-party traffic warrants one.
+   limit if third-party traffic warrants one. The first write surface is now
+   `POST /v1/pins` with a personal access token and a same-place guard.
 
 ## Decisions taken (2026-12-09)
 

@@ -7,6 +7,7 @@ surface in `public.py`.
 """
 from __future__ import annotations
 
+import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
@@ -14,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db, media, messages, pins, public, reports, usage
+from . import api_tokens, api_v1, auth, db, media, messages, pins, public, reports, usage
 from .config import settings
 from .deps import Admin, DB
 from .models import Health
@@ -56,7 +57,7 @@ async def count_traffic(request: Request, call_next):
     # Live data must not be served from a browser cache: a story saved a
     # moment ago has to be the one the editor opens next. Uploaded media keeps
     # its own long cache headers.
-    if request.url.path.startswith(("/auth", "/pins", "/tags", "/admin", "/messages", "/reports", "/public")) or \
+    if request.url.path.startswith(("/auth", "/pins", "/tags", "/admin", "/messages", "/reports", "/public", "/v1")) or \
             request.url.path == "/health":
         response.headers["Cache-Control"] = "no-store"
     try:
@@ -109,6 +110,8 @@ settings.media_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(api_tokens.router, prefix="/auth/tokens", tags=["api-tokens"])
+app.include_router(api_v1.router, prefix="/v1", tags=["api-v1"])
 app.include_router(pins.router, tags=["pins"])
 app.include_router(media.router, tags=["media"])
 app.include_router(messages.router, tags=["messages"])
@@ -125,6 +128,43 @@ def health(conn: DB) -> Health:
 @app.get("/admin/usage")
 def admin_usage(_admin: Admin, conn: DB) -> dict:
     return usage.report(conn)
+
+
+@app.get("/admin/pin-conflicts")
+def admin_pin_conflicts(
+    _admin: Admin,
+    conn: DB,
+    status: str = "open",
+    limit: int = 50,
+) -> list[dict]:
+    """The review queue for create attempts that found an existing pin.
+
+    Candidate payloads are included because an administrator has to compare
+    them; the write API never returns another owner's details.
+    """
+    limit = max(1, min(limit, 200))
+    rows = conn.execute(
+        """
+        SELECT c.*, u.email AS user_email, t.name AS token_name
+          FROM pin_conflicts c
+          JOIN users u ON u.id = c.user_id
+          LEFT JOIN api_tokens t ON t.id = c.token_id
+         WHERE c.status = ?
+         ORDER BY c.created_at DESC, c.id DESC
+         LIMIT ?
+        """,
+        (status, limit),
+    ).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["candidate"] = json.loads(item.get("candidate_json") or "{}")
+        except json.JSONDecodeError:
+            item["candidate"] = {}
+        item.pop("candidate_json", None)
+        result.append(item)
+    return result
 
 
 @app.get("/")

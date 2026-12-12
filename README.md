@@ -60,6 +60,10 @@ The public search lab is at <http://localhost:8080/search.html>; it keeps the
 last search in the browser, can copy the API URL or a curl command, and its
 **Use my location** and **Paste location** buttons preload a nearby search.
 
+The machine-to-machine write API is `POST /v1/pins` with a personal access
+token (`pins:write`). Tokens are created from the signed-in account with
+`POST /auth/tokens`; see `api/README.md` for the short curl sequence.
+
 With the API running, the unauthenticated public read API is at
 <http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.
 The reference is in <http://localhost:8000/docs>. To ask it questions from the

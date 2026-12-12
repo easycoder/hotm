@@ -29,7 +29,7 @@ os.environ["HOTM_EMPTY_PIN_DAYS"] = "36500"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, db, messages, usage  # noqa: E402
+from app import auth, db, messages, security, usage  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -2284,3 +2284,264 @@ def test_admin_can_see_edit_and_delete_any_pin(client):
     assert client.post(f"/pins/{suspended['id']}/delete").status_code == 200
     assert client.get(f"/pins/{suspended['id']}").status_code == 404
     client.post("/auth/logout")
+
+
+def api_token(client, email: str, name: str = "API test") -> str:
+    register(client, email)
+    login(client, email)
+    response = client.post("/auth/tokens", json={"name": name})
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["token"].startswith("hotm_")
+    assert body["scopes"] == ["pins:write"]
+    return body["token"]
+
+
+def api_pin(title: str, latitude: float = 12.3456, longitude: float = 23.4567) -> dict:
+    return {
+        "title": title,
+        "latitude": latitude,
+        "longitude": longitude,
+        "zoom": 12,
+        "story": f"The story of {title}.",
+        "tags": ["api_test"],
+        "lang": "en",
+    }
+
+
+def test_api_tokens_are_shown_once_and_can_be_revoked(client):
+    email = "api-token-once@example.test"
+    token = api_token(client, email)
+    created = client.post("/auth/tokens", json={"name": "Second tool"})
+    assert created.status_code == 201
+    assert created.json()["token"] != token
+
+    listing = client.get("/auth/tokens")
+    assert listing.status_code == 200
+    rows = listing.json()
+    assert len(rows) == 2
+    assert all("token" not in row for row in rows)
+    assert {row["name"] for row in rows} == {"API test", "Second tool"}
+
+    token_row = next(row for row in rows if row["name"] == "Second tool")
+    revoked = client.post(f"/auth/tokens/{token_row['id']}/revoke")
+    assert revoked.status_code == 200
+    assert revoked.json()["ok"] is True
+
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {created.json()['token']}"},
+        json=api_pin("Revoked token pin", 12.0, 23.0),
+    )
+    assert response.status_code == 401
+
+
+def test_create_pin_requires_a_bearer_token(client):
+    response = client.post("/v1/pins", json=api_pin("No token pin", 10.0, 20.0))
+    assert response.status_code == 401
+
+
+def test_create_pin_uses_token_owner_and_scope(client):
+    token = api_token(client, "api-owner@example.test")
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Owner from token", 10.1, 20.1),
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["mine"] is True
+    assert body["author"] == "Test Person"
+    assert body["tags"] == ["api_test"]
+    assert response.headers["location"] == f"/v1/pins/{body['id']}"
+
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT p.user_id, u.email, a.outcome"
+            " FROM pins p JOIN users u ON u.id = p.user_id"
+            " JOIN api_audit a ON a.pin_id = p.id"
+            " WHERE p.id = ?",
+            (body["id"],),
+        ).fetchone()
+    assert row["email"] == "api-owner@example.test"
+    assert row["outcome"] == "created"
+
+
+def test_create_pin_rejects_wrong_scope_and_unverified_account(client):
+    email = "api-scope@example.test"
+    token = api_token(client, email)
+    with db.connect() as conn:
+        user = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        conn.execute(
+            "UPDATE api_tokens SET scopes = 'pins:delete' WHERE user_id = ? AND revoked_at IS NULL",
+            (user["id"],),
+        )
+        conn.commit()
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Wrong scope", 10.2, 20.2),
+    )
+    assert response.status_code == 403
+
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET email_verified = 0 WHERE id = ?", (user["id"],))
+        conn.execute(
+            "UPDATE api_tokens SET scopes = 'pins:write' WHERE user_id = ? AND revoked_at IS NULL",
+            (user["id"],),
+        )
+        conn.commit()
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Unverified", 10.3, 20.3),
+    )
+    assert response.status_code == 403
+
+
+def test_identical_retry_returns_the_existing_pin(client):
+    token = api_token(client, "api-retry@example.test")
+    payload = api_pin("Retry pin", 11.1111, 21.1111)
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post("/v1/pins", headers=headers, json=payload)
+    assert first.status_code == 201, first.text
+    pin = first.json()
+
+    # A tiny coordinate change is the same drop point; the details match.
+    retry_payload = dict(payload)
+    retry_payload["latitude"] = 11.1111005
+    retry_payload["longitude"] = 21.1111005
+    second = client.post("/v1/pins", headers=headers, json=retry_payload)
+    assert second.status_code == 200, second.text
+    assert second.json()["id"] == pin["id"]
+
+    with db.connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM pins WHERE title = 'Retry pin'"
+        ).fetchone()[0]
+    assert count == 1
+
+
+def test_same_owner_different_details_is_a_conflict(client):
+    token = api_token(client, "api-conflict@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post("/v1/pins", headers=headers, json=api_pin("Conflict pin", 11.2222, 21.2222))
+    assert first.status_code == 201, first.text
+    pin = first.json()
+
+    changed = api_pin("Conflict pin changed", 11.2222, 21.2222)
+    response = client.post("/v1/pins", headers=headers, json=changed)
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "location_conflict"
+    assert detail["existing_pin_id"] == pin["id"]
+    assert detail["conflict_id"] > 0
+
+    with db.connect() as conn:
+        conflict = conn.execute(
+            "SELECT * FROM pin_conflicts WHERE id = ?", (detail["conflict_id"],)
+        ).fetchone()
+    assert conflict["same_owner"] == 1
+    assert conflict["existing_pin_id"] == pin["id"]
+    assert conflict["status"] == "open"
+
+
+def test_other_owner_public_conflict_does_not_leak_details(client):
+    first_token = api_token(client, "api-other-a@example.test")
+    first = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {first_token}"},
+        json=api_pin("Other owner pin", 11.3333, 21.3333),
+    )
+    assert first.status_code == 201, first.text
+
+    second_token = api_token(client, "api-other-b@example.test")
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {second_token}"},
+        json=api_pin("Intruder pin", 11.3333, 21.3333),
+    )
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "location_conflict"
+    assert "existing_pin_id" not in detail
+    assert "Other owner pin" not in response.text
+
+    with db.connect() as conn:
+        conflict = conn.execute(
+            "SELECT * FROM pin_conflicts WHERE id = ?", (detail["conflict_id"],)
+        ).fetchone()
+    assert conflict["same_owner"] == 0
+    assert conflict["existing_pin_id"] is not None
+
+
+def test_other_owner_private_pin_does_not_block_or_leak(client):
+    first_token = api_token(client, "api-private-a@example.test")
+    payload = api_pin("Private pin", 11.4444, 21.4444)
+    payload["private"] = True
+    first = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {first_token}"},
+        json=payload,
+    )
+    assert first.status_code == 201, first.text
+
+    second_token = api_token(client, "api-private-b@example.test")
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {second_token}"},
+        json=api_pin("Public beside private", 11.4444, 21.4444),
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["title"] == "Public beside private"
+
+
+def test_token_creation_rejects_a_foreign_origin(client):
+    register(client, "api-origin@example.test")
+    response = client.post(
+        "/auth/tokens",
+        headers={"Origin": "https://evil.example"},
+        json={"name": "Bad origin"},
+    )
+    assert response.status_code == 403
+
+
+def test_expired_token_is_rejected(client):
+    token = api_token(client, "api-expired@example.test")
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE api_tokens SET expires_at = datetime('now', '-1 day')"
+            " WHERE name = 'API test' AND revoked_at IS NULL"
+        )
+        conn.commit()
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Expired token pin", 10.9, 20.9),
+    )
+    assert response.status_code == 401
+
+
+def test_admin_can_read_the_conflict_queue(client):
+    token = api_token(client, "api-confqueue@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post("/v1/pins", headers=headers, json=api_pin("Queued pin", 11.5555, 21.5555))
+    assert first.status_code == 201, first.text
+    changed = api_pin("Queued pin changed", 11.5555, 21.5555)
+    conflict = client.post("/v1/pins", headers=headers, json=changed)
+    assert conflict.status_code == 409, conflict.text
+    conflict_id = conflict.json()["detail"]["conflict_id"]
+
+    admin_email = "api-confqueue-admin@example.test"
+    register(client, admin_email)
+    with db.connect() as conn:
+        conn.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (admin_email,))
+        conn.commit()
+    login(client, admin_email)
+    response = client.get("/admin/pin-conflicts")
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    assert any(row["id"] == conflict_id for row in rows)
+    row = next(row for row in rows if row["id"] == conflict_id)
+    assert row["candidate"]["title"] == "Queued pin changed"
+    assert row["same_owner"] == 1

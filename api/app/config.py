@@ -60,6 +60,21 @@ class Settings:
     empty_pin_days: int = field(
         default_factory=lambda: int(os.environ.get("HOTM_EMPTY_PIN_DAYS", "30"))
     )
+    # Machine-to-machine write API. Tokens are personal to one account; the
+    # lifetime is a ceiling, and a token can be revoked at any time.
+    api_token_days: int = field(
+        default_factory=lambda: int(os.environ.get("HOTM_API_TOKEN_DAYS", "365"))
+    )
+    api_write_per_minute: int = field(
+        default_factory=lambda: int(os.environ.get("HOTM_API_WRITE_PER_MINUTE", "120"))
+    )
+    # A drop within this distance of an existing pin is treated as the same
+    # place for duplicate detection. Display overlap is a separate, wider
+    # concern and is not a reason to refuse a pin.
+    pin_collision_m: float = field(
+        default_factory=lambda: float(os.environ.get("HOTM_PIN_COLLISION_M", "1.0"))
+    )
+
     # Uploaded image storage per account. Remote image links are not counted.
     free_image_bytes: int = field(
         default_factory=lambda: int(

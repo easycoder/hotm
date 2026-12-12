@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
+import math
 import re
 import secrets
 import sqlite3
@@ -20,7 +22,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from . import story as story_lib
 from .config import settings
-from .deps import DB, CurrentUser, User
+from .deps import ApiPrincipal, DB, CurrentUser, User
 from .internal import send_internal
 from .models import (
     Ok, PinCreate, PinDetail, PinPage, PinSummary, PinUpdate, StoryRow, TagCount,
@@ -600,8 +602,8 @@ def list_tags(
     return [TagCount(name=row["name"], count=row["count"]) for row in rows]
 
 
-@router.post("/pins", response_model=PinDetail, status_code=201)
-def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
+def prepare_pin(payload: PinCreate) -> tuple[str, list[str], str]:
+    """Validate a create payload and return the stored story, tags and lang."""
     rows = (
         [row.model_dump(exclude_none=True) for row in payload.rows]
         if payload.rows is not None
@@ -616,6 +618,18 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
     if not tags:
         raise HTTPException(status_code=400, detail="At least one tag is required")
     lang = (payload.lang or "en").strip().lower()[:16]
+    return stored, tags, lang
+
+
+def insert_prepared_pin(
+    conn: sqlite3.Connection,
+    user_id: int,
+    payload: PinCreate,
+    stored: str,
+    tags: list[str],
+    lang: str,
+) -> int:
+    """Insert the pin and its tags without committing, so callers choose the transaction."""
     cursor = conn.execute(
         """
         INSERT INTO pins
@@ -624,13 +638,190 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
         """,
         (
-            user["id"], lang, payload.latitude, payload.longitude, payload.zoom,
+            user_id, lang, payload.latitude, payload.longitude, payload.zoom,
             payload.title.strip(), stored, "markdown",
             1 if payload.private else 0,
         ),
     )
     pin_id = cursor.lastrowid
     _set_tags(conn, pin_id, tags)
+    return pin_id
+
+
+def _metres(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance; small enough for a local duplicate check."""
+    radius = 6371000.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = (
+        math.sin(dphi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    )
+    return 2 * radius * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def nearby_pins(
+    conn: sqlite3.Connection, latitude: float, longitude: float, radius_m: float
+) -> list[tuple[float, sqlite3.Row]]:
+    """Pins within a narrow bounding box, with their exact distances."""
+    lat_delta = radius_m / 111320.0
+    lng_delta = radius_m / (111320.0 * max(0.01, math.cos(math.radians(latitude))))
+    rows = conn.execute(
+        f"{PIN_SELECT} WHERE p.latitude BETWEEN ? AND ? AND p.longitude BETWEEN ? AND ?",
+        (
+            latitude - lat_delta, latitude + lat_delta,
+            longitude - lng_delta, longitude + lng_delta,
+        ),
+    ).fetchall()
+    found: list[tuple[float, sqlite3.Row]] = []
+    for row in rows:
+        distance = _metres(latitude, longitude, row["latitude"], row["longitude"])
+        if distance <= radius_m:
+            found.append((distance, row))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
+def _same_pin(
+    row: sqlite3.Row,
+    payload: PinCreate,
+    stored: str,
+    tags: list[str],
+    lang: str,
+) -> bool:
+    return (
+        row["title"].strip() == payload.title.strip()
+        and row["story"] == stored
+        and row_tags(row) == sorted(tags)
+        and row["zoom"] == payload.zoom
+        and row["lang"] == lang
+        and bool(row["private"]) == bool(payload.private)
+    )
+
+
+def conflict_row(
+    conn: sqlite3.Connection,
+    principal,
+    payload: PinCreate,
+    existing: sqlite3.Row | None,
+    same_owner: bool,
+    reason: str = "location_conflict",
+) -> int:
+    candidate = json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False)
+    cursor = conn.execute(
+        """
+        INSERT INTO pin_conflicts
+            (user_id, token_id, latitude, longitude, existing_pin_id,
+             existing_owner_id, same_owner, reason, candidate_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            principal.user["id"], principal.token_id,
+            payload.latitude, payload.longitude,
+            existing["id"] if existing else None,
+            existing["user_id"] if existing else None,
+            1 if same_owner else 0,
+            reason,
+            candidate[:50000],
+        ),
+    )
+    return cursor.lastrowid
+
+
+def audit_create(
+    conn: sqlite3.Connection,
+    principal: ApiPrincipal,
+    pin_id: int | None,
+    outcome: str,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO api_audit (user_id, token_id, action, pin_id, outcome)
+        VALUES (?, ?, 'create_pin', ?, ?)
+        """,
+        (principal.user["id"], principal.token_id, pin_id, outcome),
+    )
+
+
+def create_pin_for_api(
+    conn: sqlite3.Connection,
+    principal: ApiPrincipal,
+    payload: PinCreate,
+    response: Response,
+) -> PinDetail:
+    """Create one pin from a Bearer token, with a same-place guard.
+
+    The check and the insert are one `BEGIN IMMEDIATE` transaction, so two
+    concurrent requests cannot both pass the check. A collision with another
+    owner's public pin is recorded for an administrator but never reveals the
+    other pin's details. A collision with another owner's private or suspended
+    pin is invisible to this caller and is not a conflict.
+    """
+    stored, tags, lang = prepare_pin(payload)
+    conn.execute("BEGIN IMMEDIATE")
+    found = nearby_pins(conn, payload.latitude, payload.longitude, settings.pin_collision_m)
+    own = [row for _, row in found if row["user_id"] == principal.user["id"]]
+    other_public = [
+        row for _, row in found
+        if row["user_id"] != principal.user["id"]
+        and not row["private"] and not row["suspended"]
+    ]
+    other_hidden = [
+        row for _, row in found
+        if row["user_id"] != principal.user["id"]
+        and (row["private"] or row["suspended"])
+    ]
+
+    exact = next((row for row in own if _same_pin(row, payload, stored, tags, lang)), None)
+    if exact is not None:
+        audit_create(conn, principal, exact["id"], "duplicate")
+        conn.commit()
+        response.status_code = 200
+        return detail(exact, principal.user["id"], bool(principal.user["is_admin"]))
+
+    conflicting = own[0] if own else (other_public[0] if other_public else None)
+    if conflicting is not None:
+        same_owner = conflicting["user_id"] == principal.user["id"]
+        conflict_id = conflict_row(conn, principal, payload, conflicting, same_owner)
+        audit_create(conn, principal, conflicting["id"], "location_conflict")
+        conn.commit()
+        message = (
+            "A pin you own already exists at this place with different details."
+            if same_owner
+            else "A public pin already exists near this place; the attempt has been flagged for review."
+        )
+        body = {"code": "location_conflict", "message": message, "conflict_id": conflict_id}
+        if same_owner:
+            body["existing_pin_id"] = conflicting["id"]
+        raise HTTPException(status_code=409, detail=body)
+
+    pin_id = insert_prepared_pin(
+        conn, principal.user["id"], payload, stored, tags, lang
+    )
+    if other_hidden:
+        # The caller must not learn that a private pin is here. Record the
+        # collision for the administrator, but let the public pin exist.
+        conflict_row(
+            conn, principal, payload, other_hidden[0], False,
+            reason="private_collision",
+        )
+    audit_create(
+        conn, principal, pin_id,
+        "created_over_private" if other_hidden else "created",
+    )
+    conn.commit()
+    response.headers["Location"] = f"/v1/pins/{pin_id}"
+    return detail(
+        _fetch(conn, pin_id), principal.user["id"], bool(principal.user["is_admin"])
+    )
+
+
+@router.post("/pins", response_model=PinDetail, status_code=201)
+def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
+    stored, tags, lang = prepare_pin(payload)
+    pin_id = insert_prepared_pin(conn, user["id"], payload, stored, tags, lang)
     conn.commit()
     return detail(
         _fetch(conn, pin_id), user["id"], bool(user["is_admin"])
