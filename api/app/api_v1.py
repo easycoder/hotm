@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from . import pins
 from .config import settings
 from .deps import ApiPrincipal, DB, PinsWriter
-from .models import PinCreate, PinDetail
+from .models import PinCreate, PinDetail, PinPreview
 
 router = APIRouter()
 
@@ -34,6 +34,15 @@ def _allow(principal: ApiPrincipal, request: Request) -> None:
         )
     bucket.append(now)
     _attempts[principal.token_id] = bucket
+
+
+@router.post("/pins/preview", response_model=PinPreview)
+def preview_pin_v1(
+    payload: PinCreate,
+    principal: PinsWriter,
+    conn: DB,
+) -> PinPreview:
+    return pins.preview_pin_for_api(conn, principal, payload)
 
 
 @router.post("/pins", response_model=PinDetail, status_code=201)

@@ -25,7 +25,7 @@ from .config import settings
 from .deps import ApiPrincipal, DB, CurrentUser, User
 from .internal import send_internal
 from .models import (
-    Ok, PinCreate, PinDetail, PinPage, PinSummary, PinUpdate, StoryRow, TagCount,
+    Ok, PinCreate, PinDetail, PinPage, PinPreview, PinSummary, PinUpdate, StoryRow, TagCount,
 )
 
 try:
@@ -701,6 +701,53 @@ def _same_pin(
     )
 
 
+def inspect_collision(
+    conn: sqlite3.Connection,
+    user_id: int,
+    payload: PinCreate,
+    stored: str,
+    tags: list[str],
+    lang: str,
+) -> tuple[sqlite3.Row | None, sqlite3.Row | None, list[sqlite3.Row]]:
+    """Find an exact retry, a visible conflict, and hidden collisions.
+
+    The caller decides whether to write. Keeping the query separate lets the
+    preview endpoint return the same verdict without creating a pin or a
+    conflict row.
+    """
+    found = nearby_pins(conn, payload.latitude, payload.longitude, settings.pin_collision_m)
+    own = [row for _, row in found if row["user_id"] == user_id]
+    other_public = [
+        row for _, row in found
+        if row["user_id"] != user_id
+        and not row["private"] and not row["suspended"]
+    ]
+    other_hidden = [
+        row for _, row in found
+        if row["user_id"] != user_id
+        and (row["private"] or row["suspended"])
+    ]
+    exact = next((row for row in own if _same_pin(row, payload, stored, tags, lang)), None)
+    conflicting = own[0] if own else (other_public[0] if other_public else None)
+    if exact is not None:
+        conflicting = None
+    return exact, conflicting, other_hidden
+
+
+def conflict_body(conflicting: sqlite3.Row, same_owner: bool, conflict_id: int | None = None) -> dict:
+    message = (
+        "A pin you own already exists at this place with different details."
+        if same_owner
+        else "A public pin already exists near this place; the attempt has been flagged for review."
+    )
+    body: dict = {"code": "location_conflict", "message": message}
+    if conflict_id is not None:
+        body["conflict_id"] = conflict_id
+    if same_owner:
+        body["existing_pin_id"] = conflicting["id"]
+    return body
+
+
 def conflict_row(
     conn: sqlite3.Connection,
     principal,
@@ -761,41 +808,24 @@ def create_pin_for_api(
     """
     stored, tags, lang = prepare_pin(payload)
     conn.execute("BEGIN IMMEDIATE")
-    found = nearby_pins(conn, payload.latitude, payload.longitude, settings.pin_collision_m)
-    own = [row for _, row in found if row["user_id"] == principal.user["id"]]
-    other_public = [
-        row for _, row in found
-        if row["user_id"] != principal.user["id"]
-        and not row["private"] and not row["suspended"]
-    ]
-    other_hidden = [
-        row for _, row in found
-        if row["user_id"] != principal.user["id"]
-        and (row["private"] or row["suspended"])
-    ]
-
-    exact = next((row for row in own if _same_pin(row, payload, stored, tags, lang)), None)
+    exact, conflicting, other_hidden = inspect_collision(
+        conn, principal.user["id"], payload, stored, tags, lang
+    )
     if exact is not None:
         audit_create(conn, principal, exact["id"], "duplicate")
         conn.commit()
         response.status_code = 200
         return detail(exact, principal.user["id"], bool(principal.user["is_admin"]))
 
-    conflicting = own[0] if own else (other_public[0] if other_public else None)
     if conflicting is not None:
         same_owner = conflicting["user_id"] == principal.user["id"]
         conflict_id = conflict_row(conn, principal, payload, conflicting, same_owner)
         audit_create(conn, principal, conflicting["id"], "location_conflict")
         conn.commit()
-        message = (
-            "A pin you own already exists at this place with different details."
-            if same_owner
-            else "A public pin already exists near this place; the attempt has been flagged for review."
+        raise HTTPException(
+            status_code=409,
+            detail=conflict_body(conflicting, same_owner, conflict_id),
         )
-        body = {"code": "location_conflict", "message": message, "conflict_id": conflict_id}
-        if same_owner:
-            body["existing_pin_id"] = conflicting["id"]
-        raise HTTPException(status_code=409, detail=body)
 
     pin_id = insert_prepared_pin(
         conn, principal.user["id"], payload, stored, tags, lang
@@ -816,6 +846,33 @@ def create_pin_for_api(
     return detail(
         _fetch(conn, pin_id), principal.user["id"], bool(principal.user["is_admin"])
     )
+
+
+def preview_pin_for_api(
+    conn: sqlite3.Connection,
+    principal: ApiPrincipal,
+    payload: PinCreate,
+) -> PinPreview:
+    """Validate a create and describe the collision verdict without writing."""
+    stored, tags, lang = prepare_pin(payload)
+    exact, conflicting, _hidden = inspect_collision(
+        conn, principal.user["id"], payload, stored, tags, lang
+    )
+    if exact is not None:
+        return PinPreview(
+            dry_run=True,
+            valid=True,
+            duplicate=True,
+            existing_pin_id=exact["id"],
+            pin=payload,
+        )
+    if conflicting is not None:
+        same_owner = conflicting["user_id"] == principal.user["id"]
+        raise HTTPException(
+            status_code=409,
+            detail=conflict_body(conflicting, same_owner),
+        )
+    return PinPreview(dry_run=True, valid=True, pin=payload)
 
 
 @router.post("/pins", response_model=PinDetail, status_code=201)

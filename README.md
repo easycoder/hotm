@@ -62,7 +62,8 @@ last search in the browser, can copy the API URL or a curl command, and its
 
 The machine-to-machine write API is `POST /v1/pins` with a personal access
 token (`pins:write`). Tokens are created from the signed-in account with
-`POST /auth/tokens`; see `api/README.md` for the short curl sequence.
+`POST /auth/tokens`; the full token, preview and batch-run workflow is in
+[`docs/import-pins.md`](docs/import-pins.md).
 
 With the API running, the unauthenticated public read API is at
 <http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.

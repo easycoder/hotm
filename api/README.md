@@ -267,6 +267,10 @@ fallback on `/v1`; admin changes stay in the interactive session.
 - `GET /auth/tokens` — list the signed-in account's tokens (name, prefix,
   scopes, timestamps, revoked flag). Secrets are never returned.
 - `POST /auth/tokens/{id}/revoke` — revoke one token immediately.
+- `POST /v1/pins/preview` — validate a create and run the same-place check
+  without writing. Returns a `PinPreview` with `dry_run`, `duplicate` and the
+  optional `existing_pin_id`; a collision returns `409`. No audit or conflict
+  row is written.
 - `POST /v1/pins` — create one pin with `Authorization: Bearer hotm_...`.
   Body is the normal `PinCreate` shape: `title`, `latitude`, `longitude`,
   `zoom`, `story` or `rows`, `tags` (at least one), `lang`, optional `private`.
@@ -283,6 +287,9 @@ fallback on `/v1`; admin changes stay in the interactive session.
 - Each create is written to `api_audit`. The in-process limit is
   `HOTM_API_WRITE_PER_MINUTE` (default 120 per token); a multi-worker
   deployment needs a shared limiter.
+
+The full import workflow, including the token helper, the JSON list format and
+the dry-run runner, is in [`../docs/import-pins.md`](../docs/import-pins.md).
 
 ```bash
 TOKEN=$(curl -s -X POST https://hotm-api.eclecity.net/auth/tokens \

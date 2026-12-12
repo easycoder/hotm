@@ -1,0 +1,141 @@
+# Importing pins through the write API
+
+This is the machine-to-machine path for a registered account, including an
+organisation that generates a list of places. It is one request per pin; there
+is no batch endpoint and no external id. The numeric pin id returned by a real
+create is the identifier to keep.
+
+The API is live at `https://hotm-api.eclecity.net`. The interactive schema is
+at `https://hotm-api.eclecity.net/docs`, and the raw contract is
+`https://hotm-api.eclecity.net/openapi.json`.
+
+## 1. Create a token
+
+The token belongs to one account, is shown once, and carries only the
+`pins:write` scope. It never grants admin access.
+
+```bash
+python3 tools/create_api_token.py \
+  --email you@example.com \
+  --name "Mountain peaks import"
+```
+
+Enter the account password at the prompt. The script logs in through the normal
+session route and calls `POST /auth/tokens`; the password is not stored. Copy
+the printed token into the environment, not into a file that will be committed:
+
+```bash
+export HOTM_API_TOKEN='hotm_...'
+```
+
+Tokens can also be created directly with `POST /auth/tokens` while signed in.
+They can be listed at `GET /auth/tokens` and revoked at
+`POST /auth/tokens/{id}/revoke`.
+
+## 2. Write the list
+
+The input is a JSON array, or an object with a `pins` array. Each item uses the
+normal pin fields:
+
+```json
+[
+  {
+    "title": "Mont Blanc",
+    "latitude": 45.8326,
+    "longitude": 6.8652,
+    "zoom": 8,
+    "lang": "en",
+    "tags": ["mountain", "peak", "france"],
+    "story": "The highest peak in the Alps, on the French-Italian border."
+  },
+  {
+    "title": "Mount Everest",
+    "latitude": 27.9881,
+    "longitude": 86.9250,
+    "zoom": 8,
+    "lang": "en",
+    "tags": ["mountain", "peak", "nepal"],
+    "story": "The highest point on Earth, in the Himalayas."
+  }
+]
+```
+
+Required: `title`, `latitude`, `longitude`, `zoom`, `tags` (at least one, at
+most five, each up to 40 characters). `story` is optional in the schema, but an
+empty pin is removed after `HOTM_EMPTY_PIN_DAYS`; include a story for a real
+import. `story_format` defaults to Markdown. `private` defaults to false.
+Coordinates are checked to be within ±90 / ±180, and zoom to 0–22. Image rows,
+if used, must have a `src` beginning `/media/`, `http://` or `https://`.
+
+## 3. Test first
+
+`POST /v1/pins/preview` validates the same body and runs the same-place check
+without writing a pin, a conflict row or an audit row.
+
+```bash
+python3 tools/import_pins.py peaks.json \
+  --dry-run \
+  --report peaks-preview.json
+```
+
+A valid new pin returns `200` with `{"dry_run": true, "valid": true,
+"duplicate": false, "pin": {...}}`. An identical existing pin from the same
+owner returns `duplicate: true` and its `existing_pin_id`. A collision with
+different details returns `409`; the runner records it and continues. A
+`422` is a field validation error. Nothing is written in preview mode, so it is
+safe to run repeatedly.
+
+Review `peaks-preview.json`. Resolve every `409`/`422` before the real run.
+
+## 4. Run for real
+
+```bash
+python3 tools/import_pins.py peaks.json \
+  --report peaks-created.json
+```
+
+A create returns `201` with the pin detail and a `Location: /v1/pins/{id}`
+header. Keep the report: it contains the numeric pin ids. A repeated identical
+create from the same owner returns the existing pin with `200`; a same-place
+pin with different details returns `409`. The check is a one-metre radius and
+runs inside the insert transaction, so two concurrent identical requests cannot
+both create a pin.
+
+## Status codes and what to do
+
+| Status | Meaning | Runner behaviour |
+| --- | --- | --- |
+| `200` | Preview valid, or identical existing pin | Recorded; duplicate is a warning |
+| `201` | Pin created | Recorded with id |
+| `401` | Missing, expired or revoked token | Stop and make a new token |
+| `403` | Account unverified or missing `pins:write` | Stop and verify the account |
+| `409` | Same place, different details, or another owner's public pin | Recorded; raise for review |
+| `422` | Invalid field or body | Recorded; fix the item |
+| `429` | More than 120 creates per minute for this token | Retried with `Retry-After` |
+
+The runner is sequential and sleeps `0.6` seconds between requests by default;
+use `--delay` if the account has a reason to go slower. It does not retry a
+`409` or `422`, because those need a human decision.
+
+## Duplicate and private-pin rules
+
+- Same owner, within one metre, identical canonical details: the existing pin
+  is returned; no second record.
+- Same owner, within one metre, different details: `409`, with
+  `existing_pin_id`; no second record.
+- Another owner's public pin within one metre: generic `409`; the runner sees
+  no title, story or tags. The attempt is queued at
+  `GET /admin/pin-conflicts` (admin session only).
+- Another owner's private or suspended pin: invisible to the caller. The pin is
+  created and a silent admin conflict is recorded. Do not try to infer whether
+  a private pin exists from the response.
+
+## What not to do
+
+- Do not put the token in a query string, a URL, a commit, or a public gist.
+- Do not use the browser session cookie against `/v1`; it deliberately ignores
+  it.
+- Do not expect a batch endpoint. One request per pin keeps failures and
+  retries isolated.
+- Do not rely on title or coordinates as a durable id for later edits. Keep the
+  numeric pin id from the create response.

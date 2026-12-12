@@ -189,6 +189,16 @@ class PinCreate(BaseModel):
         return value
 
 
+class PinPreview(BaseModel):
+    """A dry-run create: no pin is written, but the form is validated."""
+
+    dry_run: bool = True
+    valid: bool = True
+    duplicate: bool = False
+    existing_pin_id: int | None = None
+    pin: PinCreate
+
+
 class PinUpdate(BaseModel):
     latitude: float | None = None
     longitude: float | None = None

@@ -2545,3 +2545,42 @@ def test_admin_can_read_the_conflict_queue(client):
     row = next(row for row in rows if row["id"] == conflict_id)
     assert row["candidate"]["title"] == "Queued pin changed"
     assert row["same_owner"] == 1
+
+
+def test_preview_validates_without_creating(client):
+    token = api_token(client, "api-preview@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = api_pin("Preview pin", 12.7777, 22.7777)
+    response = client.post("/v1/pins/preview", headers=headers, json=payload)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["dry_run"] is True
+    assert body["valid"] is True
+    assert body["duplicate"] is False
+    assert body["pin"]["title"] == "Preview pin"
+
+    with db.connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM pins WHERE title = 'Preview pin'"
+        ).fetchone()[0]
+    assert count == 0
+
+
+def test_preview_reports_duplicate_and_conflict_without_writing(client):
+    token = api_token(client, "api-preview-existing@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = api_pin("Preview existing", 12.8888, 22.8888)
+    created = client.post("/v1/pins", headers=headers, json=payload)
+    assert created.status_code == 201, created.text
+    existing_id = created.json()["id"]
+
+    duplicate = client.post("/v1/pins/preview", headers=headers, json=payload)
+    assert duplicate.status_code == 200, duplicate.text
+    assert duplicate.json()["duplicate"] is True
+    assert duplicate.json()["existing_pin_id"] == existing_id
+
+    changed = api_pin("Preview changed", 12.8888, 22.8888)
+    conflict = client.post("/v1/pins/preview", headers=headers, json=changed)
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["detail"]["existing_pin_id"] == existing_id
+    assert "conflict_id" not in conflict.json()["detail"]
