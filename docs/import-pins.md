@@ -32,6 +32,13 @@ Tokens can also be created directly with `POST /auth/tokens` while signed in.
 They can be listed at `GET /auth/tokens` and revoked at
 `POST /auth/tokens/{id}/revoke`.
 
+The account must be email-verified. A token is a random value in the form
+`hotm_<prefix>_<secret>`; only its SHA-256 hash is stored, so it cannot be
+recovered later. It has a name (`"Mountain peaks import"`), an expiry
+(1–365 days, default 365), a `last_used_at` timestamp and the fixed
+`pins:write` scope. An account may hold up to 20 active tokens; revoke an old
+one before making another. If a token is lost, revoke it and create a new one.
+
 ## 2. Write the list
 
 The input is a JSON array, or an object with a `pins` array. Each item uses the
@@ -60,12 +67,49 @@ normal pin fields:
 ]
 ```
 
-Required: `title`, `latitude`, `longitude`, `zoom`, `tags` (at least one, at
-most five, each up to 40 characters). `story` is optional in the schema, but an
-empty pin is removed after `HOTM_EMPTY_PIN_DAYS`; include a story for a real
-import. `story_format` defaults to Markdown. `private` defaults to false.
-Coordinates are checked to be within ±90 / ±180, and zoom to 0–22. Image rows,
-if used, must have a `src` beginning `/media/`, `http://` or `https://`.
+The fields are:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `title` | yes | 1–200 characters after trimming. |
+| `latitude` | yes | Number from −90 to 90. |
+| `longitude` | yes | Number from −180 to 180. |
+| `zoom` | yes | Integer 0–22: the map level at which the pin appears. |
+| `tags` | yes | Array of 1–5 strings, each up to 40 characters. Lower-cased and de-duplicated; a comma-separated string is also accepted. |
+| `story` | no | Markdown text, kept under 50,000 characters. An empty pin is removed after `HOTM_EMPTY_PIN_DAYS` (30 by default); include a story for a real import. |
+| `story_format` | no | `markdown` (default) or `html`. HTML is converted to Markdown blocks; prefer Markdown. |
+| `rows` | no | Typed story blocks, described below. If present, this replaces `story`. |
+| `private` | no | Boolean, default `false`. Only the owner sees a private pin. |
+| `lang` | no | BCP 47 language tag, default `en`. |
+
+Unknown fields are rejected with `422`; in particular there is no `id`,
+`user_id`, `owner`, `created_at` or `suspended` field. The token owner is
+always the pin owner.
+
+## Typed story rows
+
+Most imports should use `story` as one Markdown string. Use `rows` when the
+content needs headings or image layouts:
+
+```json
+"rows": [
+  {"format": "heading2", "text": "The summit"},
+  {"format": "text", "markdown": "The highest point in the range."},
+  {"format": "image", "src": "https://example.com/summit.jpg",
+   "alt": "The summit ridge", "layout": "full", "width": 100}
+]
+```
+
+- `text` uses `markdown`.
+- `heading1`, `heading2`, `heading3` use `text`.
+- `image` uses `src`, `alt`, `layout` (`full`, `left`, `right` or `center`),
+  optional `width` (10–100), and optional `markdown` for a side caption.
+- A story may have at most 60 rows. Image `src` must start with `/media/`,
+  `http://` or `https://`; `alt` is at most 500 characters.
+- Legacy `fact`, `list` and `link` rows are accepted, but do not use them for a
+  new import.
+
+Coordinates are checked to be within ±90 / ±180, and zoom to 0–22.
 
 ## 3. Test first
 
@@ -79,11 +123,13 @@ python3 tools/import_pins.py peaks.json \
 ```
 
 A valid new pin returns `200` with `{"dry_run": true, "valid": true,
-"duplicate": false, "pin": {...}}`. An identical existing pin from the same
-owner returns `duplicate: true` and its `existing_pin_id`. A collision with
-different details returns `409`; the runner records it and continues. A
-`422` is a field validation error. Nothing is written in preview mode, so it is
-safe to run repeatedly.
+"duplicate": false, "pin": {...}}`, where `pin` echoes the normalised request
+body. An identical existing pin from the same owner returns `duplicate: true`
+and its `existing_pin_id`. A collision with different details returns `409`
+with `existing_pin_id` when the existing pin is yours, or a generic message
+when it belongs to someone else. A `422` is a field validation error, including
+an unknown field. Nothing is written in preview mode, so it is safe to run
+repeatedly.
 
 Review `peaks-preview.json`. Resolve every `409`/`422` before the real run.
 

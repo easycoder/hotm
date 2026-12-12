@@ -2584,3 +2584,20 @@ def test_preview_reports_duplicate_and_conflict_without_writing(client):
     assert conflict.status_code == 409, conflict.text
     assert conflict.json()["detail"]["existing_pin_id"] == existing_id
     assert "conflict_id" not in conflict.json()["detail"]
+
+
+def test_create_rejects_unknown_fields(client):
+    token = api_token(client, "api-extra-field@example.test")
+    payload = api_pin("Extra field pin", 12.6666, 22.6666)
+    payload["user_id"] = 1
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=payload,
+    )
+    assert response.status_code == 422, response.text
+    with db.connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM pins WHERE title = 'Extra field pin'"
+        ).fetchone()[0]
+    assert count == 0

@@ -1,7 +1,7 @@
 """Response shapes for the public API."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PinSummary(BaseModel):
@@ -170,6 +170,8 @@ class ResetIn(BaseModel):
 
 
 class PinCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     lang: str = "en"
     latitude: float
     longitude: float
