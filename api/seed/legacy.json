@@ -557,7 +557,8 @@
       "tags": [
         "city",
         "leeds",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:west-yorkshire"
       ]
     },
     {
@@ -587,7 +588,8 @@
       "tags": [
         "manchester",
         "city",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:greater-manchester"
       ]
     },
     {
@@ -630,7 +632,8 @@
       "tags": [
         "london",
         "city",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:greater-london"
       ]
     },
     {
@@ -834,7 +837,8 @@
         "briggate",
         "leeds",
         "shopping",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:west-yorkshire"
       ]
     },
     {
@@ -852,7 +856,8 @@
         "leeds",
         "headrow",
         "shopping",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:west-yorkshire"
       ]
     },
     {
@@ -870,8 +875,8 @@
         "leeds",
         "town hall",
         "library",
-        "headrow",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:west-yorkshire"
       ]
     },
     {
@@ -907,7 +912,8 @@
         "florence",
         "firenze",
         "italy",
-        "country:italy"
+        "country:italy",
+        "state:tuscany"
       ]
     },
     {
@@ -925,7 +931,8 @@
         "mountain",
         "vesuvio",
         "volcano",
-        "country:italy"
+        "country:italy",
+        "state:campania"
       ]
     },
     {
@@ -942,9 +949,9 @@
       "tags": [
         "torino",
         "park",
-        "valentino",
         "medieval",
-        "country:italy"
+        "country:italy",
+        "state:piedmont"
       ]
     },
     {
@@ -962,7 +969,8 @@
         "sorrento",
         "lemon",
         "limoncino",
-        "country:italy"
+        "country:italy",
+        "state:campania"
       ]
     },
     {
@@ -980,8 +988,8 @@
         "agrotecnica",
         "irrigation",
         "outdoor",
-        "tools",
-        "country:italy"
+        "country:italy",
+        "state:liguria"
       ]
     },
     {
@@ -999,8 +1007,8 @@
         "bajardo",
         "church",
         "earthquake",
-        "san nicolo",
-        "country:italy"
+        "country:italy",
+        "state:liguria"
       ]
     },
     {
@@ -1018,7 +1026,8 @@
         "brimham",
         "national trust",
         "rocks",
-        "country:united-kingdom"
+        "country:united-kingdom",
+        "county:north-yorkshire"
       ]
     }
   ]

@@ -225,6 +225,7 @@ organisation-facing version, with the place model and bulk-import guidance, is
 curl 'https://hotm-api.eclecity.net/public/pins?min_zoom=3&max_zoom=10&tags=country&limit=5'
 curl 'https://hotm-api.eclecity.net/public/pins?near_lat=53.7973&near_lng=-1.5497&radius_km=2&tags=leeds,-country'
 curl 'https://hotm-api.eclecity.net/public/pins?country=Italy&has_story=true'
+curl 'https://hotm-api.eclecity.net/public/pins?country=United%20Kingdom&county=West%20Yorkshire'
 curl 'https://hotm-api.eclecity.net/public/pins/42'
 ```
 

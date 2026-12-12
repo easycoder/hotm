@@ -312,7 +312,7 @@
                 <li>both <code>country</code> and <code>italy</code>; or</li>
                 <li>the level tag and a title that starts with the name. The country pins themselves match this way: tagged <code>country</code> and titled <code>Italy 🇮🇹</code>.</li>
             </ul>
-            <p>This is a tag lookup, not a boundary lookup. The country pins and the archive's local pins already carry their country tag, so <code>?country=Italy</code> returns the Italy pin and the Italian places. A new pin in Italy appears only after it carries <code>country:italy</code> (or one of the other forms). The five-tag limit makes one tag per level the practical convention: <code>country:italy</code>, <code>state:tuscany</code>, <code>county:florence</code>.</p>
+            <p>This is a tag lookup, not a boundary lookup. The country pins and the archive's local pins already carry their country, state or county tags where known: <code>?country=Italy</code>, <code>?state=Tuscany</code> and <code>?county=West Yorkshire</code> all return places. A new pin in Italy appears only after it carries <code>country:italy</code> (or one of the other forms). The five-tag limit makes one tag per level the practical convention: <code>country:italy</code>, <code>state:tuscany</code>, <code>county:west-yorkshire</code>.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins/{id}</span></h3>
             <p>Return one public pin: its facts, its full story as Markdown, and the same story as typed rows.</p>
