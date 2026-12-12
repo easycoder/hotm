@@ -129,6 +129,7 @@
     div AccountUsageHint
     div AccountApiLabel
     div AccountApiHint
+    label AccountTokenNameLabel
     input AccountTokenName
     button AccountTokenCreate
     div AccountTokenFeedback
@@ -471,7 +472,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash aae1b4cf
+!! @hash 212be75b
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -540,6 +541,7 @@
     attach AccountUsageHint to `account-usage-hint`
     attach AccountApiLabel to `account-api-label`
     attach AccountApiHint to `account-api-hint`
+    attach AccountTokenNameLabel to `account-token-name-label`
     attach AccountTokenName to `account-token-name`
     attach AccountTokenCreate to `account-token-create`
     attach AccountTokenFeedback to `account-token-feedback`
@@ -622,7 +624,7 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash 9fbd66f1
+!! @hash 1dd3ff25
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -905,6 +907,7 @@
     set the content of AccountUsageHint to property `storageFree` of T
     set the content of AccountApiLabel to property `apiTokens` of T
     set the content of AccountApiHint to property `apiTokensHint` of T
+    set the content of AccountTokenNameLabel to property `tokenName` of T
     set attribute `placeholder` of AccountTokenName to property `tokenNamePlaceholder` of T
     set the content of AccountTokenCreate to property `createToken` of T
     set the content of AccountTokenSecretLabel to property `tokenNew` of T
@@ -964,7 +967,7 @@
     gosub BuildReportCards
     gosub BuildAccountTokenRows
     on click AccountTokenRevoke go to RevokeApiToken
-!! @hash 307ae2ef
+!! @hash cbf174f0
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -2995,6 +2998,13 @@ CreateApiToken:
     set property `name` of Payload to ApiTokenName
     rest post Payload to Api cat `/auth/tokens` giving Created on failure go to TokenCreateFailed
     put property `token` of Created into ApiTokenSecret
+    if the length of ApiTokenSecret is 0
+    begin
+        set the style `display` of AccountTokenSecretWrap to `none`
+        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
     set the content of AccountTokenSecret to ApiTokenSecret
     set the style `display` of AccountTokenSecretWrap to `block`
     set the content of AccountTokenName to ``
@@ -3010,7 +3020,7 @@ TokenCreateFailed:
         set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
     set the style `color` of AccountTokenFeedback to `#a12222`
     stop
-!! @hash 3e2bc062
+!! @hash 40c131c5
 !!!
 
 !! Copy the newly created token, the only time it is available in full.

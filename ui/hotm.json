@@ -771,7 +771,7 @@
     "padding-bottom": "0.8em",
     "border-bottom": "1px solid #eee",
     "#": [
-      "$AccountApiLabel", "$AccountApiHint", "$AccountTokenName",
+      "$AccountApiLabel", "$AccountApiHint", "$AccountTokenNameLabel", "$AccountTokenName",
       "$AccountTokenCreate", "$AccountTokenFeedback", "$AccountTokenSecretWrap",
       "$AccountTokenList", "$AccountTokenEmpty"
     ]
@@ -794,6 +794,16 @@
     "color": "#6b655a",
     "line-height": "1.4",
     "margin-bottom": "0.45em"
+  },
+
+  "$AccountTokenNameLabel": {
+    "#element": "label",
+    "@id": "account-token-name-label",
+    "@for": "account-token-name",
+    "#content": "Token name",
+    "display": "block",
+    "font-size": "85%",
+    "margin-bottom": "0.15em"
   },
 
   "$AccountTokenName": {
