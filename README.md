@@ -17,6 +17,7 @@ The old site was a WordPress plugin demonstration; the archive of it is in
 | `ui/js/osm.js` | The `osm` map plugin, modelled on the bundled `gmap` vocabulary |
 | `api/` | FastAPI service over SQLite, seeded from the archive |
 | `api/seed/` | 72 public legacy pins, 3 authors, 39 tags, 32 photographs |
+| `public_api_demo.py` | Interactive client for the public read API |
 | `deploy/` | Caddy, systemd and the two deploy scripts |
 | `PLAN.md` | What the archive contains, the architecture and the milestones |
 | `DIFF.md` | What changed most recently |
@@ -25,6 +26,7 @@ The old site was a WordPress plugin demonstration; the archive of it is in
 
 - UI: <https://hotm.eclecity.net>
 - API health: <https://hotm-api.eclecity.net/health>
+- Public API: <https://hotm-api.eclecity.net/public/pins?min_zoom=3&max_zoom=10&tags=country&limit=5>
 
 ## Quick start
 
@@ -50,6 +52,15 @@ The UI fetches its API address from `ui/config.json`; it is `localhost:8000`
 in the checkout. Production uses `ui/config.production.json`, copied into place
 by `deploy/deploy-ui.sh`.
 
+With the API running, the unauthenticated public read API is at
+<http://localhost:8000/public/pins> and <http://localhost:8000/public/pins/{id}>.
+The reference is in <http://localhost:8000/docs>. To ask it questions from the
+terminal:
+
+```bash
+python3 public_api_demo.py
+```
+
 ## Deployment
 
 See [deploy/README.md](deploy/README.md). The short version: the UI is static on
@@ -59,7 +70,9 @@ under `eclecity.net` so the session cookie stays first-party.
 ## Status
 
 Map, pins, stories, accounts, email verification, password reset, and
-all 194 UN member country pins are live.
+all 194 UN member country pins are live. An unauthenticated public API returns
+pins by zoom band and tag, and one pin's full text; see
+[api/README.md](api/README.md#endpoints).
 create/edit/delete for your own pins are live. Sign in, click the map to add a
 pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts

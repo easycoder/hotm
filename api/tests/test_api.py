@@ -158,6 +158,166 @@ def test_story_is_returned_with_absolute_media(client):
     assert "https://api.example.test/media/legacy/" in pin["story"]
 
 
+def test_public_pins_filter_by_zoom_band(client):
+    response = client.get(
+        "/public/pins", params={"min_zoom": 4, "max_zoom": 5, "limit": 100}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pins"]
+
+    with db.connect() as conn:
+        expected = conn.execute(
+            "SELECT count(*) FROM pins"
+            " WHERE private = 0 AND suspended = 0 AND zoom >= 4 AND zoom < 5"
+        ).fetchone()[0]
+        expected_titles = [
+            row["title"]
+            for row in conn.execute(
+                "SELECT title FROM pins"
+                " WHERE private = 0 AND suspended = 0 AND zoom >= 4 AND zoom < 5"
+                " ORDER BY zoom ASC, title COLLATE NOCASE ASC, id ASC"
+            )
+        ]
+        levels = {
+            row["id"]: row["zoom"]
+            for row in conn.execute("SELECT id, zoom FROM pins").fetchall()
+        }
+
+    assert body["total"] == expected == len(body["pins"])
+    assert [pin["title"] for pin in body["pins"]] == expected_titles
+    assert all(levels[pin["id"]] == 4 for pin in body["pins"])
+    assert all(set(pin) == {"id", "title"} for pin in body["pins"])
+
+
+def test_public_pins_filter_by_tags(client):
+    response = client.get(
+        "/public/pins",
+        params={"min_zoom": 9, "max_zoom": 10, "tags": "leeds", "limit": 100},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pins"]
+
+    with db.connect() as conn:
+        tagged = {
+            row["id"]
+            for row in conn.execute(
+                "SELECT p.id FROM pins p"
+                " JOIN pin_tags pt ON pt.pin_id = p.id"
+                " JOIN tags t ON t.id = pt.tag_id"
+                " WHERE t.name = 'leeds'"
+            )
+        }
+    assert {pin["id"] for pin in body["pins"]} <= tagged
+
+    # `leeds` pins are level 9, so the level-4 band must find none of them.
+    excluded = client.get(
+        "/public/pins",
+        params={"min_zoom": 4, "max_zoom": 5, "tags": "leeds"},
+    ).json()
+    assert excluded == {"pins": [], "total": 0}
+
+
+def test_public_pins_limit_and_total(client):
+    everything = client.get("/public/pins").json()
+    assert everything["total"] == len(everything["pins"])
+
+    limited = client.get("/public/pins", params={"limit": 3}).json()
+    assert limited["total"] == everything["total"]
+    assert len(limited["pins"]) == 3
+
+
+def test_public_pins_validate_the_zoom_band(client):
+    for params in (
+        {"min_zoom": 5, "max_zoom": 5},
+        {"min_zoom": 6, "max_zoom": 4},
+    ):
+        assert client.get("/public/pins", params=params).status_code == 400
+    assert client.get("/public/pins", params={"min_zoom": -1}).status_code == 422
+    assert client.get("/public/pins", params={"max_zoom": 24}).status_code == 422
+
+
+def test_public_pin_returns_all_text(client):
+    leeds = pin_id("Leeds")
+    response = client.get(f"/public/pins/{leeds}")
+    assert response.status_code == 200
+    pin = response.json()
+    assert pin["title"] == "Leeds"
+    assert pin["author"] == "Tramontana"
+    assert pin["zoom"] == 9
+    assert "leeds" in pin["tags"]
+    assert pin["created_at"] and pin["updated_at"]
+    assert "https://api.example.test/media/legacy/" in pin["story"]
+    assert pin["rows"]
+    assert all("format" in row for row in pin["rows"])
+    # The public shape is the information, not the app's rendered HTML.
+    assert "story_html" not in pin
+
+
+def test_public_pin_hides_private_and_suspended_pins(client):
+    with db.connect() as conn:
+        user_id = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        private_id = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format, private)
+            VALUES (?, 0, 0, 4, 'A private public-API pin', 'secret', 'markdown', 1)
+            """,
+            (user_id,),
+        ).lastrowid
+        suspended_id = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, story, story_format, suspended)
+            VALUES (?, 0, 0, 4, 'A suspended public-API pin', 'hidden', 'markdown', 1)
+            """,
+            (user_id,),
+        ).lastrowid
+        conn.commit()
+    try:
+        assert client.get(f"/public/pins/{private_id}").status_code == 404
+        assert client.get(f"/public/pins/{suspended_id}").status_code == 404
+        listed = {
+            pin["id"]
+            for pin in client.get("/public/pins", params={"limit": 1000}).json()["pins"]
+        }
+        assert private_id not in listed
+        assert suspended_id not in listed
+    finally:
+        with db.connect() as conn:
+            conn.execute(
+                "DELETE FROM pins WHERE id IN (?, ?)", (private_id, suspended_id)
+            )
+            conn.commit()
+
+
+def test_public_api_is_readable_from_any_origin(client):
+    origin = "https://third-party.example"
+    response = client.get(
+        "/public/pins", params={"limit": 1}, headers={"Origin": origin}
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in response.headers
+
+    preflight = client.options(
+        "/public/pins",
+        headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
+    )
+    assert preflight.status_code == 204
+    assert preflight.headers["access-control-allow-origin"] == "*"
+    assert "GET" in preflight.headers["access-control-allow-methods"]
+
+    # The UI's own credentialed CORS must not leak onto the public routes.
+    ui_response = client.get(
+        "/public/pins", params={"limit": 1}, headers={"Origin": "http://localhost:8080"}
+    )
+    assert ui_response.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in ui_response.headers
+
+
+
 def test_tags_are_counted_from_public_pins(client):
     response = client.get("/tags")
     assert response.status_code == 200

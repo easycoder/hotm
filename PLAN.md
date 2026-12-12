@@ -105,6 +105,13 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
 4. **Discovery** — the level-by-level pin selection, stable random sample, adjustable cap, **More pins** button and viewport-scoped tag filters are done. Remaining: author filter, tag discovery beyond the top 20 (see below), and full-text search.
 5. **Mobile polish** — PWA install and offline shell done; draggable divider, portrait handling and safe areas remain.
 6. **Live and languages** — optional MQTT/SSE updates; French UI; translation cache.
+7. **Public API — started.** Two unauthenticated reads: `/public/pins` (id and
+   title for a stored-zoom band, optionally filtered by any of a set of tags)
+   and `/public/pins/{id}` (title, author, tags, dates, full Markdown story and
+   typed rows). Private and suspended pins stay hidden, and any browser origin
+   may call them. Next: decide whether the surface needs a versioned path,
+   paging beyond the 1000-pin cap, and an API key or rate limit if third-party
+   traffic warrants one.
 
 ## Decisions taken (2026-12-09)
 

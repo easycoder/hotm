@@ -179,6 +179,32 @@ recipient; otherwise the first user with `is_admin = 1` is used.
 
 ## Endpoints
 
+**Public API**
+
+The two routes below are the stable, unauthenticated read surface for third
+parties. They ignore the session, never return a private or suspended pin, and
+answer any browser origin with `Access-Control-Allow-Origin: *` (no cookies).
+They also appear in `/docs`. The interactive client at
+`../public_api_demo.py` asks for the parameters and prints the results.
+
+- `GET /public/pins?min_zoom=0&max_zoom=23&tags=country,street&limit=100` —
+  `{pins: [{id, title}], total}`. `min_zoom` is inclusive and `max_zoom`
+  exclusive, matching "at and above one level and below another"; the default
+  band includes every level. `tags` is comma-separated and a pin needs **any**
+  of them. Omit `limit` for all matches, up to 1000; `total` is the full count
+  before the limit, so a caller can tell when to narrow the query. Results are
+  ordered by zoom, then title.
+- `GET /public/pins/{id}` — `{id, title, author, lang, zoom, latitude,
+  longitude, tags, created_at, updated_at, story, rows}`. `story` is the full
+  text as one Markdown document; `rows` is the same content as typed blocks,
+  with image rows carrying `src`, `alt`, `layout` and `width`. Private and
+  suspended pins answer 404, so the API cannot be used to confirm they exist.
+
+```bash
+curl 'https://hotm-api.eclecity.net/public/pins?min_zoom=3&max_zoom=10&tags=country&limit=5'
+curl 'https://hotm-api.eclecity.net/public/pins/42'
+```
+
 **Pins**
 
 - `GET /pins?north=&south=&east=&west=&zoom=&limit=&seed=` — a page of pins:

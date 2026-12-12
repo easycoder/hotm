@@ -1,19 +1,20 @@
-"""Here On The Map — the public API.
+"""Here On The Map — the API.
 
 Reads are open; writes and account actions are POSTs with a signed session
 cookie, because the AllSpeak browser runtime's REST vocabulary is GET/POST
-only. The routers live in `pins.py` and `auth.py`.
+only. The routers live in `pins.py`, `auth.py` and the third-party read
+surface in `public.py`.
 """
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db, media, messages, pins, reports, usage
+from . import auth, db, media, messages, pins, public, reports, usage
 from .config import settings
 from .deps import Admin, DB
 from .models import Health
@@ -27,7 +28,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Here On The Map API",
     version="0.2.0",
-    description="Pins, stories, photographs and accounts for Here On The Map.",
+    description=(
+        "Pins, stories, photographs and accounts for Here On The Map. "
+        "The unauthenticated read API for third parties lives under `/public`."
+    ),
     lifespan=lifespan,
 )
 
@@ -52,7 +56,7 @@ async def count_traffic(request: Request, call_next):
     # Live data must not be served from a browser cache: a story saved a
     # moment ago has to be the one the editor opens next. Uploaded media keeps
     # its own long cache headers.
-    if request.url.path.startswith(("/auth", "/pins", "/tags", "/admin", "/messages", "/reports")) or \
+    if request.url.path.startswith(("/auth", "/pins", "/tags", "/admin", "/messages", "/reports", "/public")) or \
             request.url.path == "/health":
         response.headers["Cache-Control"] = "no-store"
     try:
@@ -66,6 +70,35 @@ async def count_traffic(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def public_cors(request: Request, call_next):
+    """Let any origin read `/public`, without the session cookie.
+
+    The app's own CORS policy is exact-origin and credentialed, because the
+    UI and the API share a cookie. The public endpoints are different: they
+    are unauthenticated, so the safe and useful answer is `*`. This wrapper
+    is outermost, which means it can answer a preflight itself and set the
+    header even when the inner CORS middleware would ignore that origin.
+    """
+    if not request.url.path.startswith("/public"):
+        return await call_next(request)
+
+    if request.method == "OPTIONS":
+        response = Response(status_code=204)
+    else:
+        response = await call_next(request)
+
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Accept"
+    response.headers["Access-Control-Max-Age"] = "86400"
+    # `*` cannot be combined with credentials; drop anything the inner
+    # middleware added for an allowed UI origin.
+    if "access-control-allow-credentials" in response.headers:
+        del response.headers["access-control-allow-credentials"]
+    return response
+
+
 settings.media_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
@@ -74,6 +107,7 @@ app.include_router(pins.router, tags=["pins"])
 app.include_router(media.router, tags=["media"])
 app.include_router(messages.router, tags=["messages"])
 app.include_router(reports.router, tags=["reports"])
+app.include_router(public.router, prefix="/public", tags=["public"])
 
 
 @app.get("/health", response_model=Health)
@@ -93,4 +127,5 @@ def root(request: Request) -> dict[str, str]:
         "name": "Here On The Map API",
         "docs": str(request.url_for("swagger_ui_html")),
         "health": str(request.url_for("health")),
+        "public_pins": str(request.url_for("public_pins")),
     }

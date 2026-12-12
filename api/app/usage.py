@@ -29,6 +29,8 @@ def route_group(path: str) -> str:
     """A stable label for the traffic table, not the raw path."""
     if path.startswith("/media/"):
         return "/media"
+    if path.startswith("/public/pins/"):
+        return "/public/pins/{id}"
     if path.startswith("/pins/"):
         parts = path.strip("/").split("/")
         if len(parts) >= 2 and parts[1].isdigit():

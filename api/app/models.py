@@ -47,6 +47,42 @@ class PinDetail(PinSummary):
     rows: list[StoryRow] = Field(default_factory=list)
 
 
+class PublicPinRef(BaseModel):
+    """One row of the public pin list: the id and the pin's name (title)."""
+
+    id: int
+    title: str
+
+
+class PublicPinList(BaseModel):
+    """A page of the public pin list, with the size of the whole match."""
+
+    pins: list[PublicPinRef]
+    total: int
+
+
+class PublicPinDetail(BaseModel):
+    """The textual content of one public pin and the facts around it.
+
+    `story` is the rows joined as one Markdown document; `rows` is the same
+    content as the typed blocks the editor uses. Images appear in `rows` by
+    URL and alt text; no binary data is returned.
+    """
+
+    id: int
+    title: str
+    author: str = ""
+    lang: str = "en"
+    zoom: int
+    latitude: float
+    longitude: float
+    tags: list[str] = Field(default_factory=list)
+    created_at: str = ""
+    updated_at: str = ""
+    story: str = ""
+    rows: list[StoryRow] = Field(default_factory=list)
+
+
 class TagCount(BaseModel):
     name: str
     count: int
