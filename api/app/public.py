@@ -99,8 +99,8 @@ def public_pins(
     rows = conn.execute(
         f"{PIN_SELECT} WHERE {clause}"
         " ORDER BY p.zoom ASC, p.title COLLATE NOCASE ASC, p.id ASC"
-        + (" LIMIT ?" if limit is not None else ""),
-        params if limit is None else [*params, limit],
+        " LIMIT ?",
+        [*params, limit if limit is not None else MAX_PUBLIC_PINS],
     ).fetchall()
 
     return PublicPinList(

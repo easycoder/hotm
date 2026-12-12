@@ -6,177 +6,7 @@
     <meta name="theme-color" content="#faf9f6">
     <meta name="description" content="A friendly guide to Here On The Map.">
     <title>How to use Here On The Map</title>
-    <style>
-        :root { color-scheme: light; }
-        * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
-        body {
-            margin: 0;
-            background: #faf9f6;
-            color: #1d1d1b;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            font-size: 18px;
-            line-height: 1.6;
-        }
-        a { color: #0b5cad; }
-        a:focus-visible, summary:focus-visible {
-            outline: 3px solid #0b5cad;
-            outline-offset: 3px;
-            border-radius: 3px;
-        }
-        .skip {
-            position: absolute;
-            left: -9999px;
-            top: 0;
-            background: #fff;
-            padding: 0.6em 1em;
-            z-index: 10;
-        }
-        .skip:focus { left: 0.5em; top: 0.5em; }
-        .top {
-            position: sticky;
-            top: 0;
-            z-index: 2;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.6em 1em;
-            padding: 0.65em 1em;
-            background: #faf9f6;
-            border-bottom: 1px solid #e2ded4;
-        }
-        .back {
-            display: inline-block;
-            padding: 0.5em 0.85em;
-            border: 1px solid #1d1d1b;
-            border-radius: 6px;
-            background: #1d1d1b;
-            color: #fff;
-            text-decoration: none;
-            font-size: 0.95em;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-        .back:hover { background: #3a352d; }
-        .brand {
-            font-weight: 700;
-            letter-spacing: 0.02em;
-        }
-        .wrap {
-            max-width: 44em;
-            margin: 0 auto;
-            padding: 1.6em 1.2em 4em;
-        }
-        h1 {
-            font-size: 2rem;
-            line-height: 1.2;
-            margin: 0 0 0.4em;
-        }
-        h2 {
-            font-size: 1.4rem;
-            line-height: 1.25;
-            margin: 2.2em 0 0.5em;
-            padding-top: 0.8em;
-            border-top: 1px solid #e2ded4;
-        }
-        h3 {
-            font-size: 1.1rem;
-            margin: 1.4em 0 0.35em;
-        }
-        p { margin: 0 0 0.9em; }
-        .lead {
-            font-size: 1.15rem;
-            color: #45413a;
-        }
-        .intro {
-            margin: 0.8em 0 1.4em;
-            font-size: 1.05rem;
-        }
-        .intro p { margin-bottom: 0.35em; }
-        .contents {
-            margin: 1.5em 0 2em;
-            padding: 1em 1.2em;
-            background: #fff;
-            border: 1px solid #e2ded4;
-            border-radius: 8px;
-        }
-        .contents strong { display: block; margin-bottom: 0.35em; }
-        .contents ol {
-            margin: 0;
-            padding-left: 1.3em;
-        }
-        .contents li { margin: 0.15em 0; break-inside: avoid; }
-        .note, .safety {
-            margin: 1.2em 0;
-            padding: 0.85em 1.1em;
-            background: #fff;
-            border-left: 5px solid #7a756b;
-            border-radius: 6px;
-        }
-        .note { border-left-color: #0b5cad; }
-        .safety { border-left-color: #a35a12; }
-        .note p:last-child, .safety p:last-child, .note ul:last-child, .safety ul:last-child {
-            margin-bottom: 0;
-        }
-        ul, ol { margin: 0.4em 0 1em; padding-left: 1.4em; }
-        li { margin: 0.25em 0; }
-        .steps { padding-left: 1.5em; }
-        .steps li { margin: 0.45em 0; }
-        details {
-            margin: 1.4em 0;
-            padding: 0.85em 1.05em;
-            background: #fff;
-            border: 1px solid #e2ded4;
-            border-radius: 8px;
-        }
-        summary {
-            cursor: pointer;
-            font-weight: 600;
-        }
-        details > *:not(summary) { margin-top: 0.8em; }
-        code {
-            background: #f2efe7;
-            padding: 0.08em 0.3em;
-            border-radius: 3px;
-            font-size: 0.92em;
-        }
-        .words {
-            margin: 1em 0;
-            padding: 0;
-            list-style: none;
-        }
-        .words li {
-            margin: 0.5em 0;
-            padding: 0.55em 0.75em;
-            background: #fff;
-            border: 1px solid #e8e3d8;
-            border-radius: 6px;
-        }
-        .words strong { display: inline-block; min-width: 5.5em; }
-        .bottom {
-            margin-top: 2.5em;
-            padding-top: 1.2em;
-            border-top: 1px solid #e2ded4;
-        }
-        @media (max-width: 600px) {
-            body { font-size: 17px; }
-            .top { padding: 0.55em 0.8em; }
-            .wrap { padding: 1.2em 1em 3em; }
-            .back { font-size: 0.92em; }
-            h1 { font-size: 1.65rem; }
-            h2 { font-size: 1.25rem; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-        }
-        @media print {
-            .top, .back, .skip { display: none; }
-            body { background: #fff; font-size: 11.5pt; }
-            .wrap { max-width: none; padding: 0; }
-            h2 { break-after: avoid; }
-        }
-    </style>
+    <link rel="stylesheet" href="docs.css">
 </head>
 <body>
     <a class="skip" href="#main">Skip to the guide</a>
@@ -187,6 +17,11 @@
     </header>
 
     <main id="main" class="wrap">
+        <nav class="docs-tabs" aria-label="Documentation">
+            <a class="active" href="manual.html" aria-current="page">User guide</a>
+            <a href="reference.html">Reference &amp; API</a>
+        </nav>
+
         <h1>How to use Here On The Map</h1>
         <p class="lead">A friendly guide for everyone.</p>
 
@@ -197,6 +32,10 @@
             <p>It can be a view you see on your walk to school.</p>
             <p>You put a pin on the place. Then you write its story and add pictures.</p>
             <p>You do not need to be good with computers. This guide uses short words. It explains anything new.</p>
+        </div>
+
+        <div class="note org-note">
+            <p><strong>Adding a shop, a chain or a whole dataset?</strong> The <a href="reference.html">Reference &amp; API</a> explains the pin model and how to add places by hand or with your own tools.</p>
         </div>
 
         <nav class="contents" aria-label="Contents">
@@ -412,7 +251,7 @@
             <p>The editor shows these patterns under each text box.</p>
         </details>
 
-        <p class="bottom"><a class="back" href="./">&larr; Back to the map</a></p>
+        <p class="bottom"><a class="back" href="./">&larr; Back to the map</a> &nbsp; <a href="reference.html">Reference &amp; API</a></p>
     </main>
 </body>
 </html>

@@ -719,7 +719,7 @@
     create HelpButton in StoryBody
     set attribute `id` of HelpButton to `help-button`
     set attribute `class` of HelpButton to `story-help`
-    set the content of HelpButton to `How to use this map`
+    set the content of HelpButton to `Help & reference`
     create MessageButton in StoryBody
     set attribute `id` of MessageButton to `message-button`
     set attribute `class` of MessageButton to `story-message`
@@ -809,7 +809,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 1fbe1c8b
+!! @hash cf3b6e70
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!

@@ -13,7 +13,8 @@ The old site was a WordPress plugin demonstration; the archive of it is in
 | Path | What it is |
 |---|---|
 | `ui/` | The AllSpeak browser page: Leaflet map, pin scan, story panel |
-| `ui/manual.html` | The user guide, opened from the Help link |
+| `ui/manual.html` | The user guide (the **User guide** tab) |
+| `ui/reference.html` | The organisation and API reference (the **Reference & API** tab) |
 | `ui/js/osm.js` | The `osm` map plugin, modelled on the bundled `gmap` vocabulary |
 | `api/` | FastAPI service over SQLite, seeded from the archive |
 | `api/seed/` | 72 public legacy pins, 3 authors, 39 tags, 32 photographs |
@@ -46,7 +47,9 @@ python3 -m http.server 8080
 
 Open <http://localhost:8080>. The map starts over Europe, where the archive's
 content is. Click a yellow pin to read its story. The user guide is at
-<http://localhost:8080/manual.html>, opened from **How to use this map** under the map.
+<http://localhost:8080/manual.html> and the API reference at
+<http://localhost:8080/reference.html>; both open from **Help & reference**
+under the map.
 
 The UI fetches its API address from `ui/config.json`; it is `localhost:8000`
 in the checkout. Production uses `ui/config.production.json`, copied into place
@@ -72,8 +75,10 @@ under `eclecity.net` so the session cookie stays first-party.
 Map, pins, stories, accounts, email verification, password reset, and
 all 194 UN member country pins are live. An unauthenticated public API returns
 pins by zoom band and tag, and one pin's full text; see
-[api/README.md](api/README.md#endpoints).
-create/edit/delete for your own pins are live. Sign in, click the map to add a
+[api/README.md](api/README.md#endpoints). The **Help & reference** button opens
+the user guide and an organisation/API reference at
+[ui/reference.html](ui/reference.html).
+Create/edit/delete for your own pins are live. Sign in, click the map to add a
 pin, then build its story from rows: headings, Markdown text and photographs
 that run full width, sit beside their text, or are centred. Opening a pin puts
 the story on the whole panel, with Close, Edit and Delete fixed at the bottom;

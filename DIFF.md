@@ -1,9 +1,10 @@
 # Change
 
-**Restart your local API** (the live one is already updated). Two unauthenticated public read endpoints now sit under `/public`, and `public_api_demo.py` asks them questions from the terminal.
+**Reload the map once** (hard-refresh if the old Help label sticks). The help button now says **Help & reference**, and the manual has two tabs: **User guide** and **Reference & API**.
 
-- `GET /public/pins?min_zoom=&max_zoom=&tags=&limit=` returns `{pins: [{id, title}], total}`. The lower zoom is inclusive, the upper exclusive; tags are any-of; omit `limit` for all matches (up to 1000). Private and suspended pins are excluded.
-- `GET /public/pins/{id}` returns title, author, zoom/location, tags, dates, the full Markdown story and the typed rows. Private and suspended pins answer 404.
-- Both allow any browser origin (`Access-Control-Allow-Origin: *`, no cookies) and appear in `/docs`.
+- `ui/reference.html` is the organisation-facing reference: what HOTM is, the pin/zoom model, publishing by hand or with an AI/script, the full public and signed-in API, story rows, photographs, tags, a bulk-import recipe, content rules and the complete endpoint list.
+- `ui/manual.html` keeps the user guide, gains the tab switch and a link for organisations, and both pages share the new `ui/docs.css`.
+- `sw.js` caches the new pages under `hotm-shell-v18`; `.htaccess` serves the docs with `no-cache`.
+- The API now enforces the 1000-pin cap when `/public/pins` omits `limit`, as the reference says.
 
-Live check: 194 country pins are listed at zooms 3–9, Leeds 42 and Australia 75 return their text, and the demo script prints both. 58 API tests pass.
+58 API tests pass. Live `/public/pins` still returns 194 country pins; both documentation pages, the CSS and the new Help label are deployed.

@@ -7,11 +7,14 @@ AddType application/manifest+json .webmanifest
     <FilesMatch "\.(allspeak|json)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
-    <FilesMatch "manual\.html$">
+    <FilesMatch "(manual|reference)\.html$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
     <FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg|woff2?)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "docs\.css$">
+        Header set Cache-Control "no-cache"
     </FilesMatch>
     <FilesMatch "splash[^/]*\.jpg$">
         Header set Cache-Control "public, no-cache"

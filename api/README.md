@@ -185,7 +185,9 @@ The two routes below are the stable, unauthenticated read surface for third
 parties. They ignore the session, never return a private or suspended pin, and
 answer any browser origin with `Access-Control-Allow-Origin: *` (no cookies).
 They also appear in `/docs`. The interactive client at
-`../public_api_demo.py` asks for the parameters and prints the results.
+`../public_api_demo.py` asks for the parameters and prints the results. The
+organisation-facing version, with the place model and bulk-import guidance, is
+`../ui/reference.html`.
 
 - `GET /public/pins?min_zoom=0&max_zoom=23&tags=country,street&limit=100` —
   `{pins: [{id, title}], total}`. `min_zoom` is inclusive and `max_zoom`

@@ -109,9 +109,11 @@ This order is deliberate: it settles the deployment and CORS questions (the two 
    title for a stored-zoom band, optionally filtered by any of a set of tags)
    and `/public/pins/{id}` (title, author, tags, dates, full Markdown story and
    typed rows). Private and suspended pins stay hidden, and any browser origin
-   may call them. Next: decide whether the surface needs a versioned path,
-   paging beyond the 1000-pin cap, and an API key or rate limit if third-party
-   traffic warrants one.
+   may call them. The organisation-facing place model and API narrative is
+   `ui/reference.html`, reached from the **Reference & API** tab on the manual
+   and the **Help & reference** button. Next: decide whether the surface needs
+   a versioned path, paging beyond the 1000-pin cap, and an API key or rate
+   limit if third-party traffic warrants one.
 
 ## Decisions taken (2026-12-09)
 
