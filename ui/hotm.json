@@ -854,7 +854,8 @@
     "padding": "0.6em",
     "border": "1px solid #c9c3b6",
     "border-radius": "4px",
-    "background": "#f7f5f0"
+    "background": "#f7f5f0",
+    "#": ["$AccountTokenSecretLabel", "$AccountTokenSecret", "$AccountTokenCopy"]
   },
 
   "$AccountTokenSecretLabel": {
