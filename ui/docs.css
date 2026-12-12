@@ -293,3 +293,7 @@ pre code {
 .org-note {
     border-left-color: #215c21;
 }
+
+@media print {
+    .docs-tabs { display: none; }
+}
