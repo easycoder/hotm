@@ -25,7 +25,8 @@ from .config import settings
 from .deps import ApiPrincipal, DB, CurrentUser, User
 from .internal import send_internal
 from .models import (
-    Ok, PinCreate, PinDetail, PinPage, PinPreview, PinSummary, PinUpdate, StoryRow, TagCount,
+    Ok, PinCreate, PinDetail, PinPage, PinPreview, PinSource, PinSummary, PinUpdate,
+    StoryRow, TagCount,
 )
 
 try:
@@ -105,6 +106,34 @@ def row_tags(row: sqlite3.Row) -> list[str]:
     return sorted({tag for tag in raw.split(",") if tag})
 
 
+def sources_json(sources) -> str:
+    """Store the source links as the compact JSON the `sources` column holds."""
+    if not sources:
+        return "[]"
+    items = [
+        item if isinstance(item, dict) else item.model_dump()
+        for item in sources
+    ]
+    return json.dumps(items, separators=(",", ":"))
+
+
+def row_sources(row: sqlite3.Row) -> list[PinSource]:
+    """Read stored source links, ignoring a row written by an older release."""
+    try:
+        data = json.loads(row["sources"] or "[]")
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    sources: list[PinSource] = []
+    for item in data:
+        try:
+            sources.append(PinSource(**item))
+        except (TypeError, ValueError):
+            continue
+    return sources
+
+
 def summary(
     row: sqlite3.Row, viewer_id: int | None, viewer_admin: bool = False
 ) -> PinSummary:
@@ -115,6 +144,8 @@ def summary(
         longitude=row["longitude"],
         zoom=row["zoom"],
         title=row["title"],
+        source=row["source"] or "",
+        sources=row_sources(row),
         author="" if row["owner_admin"] else row["author"],
         tags=row_tags(row),
         private=bool(row["private"]),
@@ -633,14 +664,14 @@ def insert_prepared_pin(
     cursor = conn.execute(
         """
         INSERT INTO pins
-            (user_id, lang, latitude, longitude, zoom, title, story,
-             story_format, private, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+            (user_id, lang, latitude, longitude, zoom, title, source, sources,
+             story, story_format, private, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
         """,
         (
             user_id, lang, payload.latitude, payload.longitude, payload.zoom,
-            payload.title.strip(), stored, "markdown",
-            1 if payload.private else 0,
+            payload.title.strip(), payload.source or "", sources_json(payload.sources),
+            stored, "markdown", 1 if payload.private else 0,
         ),
     )
     pin_id = cursor.lastrowid
@@ -697,6 +728,8 @@ def _same_pin(
         and row_tags(row) == sorted(tags)
         and row["zoom"] == payload.zoom
         and row["lang"] == lang
+        and (row["source"] or "") == (payload.source or "")
+        and row_sources(row) == payload.sources
         and bool(row["private"]) == bool(payload.private)
     )
 
@@ -886,9 +919,16 @@ def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
 
 
 @router.patch("/pins/{pin_id}", response_model=PinDetail)
-def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDetail:
+def update_pin(
+    pin_id: int,
+    payload: PinUpdate,
+    conn: DB,
+    user: User,
+    allow_admin: bool = True,
+) -> PinDetail:
     row = _own(
-        conn, pin_id, user["id"], is_admin=bool(user["is_admin"])
+        conn, pin_id, user["id"],
+        is_admin=allow_admin and bool(user["is_admin"]),
     )
     data = payload.model_dump(exclude_unset=True)
 
@@ -896,6 +936,8 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
     longitude = data.get("longitude", row["longitude"])
     zoom = data.get("zoom", row["zoom"])
     title = data.get("title", row["title"])
+    source = data.get("source", row["source"]) or ""
+    sources = data["sources"] if "sources" in data else row_sources(row)
     story_format = data.get("story_format") or "markdown"
     rows = data.pop("rows", None)
     story = row["story"]
@@ -910,12 +952,14 @@ def update_pin(pin_id: int, payload: PinUpdate, conn: DB, user: User) -> PinDeta
     conn.execute(
         """
         UPDATE pins
-           SET latitude = ?, longitude = ?, zoom = ?, title = ?, story = ?,
-               story_format = ?, private = ?, updated_at = datetime('now')
+           SET latitude = ?, longitude = ?, zoom = ?, title = ?, source = ?,
+               sources = ?, story = ?, story_format = ?, private = ?,
+               updated_at = datetime('now')
          WHERE id = ?
         """,
         (
-            latitude, longitude, zoom, title.strip(), story, "markdown",
+            latitude, longitude, zoom, title.strip(), source, sources_json(sources),
+            story, "markdown",
             1 if data.get("private", bool(row["private"])) else 0, pin_id,
         ),
     )

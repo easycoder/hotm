@@ -1377,6 +1377,147 @@ def test_pin_records_its_language(client):
     ).json()
     assert default["lang"] == "en"
 
+
+def test_pin_records_its_source(client):
+    email = "source-pin@example.test"
+    register(client, email)
+    login(client, email)
+    pin = client.post(
+        "/pins",
+        json={
+            "latitude": 6.2, "longitude": 6.2, "zoom": 4,
+            "title": "A sourced pin", "tags": ["test"],
+            "source": "  Wikipedia  ",
+            "sources": [
+                {"name": "Wikipedia (CC BY-SA 4.0)",
+                 "url": "https://en.wikipedia.org/wiki/France"}
+            ],
+        },
+    ).json()
+    assert pin["source"] == "Wikipedia"
+    assert pin["sources"] == [
+        {"name": "Wikipedia (CC BY-SA 4.0)",
+         "url": "https://en.wikipedia.org/wiki/France"}
+    ]
+    assert client.get(f"/pins/{pin['id']}").json()["sources"] == pin["sources"]
+
+    public = client.get(f"/public/pins/{pin['id']}")
+    assert public.status_code == 200
+    assert public.json()["source"] == "Wikipedia"
+    assert public.json()["sources"] == pin["sources"]
+
+    changed = client.post(
+        f"/pins/{pin['id']}/update",
+        json={
+            "source": "OpenStreetMap and Wikipedia",
+            "sources": (
+                "https://www.openstreetmap.org/copyright, "
+                "https://en.wikipedia.org/wiki/France"
+            ),
+        },
+    )
+    assert changed.status_code == 200
+    assert changed.json()["source"] == "OpenStreetMap and Wikipedia"
+    assert [item["name"] for item in changed.json()["sources"]] == [
+        "www.openstreetmap.org", "Wikipedia"
+    ]
+
+    unchanged = client.post(f"/pins/{pin['id']}/update", json={"title": "Renamed"})
+    assert unchanged.json()["source"] == "OpenStreetMap and Wikipedia"
+    assert len(unchanged.json()["sources"]) == 2
+
+    cleared = client.post(
+        f"/pins/{pin['id']}/update", json={"source": "", "sources": []}
+    )
+    assert cleared.json()["source"] == ""
+    assert cleared.json()["sources"] == []
+    client.post(f"/pins/{pin['id']}/delete")
+
+
+def test_pin_source_is_limited(client):
+    email = "source-limit@example.test"
+    register(client, email)
+    login(client, email)
+    base = {"latitude": 6.3, "longitude": 6.3, "zoom": 4, "title": "Source limit", "tags": ["test"]}
+    too_long = client.post("/pins", json={**base, "source": "x" * 501})
+    assert too_long.status_code == 422
+    too_many = client.post(
+        "/pins",
+        json={**base, "sources": [f"https://example.test/{n}" for n in range(9)]},
+    )
+    assert too_many.status_code == 422
+    bad_url = client.post(
+        "/pins",
+        json={**base, "sources": [{"name": "Bad", "url": "javascript:alert(1)"}]},
+    )
+    assert bad_url.status_code == 422
+    created = client.post("/pins", json={**base, "source": "   "})
+    assert created.status_code == 201
+    assert created.json()["source"] == ""
+    assert created.json()["sources"] == []
+    client.post(f"/pins/{created.json()['id']}/delete")
+
+
+def test_country_source_upgrade_uses_exact_titles_and_drops_old_rows(client):
+    with db.connect() as conn:
+        user_id = conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+        # An ordinary pin whose title normalises to the country name must not
+        # be treated as the country pin: the archive has one, and an earlier
+        # test may already have purged it as empty.
+        legacy = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, source, story,
+                 story_format, private, legacy_id)
+            VALUES (?, 46, 2, 4, 'France', '', 'A story about France',
+                    'markdown', 0, 9000001)
+            """,
+            (user_id,),
+        ).lastrowid
+        cursor = conn.execute(
+            """
+            INSERT INTO pins
+                (user_id, latitude, longitude, zoom, title, source, story,
+                 story_format, private)
+            VALUES (?, 46, 2, 5, 'France 🇫🇷', '',
+                    '{"version":3,"rows":[{"format":"text","markdown":"**Land area:** 1 km²"},{"format":"text","markdown":"[Wikipedia](https://en.wikipedia.org/wiki/France)"},{"format":"text","markdown":"**Sources:** old attribution"}]}',
+                    'markdown', 0)
+            """,
+            (user_id,),
+        )
+        country_id = cursor.lastrowid
+        conn.execute("DELETE FROM meta WHERE key = 'country_sources_v3'")
+        conn.commit()
+
+        db._upgrade_country_sources(conn)
+        country = conn.execute(
+            "SELECT source, sources, story FROM pins WHERE id = ?", (country_id,)
+        ).fetchone()
+        assert country["source"].startswith("mledoze/countries (ODbL)")
+        assert "Wikipedia (CC BY-SA 4.0): https://en.wikipedia.org/wiki/France" in country["source"]
+        sources = json.loads(country["sources"])
+        assert len(sources) == 4
+        assert sources[-1] == {
+            "name": "Wikipedia (CC BY-SA 4.0)",
+            "url": "https://en.wikipedia.org/wiki/France",
+        }
+        assert "**Land area:** 1 km²" in country["story"]
+        assert "**Sources:**" not in country["story"]
+        assert "[Wikipedia]" not in country["story"]
+
+        untouched = conn.execute(
+            "SELECT story, source FROM pins WHERE id = ?", (legacy,)
+        ).fetchone()
+        assert untouched["story"] == "A story about France"
+        assert untouched["source"] == ""
+
+        conn.execute("DELETE FROM pins WHERE id IN (?, ?)", (country_id, legacy))
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value)"
+            " VALUES ('country_sources_v3', datetime('now'))"
+        )
+        conn.commit()
+
 def test_user_language_is_recorded_and_changeable(client):
     client.post("/auth/logout")
     email = "lang-user@example.test"
@@ -2375,6 +2516,72 @@ def test_create_pin_uses_token_owner_and_scope(client):
         ).fetchone()
     assert row["email"] == "api-owner@example.test"
     assert row["outcome"] == "created"
+
+
+def test_update_pin_with_token(client):
+    token = api_token(client, "api-update@example.test")
+    created = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Token update pin", 10.4, 20.4),
+    )
+    assert created.status_code == 201, created.text
+    pin_id = created.json()["id"]
+
+    updated = client.patch(
+        f"/v1/pins/{pin_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "source": "Wikipedia",
+            "sources": [{
+                "name": "Wikipedia (CC BY-SA 4.0)",
+                "url": "https://en.wikipedia.org/wiki/Mount_Everest",
+            }],
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["source"] == "Wikipedia"
+    assert updated.json()["sources"][0]["name"] == "Wikipedia (CC BY-SA 4.0)"
+
+    with db.connect() as conn:
+        audit = conn.execute(
+            "SELECT action, outcome FROM api_audit WHERE pin_id = ?"
+            " ORDER BY id DESC LIMIT 1",
+            (pin_id,),
+        ).fetchone()
+    assert audit["action"] == "update_pin"
+    assert audit["outcome"] == "updated"
+
+    other = api_token(client, "api-update-other@example.test")
+    denied = client.patch(
+        f"/v1/pins/{pin_id}",
+        headers={"Authorization": f"Bearer {other}"},
+        json={"title": "Not mine"},
+    )
+    assert denied.status_code == 403
+
+    other_pin = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {other}"},
+        json=api_pin("Another owner's pin", 10.5, 20.5),
+    ).json()
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE users SET is_admin = 1 WHERE email = ?",
+            ("api-update@example.test",),
+        )
+        conn.commit()
+    as_admin = client.patch(
+        f"/v1/pins/{other_pin['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "Admin token override"},
+    )
+    assert as_admin.status_code == 200, as_admin.text
+    assert as_admin.json()["title"] == "Admin token override"
+
+    assert client.patch(
+        f"/v1/pins/{pin_id}", json={"title": "No token"}
+    ).status_code == 401
 
 
 def test_create_pin_rejects_wrong_scope_and_unverified_account(client):

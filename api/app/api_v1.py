@@ -1,8 +1,10 @@
 """Machine-to-machine write API.
 
-The first write is deliberately one pin per request. Authentication is a
-Bearer personal access token, never the browser cookie; `/public` stays
-read-only. An administrator session remains the only route for admin actions.
+Each write is deliberately one pin per request. Authentication is a Bearer
+personal access token, never the browser cookie; `/public` stays read-only.
+A token may create pins, and may update its own account's pins; an admin
+token keeps the admin's cross-owner override. Non-admin tokens never update
+another account's pin.
 """
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from . import pins
 from .config import settings
 from .deps import ApiPrincipal, DB, PinsWriter
-from .models import PinCreate, PinDetail, PinPreview
+from .models import PinCreate, PinDetail, PinPreview, PinUpdate
 
 router = APIRouter()
 
@@ -55,3 +57,30 @@ def create_pin_v1(
 ) -> PinDetail:
     _allow(principal, request)
     return pins.create_pin_for_api(conn, principal, payload, response)
+
+
+@router.patch("/pins/{pin_id}", response_model=PinDetail)
+def update_pin_v1(
+    pin_id: int,
+    payload: PinUpdate,
+    request: Request,
+    principal: PinsWriter,
+    conn: DB,
+) -> PinDetail:
+    """Update one pin with a Bearer token, using the same ownership rules.
+
+    `pins:write` covers this route for existing tokens. The token owner is the
+    acting account: a non-admin may update only its own pins, while an admin
+    token may update any pin, exactly as the admin session route does.
+    """
+    _allow(principal, request)
+    result = pins.update_pin(pin_id, payload, conn, principal.user)
+    conn.execute(
+        """
+        INSERT INTO api_audit (user_id, token_id, action, pin_id, outcome)
+        VALUES (?, ?, 'update_pin', ?, 'updated')
+        """,
+        (principal.user["id"], principal.token_id, pin_id),
+    )
+    conn.commit()
+    return result

@@ -141,7 +141,7 @@
                     </thead>
                     <tbody>
                         <tr><td>By hand, on the site</td><td>A handful of places, or one-off edits</td><td>Sign in, move the map, click the place, give it a title and tags, then write the story in the row editor.</td></tr>
-                        <tr><td>With the API</td><td>Dozens or thousands of places, regular updates, or an AI workflow</td><td>Create one account and a scoped personal access token, then send one <code>POST /v1/pins</code> per place with <code>Authorization: Bearer</code>. Photographs are supplied as URLs. One pin is one request.</td></tr>
+                        <tr><td>With the API</td><td>Dozens or thousands of places, regular updates, or an AI workflow</td><td>Create one account and a scoped personal access token, then send one <code>POST /v1/pins</code> to create or <code>PATCH /v1/pins/{id}</code> to update, with <code>Authorization: Bearer</code>. Photographs are supplied as URLs. One pin is one request.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -171,8 +171,8 @@
                     <tbody>
                         <tr><td>Public</td><td>The two <code>/public/pins</code> reads.</td><td>Nothing. Anyone, including a browser on another site.</td></tr>
                         <tr><td>Account</td><td>Your own pins, messages, reports and account settings, through the site's routes.</td><td>A session cookie from <code>POST /auth/login</code>.</td></tr>
-                        <tr><td>Machine write</td><td>Create and preview pins owned by the token's account.</td><td><code>Authorization: Bearer hotm_…</code> with the <code>pins:write</code> scope.</td></tr>
-                        <tr><td>Administrator</td><td>All pins, reports, admin lists.</td><td>The same session, on an account with <code>is_admin</code>. There is no admin token.</td></tr>
+                        <tr><td>Machine write</td><td>Create, preview and update pins owned by the token's account; an admin account's token may update any pin.</td><td><code>Authorization: Bearer hotm_…</code> with the <code>pins:write</code> scope.</td></tr>
+                        <tr><td>Administrator</td><td>All pins, reports, admin lists.</td><td>A session on an account with <code>is_admin</code>, or that account's token for <code>PATCH /v1/pins/{id}</code>. There is no separate admin scope.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -323,7 +323,7 @@
             <p>This is a tag lookup, not a boundary lookup. The country pins and the archive's local pins already carry their country, state or county tags where known: <code>?country=Italy</code>, <code>?state=Tuscany</code> and <code>?county=West Yorkshire</code> all return places. A new pin in Italy appears only after it carries <code>country:italy</code> (or one of the other forms). The five-tag limit makes one tag per level the practical convention: <code>country:italy</code>, <code>state:tuscany</code>, <code>county:west-yorkshire</code>.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/public/pins/{id}</span></h3>
-            <p>Return one public pin: its facts, its full story as Markdown, and the same story as typed rows.</p>
+            <p>Return one public pin: its facts, its full story as Markdown, and the same story as typed rows. <code>source</code> is a plain-text attribution and <code>sources</code> is a list of named links, both empty for an ordinary owner-written pin. The site shows them as a <strong>Source:</strong> or <strong>Sources:</strong> line under the pin title; each source link opens in a new tab.</p>
             <div class="example-label">Request</div>
             <pre><code>curl 'https://hotm-api.eclecity.net/public/pins/42'</code></pre>
             <div class="example-label">Response, shortened</div>
@@ -335,6 +335,8 @@
   "zoom": 9,
   "latitude": 53.797263296137814,
   "longitude": -1.5497003858348535,
+  "source": "",
+  "sources": [],
   "tags": ["city", "leeds", "street"],
   "created_at": "2019-02-12T18:37:49+00:00",
   "updated_at": "2019-02-12T18:37:49+00:00",
@@ -501,6 +503,13 @@
             <p>A new pin returns 201 with the pin detail and <code>Location: /v1/pins/{id}</code>. An identical retry from the same account returns 200 with the existing pin. A same-place pin with different details returns 409 with <code>existing_pin_id</code>; another owner's public pin returns a generic 409 with no other-owner details. The check is a one-metre radius inside the insert transaction. Another owner's private or suspended pin is invisible and is recorded for the administrator.</p>
             <p>Unknown fields return 422. There is no <code>user_id</code>, <code>owner</code>, <code>id</code> or <code>created_at</code> field; the token owner is the pin owner. The create limit is 120 per minute per token. See <a href="#bulk">the bulk import recipe</a> for the test-then-real workflow.</p>
 
+            <h3 class="endpoint"><span class="method patch">PATCH</span><span class="path">/v1/pins/{id}</span></h3>
+            <p>Update one pin. The body is the same partial <code>PinUpdate</code> shape as <code>PATCH /pins/{id}</code>; only the fields you send change. <code>pins:write</code> covers it. A non-admin token may update only its own account's pins; another account's pin returns 403. An admin token keeps the admin's cross-owner override. The 120-writes-per-minute limit is shared with creates.</p>
+            <pre><code>curl -X PATCH https://hotm-api.eclecity.net/v1/pins/270 \
+  -H "Authorization: Bearer $HOTM_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"sources": [{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/Mount_Everest"}]}'</code></pre>
+
             <h3 class="endpoint"><span class="method post">POST</span><span class="path">/pins</span></h3>
             <p>Create a pin for the signed-in account through the site's session-cookie route. The site editor uses this; machine clients should use <code>/v1/pins</code> with a token. Returns 201 and the full pin, including its new <code>id</code>.</p>
             <div class="table-wrap">
@@ -512,6 +521,8 @@
                         <tr><td><code>latitude</code>, <code>longitude</code></td><td>yes</td><td>−90…90 and −180…180.</td></tr>
                         <tr><td><code>zoom</code></td><td>yes</td><td>0–22; see the level table above.</td></tr>
                         <tr><td><code>title</code></td><td>yes</td><td>1–200 characters.</td></tr>
+                        <tr><td><code>source</code></td><td>no</td><td>Plain-text attribution, up to 500 characters. Empty by default; the country pins use it for their open-data sources.</td></tr>
+                        <tr><td><code>sources</code></td><td>no</td><td>Up to 8 named links, <code>[{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://…"}]</code>; a comma-separated list of URLs is also accepted. Shown as a Source/Sources line under the title.</td></tr>
                         <tr><td><code>tags</code></td><td>yes</td><td>An array, or a comma-separated string. 1–5 tags.</td></tr>
                         <tr><td><code>rows</code></td><td>one of rows or story</td><td>Up to 60 typed rows. This is the preferred form. If present, it replaces <code>story</code>.</td></tr>
                         <tr><td><code>story</code></td><td>one of rows or story</td><td>Plain Markdown, under 50,000 characters; the API splits it into rows. Used when <code>rows</code> is absent.</td></tr>
@@ -540,7 +551,7 @@
             <pre><code>curl -b cookies.txt -X POST https://hotm-api.eclecity.net/pins \
   -H 'Content-Type: application/json' \
   -d @pin.json</code></pre>
-            <p>The response is a pin detail: the fields above plus <code>id</code>, <code>author</code>, <code>story_format</code>, <code>mine</code>, <code>can_edit</code>, <code>suspended</code>, <code>story</code>, <code>story_html</code> and <code>rows</code>. Store the <code>id</code>. Unknown fields are rejected with 422; there is no way to set the owner. 400 means a validation rule failed, 401 means no session or token, 409 means a same-place conflict.</p>
+            <p>The response is a pin detail: the fields above plus <code>id</code>, <code>author</code>, <code>story_format</code>, <code>mine</code>, <code>can_edit</code>, <code>suspended</code>, <code>source</code>, <code>sources</code>, <code>story</code>, <code>story_html</code> and <code>rows</code>. Store the <code>id</code>. Unknown fields are rejected with 422; there is no way to set the owner. 400 means a validation rule failed, 401 means no session or token, 409 means a same-place conflict.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/pins/{id}</span></h3>
             <p>Read one pin as the signed-in account. Unlike the public detail, this includes <code>story_html</code> (sanitised HTML), <code>story_format</code>, <code>private</code>, <code>mine</code>, <code>can_edit</code> and <code>suspended</code>. An owner or administrator sees private and suspended pins here; everyone else gets 404.</p>
@@ -740,6 +751,7 @@ python3 tools/import_pins.py peaks.json \
                         <tr><td>GET</td><td><code>/tags</code></td><td>public / account</td><td>Tag counts, optionally scoped to a viewport.</td></tr>
                         <tr><td>POST</td><td><code>/v1/pins/preview</code></td><td>Bearer <code>pins:write</code></td><td>Validate one machine create and check the same-place guard without writing.</td></tr>
                         <tr><td>POST</td><td><code>/v1/pins</code></td><td>Bearer <code>pins:write</code></td><td>Create one pin for the token's account.</td></tr>
+                        <tr><td>PATCH</td><td><code>/v1/pins/{id}</code></td><td>Bearer <code>pins:write</code></td><td>Update one pin owned by the token's account.</td></tr>
                     </tbody>
                 </table>
             </div>

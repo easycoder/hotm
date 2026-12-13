@@ -1,7 +1,94 @@
 """Response shapes for the public API."""
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+SOURCE_MAX = 500
+SOURCE_COUNT_MAX = 8
+SOURCE_NAME_MAX = 120
+
+
+def _source_name(url: str) -> str:
+    """A readable label for a bare source URL."""
+    host = (urlparse(url).hostname or "").lower()
+    if host.endswith("wikipedia.org"):
+        return "Wikipedia"
+    if host.endswith("worldbank.org"):
+        return "World Bank"
+    if host == "github.com":
+        return "GitHub"
+    return host or "Source"
+
+
+class PinSource(BaseModel):
+    """One named link in a pin's source list."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    url: str
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value):
+        text = str(value or "").strip()
+        if not text:
+            raise ValueError("a source needs a name")
+        if len(text) > SOURCE_NAME_MAX:
+            raise ValueError(f"a source name must be {SOURCE_NAME_MAX} characters or fewer")
+        return text
+
+    @field_validator("url")
+    @classmethod
+    def _url(cls, value):
+        text = str(value or "").strip()
+        if not (text.startswith("http://") or text.startswith("https://")):
+            raise ValueError("a source URL must start with http:// or https://")
+        if len(text) > SOURCE_MAX:
+            raise ValueError(f"a source URL must be {SOURCE_MAX} characters or fewer")
+        return text
+
+
+def _normalise_sources(value):
+    """Accept an array of objects, an array of URLs, or a comma-separated string."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = [part.strip() for part in value.split(",") if part.strip()]
+    if not isinstance(value, list):
+        return value
+    sources: list[dict] = []
+    seen: set[str] = set()
+    for item in value:
+        if isinstance(item, str):
+            url = item.strip()
+            item = {"name": _source_name(url), "url": url}
+        elif isinstance(item, dict):
+            item = dict(item)
+        else:
+            sources.append(item)  # let Pydantic report the shape error
+            continue
+        url = str(item.get("url") or "").strip()
+        if url and url in seen:
+            continue
+        if url:
+            seen.add(url)
+        sources.append(item)
+    if len(sources) > SOURCE_COUNT_MAX:
+        raise ValueError(f"at most {SOURCE_COUNT_MAX} sources are allowed")
+    return sources
+
+
+def _clean_source(value) -> str:
+    """Trim a source attribution and keep it within the stored limit."""
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if len(text) > SOURCE_MAX:
+        raise ValueError(f"source must be {SOURCE_MAX} characters or fewer")
+    return text
 
 
 class PinSummary(BaseModel):
@@ -11,6 +98,8 @@ class PinSummary(BaseModel):
     longitude: float
     zoom: int
     title: str
+    source: str = ""
+    sources: list[PinSource] = Field(default_factory=list)
     author: str
     tags: list[str] = Field(default_factory=list)
     private: bool = False
@@ -79,6 +168,8 @@ class PublicPinDetail(BaseModel):
     zoom: int
     latitude: float
     longitude: float
+    source: str = ""
+    sources: list[PinSource] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     created_at: str = ""
     updated_at: str = ""
@@ -177,11 +268,23 @@ class PinCreate(BaseModel):
     longitude: float
     zoom: int
     title: str
+    source: str = ""
+    sources: list[PinSource] = Field(default_factory=list)
     story: str = ""
     story_format: str = "markdown"
     rows: list[StoryRow] | None = None
     private: bool = False
     tags: list[str] = Field(default_factory=list)
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _sources(cls, value):
+        return _normalise_sources(value)
+
+    @field_validator("source")
+    @classmethod
+    def _source(cls, value):
+        return _clean_source(value)
 
     @field_validator("tags", mode="before")
     @classmethod
@@ -206,11 +309,23 @@ class PinUpdate(BaseModel):
     longitude: float | None = None
     zoom: int | None = None
     title: str | None = None
+    source: str | None = None
+    sources: list[PinSource] | None = None
     story: str | None = None
     story_format: str | None = None
     rows: list[StoryRow] | None = None
     private: bool | None = None
     tags: list[str] | None = None
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _sources(cls, value):
+        return _normalise_sources(value)
+
+    @field_validator("source")
+    @classmethod
+    def _source(cls, value):
+        return _clean_source(value)
 
     @field_validator("tags", mode="before")
     @classmethod

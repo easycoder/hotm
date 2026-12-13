@@ -107,9 +107,13 @@ counting after a pin is deleted; only image links avoid the cap.
 
 ## Country pins
 
-`seed/countries.json` holds the country pins: title with flag, facts, a list of
-first-level subdivisions and a Wikipedia link. `seed/countries-todo.md` tracks
-which UN members have one.
+`seed/countries.json` holds the country pins: title with flag, facts and a list
+of first-level subdivisions. Each pin has a plain `source` text and a `sources`
+list naming mledoze/countries (ODbL), the World Bank population series
+(CC BY 4.0), dr5hn's subdivisions (ODbL) and Wikipedia (CC BY-SA 4.0), with
+that country's article URL. The browser shows the links as a "Sources:" line
+under the title; the story no longer carries a separate sources row.
+`seed/countries-todo.md` tracks which UN members have one.
 
 Rebuild a batch, then import it (the target database must already have a user
 with `users.is_admin = 1`):
@@ -125,7 +129,9 @@ cd api
 never needs network access for this. The committed seed now carries all 194 UN
 members, and `import_countries.py` added the 176 that were missing to the 18
 already present. The import is idempotent: a country whose title already exists
-is skipped.
+is brought up to date with its `source` and `sources` rather than inserted
+again. On startup, a one-off `country_sources_v3` migration removes the earlier
+Sources row and puts the per-country text and links on the pin.
 
 ## Tags
 
@@ -216,7 +222,10 @@ organisation-facing version, with the place model and bulk-import guidance, is
   (1–1000, default all up to 1000) and `offset` page the result; `total` is the
   count before them and `offset`/`limit` are echoed.
 - `GET /public/pins/{id}` — `{id, title, author, lang, zoom, latitude,
-  longitude, tags, created_at, updated_at, story, rows}`. `story` is the full
+  longitude, source, sources, tags, created_at, updated_at, story, rows}`.
+  `source` is a plain-text attribution and `sources` is a list of
+  `{name, url}` links; both are empty for an ordinary owner-written pin.
+  `story` is the full
   text as one Markdown document; `rows` is the same content as typed blocks,
   with image rows carrying `src`, `alt`, `layout` and `width`. Private and
   suspended pins answer 404, so the API cannot be used to confirm they exist.
@@ -258,7 +267,8 @@ This is a machine-to-machine surface, separate from the public read API and
 from the browser session. The only credential is a personal access token with
 the `pins:write` scope. Tokens are created while signed in, shown once, stored
 only as a hash, and can be revoked. There is no admin scope and no cookie
-fallback on `/v1`; admin changes stay in the interactive session.
+fallback on `/v1`; a non-admin token may update only pins owned by its account,
+while an admin token keeps the admin's cross-owner override.
 
 - `POST /auth/tokens` — create a token for the signed-in account. Body
   `{"name": "Import tool"}` and optional `expires_in_days` (1–365, default 365).
@@ -275,9 +285,13 @@ fallback on `/v1`; admin changes stay in the interactive session.
   row is written.
 - `POST /v1/pins` — create one pin with `Authorization: Bearer hotm_...`.
   Body is the normal `PinCreate` shape: `title`, `latitude`, `longitude`,
-  `zoom`, `story` or `rows`, `tags` (at least one), `lang`, optional `private`.
-  The token owner is the pin owner. There is no `user_id`, batch or external id;
-  the returned numeric pin id is the only identifier.
+  `zoom`, `source`, `sources`, `story` or `rows`, `tags` (at least one), `lang`,
+  optional `private`. The token owner is the pin owner. There is no `user_id`,
+  batch or external id; the returned numeric pin id is the only identifier.
+- `PATCH /v1/pins/{id}` — update one pin. Body is the normal `PinUpdate` shape
+  and only the fields sent change. `pins:write` covers it. A non-admin token may
+  update only its own account's pins (another answers `403`); an admin token
+  may update any pin.
 - A create within `HOTM_PIN_COLLISION_M` (default 1 metre) of an existing pin:
   identical details from the same owner returns the existing pin with `200`;
   different details from the same owner returns `409` with

@@ -484,6 +484,8 @@ def public_pin(pin_id: int, conn: DB) -> PublicPinDetail:
         zoom=row["zoom"],
         latitude=row["latitude"],
         longitude=row["longitude"],
+        source=row["source"] or "",
+        sources=full.sources,
         tags=full.tags,
         created_at=row["created_at"],
         updated_at=row["updated_at"],

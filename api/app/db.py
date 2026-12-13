@@ -13,6 +13,7 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import country_sources
 from . import story as story_lib
 from .config import settings
 
@@ -41,6 +42,7 @@ def init_db() -> None:
         _ensure_usernames(conn)
         _tag_pins(conn)
         _tag_street_once(conn)
+        _upgrade_country_sources(conn)
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -89,6 +91,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "thread_id" not in message_columns:
         conn.execute("ALTER TABLE messages ADD COLUMN thread_id INTEGER")
     pin_columns = [row["name"] for row in conn.execute("PRAGMA table_info(pins)")]
+    if "source" not in pin_columns:
+        conn.execute("ALTER TABLE pins ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+    if "sources" not in pin_columns:
+        conn.execute('ALTER TABLE pins ADD COLUMN sources TEXT NOT NULL DEFAULT \'[]\'')
     if "suspended" not in pin_columns:
         conn.execute(
             "ALTER TABLE pins ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0"
@@ -301,6 +307,64 @@ def _tag_street_once(conn: sqlite3.Connection) -> None:
     conn.execute(
         "INSERT OR REPLACE INTO meta (key, value) VALUES ('tags_street_v1', datetime('now'))"
     )
+
+
+def _upgrade_country_sources(conn: sqlite3.Connection) -> None:
+    """Move country attribution from the story row into the pin's source fields.
+
+    The first release added `pins.source` and a visible Sources row. The row is
+    now redundant because the browser renders clickable links from `sources`,
+    so this pass removes that row (and the older standalone Wikipedia link),
+    and puts the per-country text and link list on the pin. It runs once,
+    recorded in `meta`, and is idempotent by inspection too.
+    """
+    if conn.execute(
+        "SELECT 1 FROM meta WHERE key = 'country_sources_v3'"
+    ).fetchone():
+        return
+    seed = Path(__file__).resolve().parent.parent / "seed" / "countries.json"
+    if not seed.exists():
+        return
+    data = json.loads(seed.read_text(encoding="utf-8"))
+    by_title = {
+        country["title"]: country
+        for country in data.get("countries", [])
+        if country.get("title")
+    }
+    if not by_title:
+        return
+
+    # Exact titles only: the archive also has ordinary pins called "France"
+    # and "Italy", and they are stories about a place, not the country pin.
+    for row in conn.execute(
+        "SELECT id, title, story, story_format, source, sources FROM pins"
+    ):
+        country = by_title.get(row["title"])
+        if country is None:
+            continue
+        try:
+            stored_sources = json.loads(row["sources"] or "[]")
+        except (TypeError, ValueError):
+            stored_sources = []
+        story, source, sources, changed = country_sources.upgrade_country(
+            row["story"], row["story_format"], row["source"], stored_sources, country
+        )
+        if changed:
+            conn.execute(
+                "UPDATE pins SET story = ?, story_format = 'markdown',"
+                " source = ?, sources = ? WHERE id = ?",
+                (
+                    story,
+                    source,
+                    json.dumps(sources, separators=(",", ":")) if sources else "[]",
+                    row["id"],
+                ),
+            )
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value)"
+        " VALUES ('country_sources_v3', datetime('now'))"
+    )
+    conn.commit()
 
 
 def _iso(timestamp: int | None) -> str:

@@ -34,6 +34,12 @@ Tokens can also be created directly with `POST /auth/tokens` while signed in.
 They can be listed at `GET /auth/tokens` and revoked at
 `POST /auth/tokens/{id}/revoke`.
 
+A token belongs to one HOTM account, not to an operating-system user or a
+machine. To use several identities on one computer, create one token for each
+account and keep each token in that OS user's environment or secret store; the
+server checks the token's owner, not the local user. A shared environment file
+would let any local process act as every account whose token it contains.
+
 The account must be email-verified. A token is a random value in the form
 `hotm_<prefix>_<secret>`; only its SHA-256 hash is stored, so it cannot be
 recovered later. It has a name (`"Mountain peaks import"`), an expiry
@@ -78,6 +84,8 @@ The fields are:
 | `longitude` | yes | Number from −180 to 180. |
 | `zoom` | yes | Integer 0–22: the map level at which the pin appears. |
 | `tags` | yes | Array of 1–5 strings, each up to 40 characters. Lower-cased and de-duplicated; a comma-separated string is also accepted. |
+| `source` | no | Plain-text attribution for the content, up to 500 characters. Empty by default; the generated country pins use it for their open-data sources. |
+| `sources` | no | Up to 8 named links: `[{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/…"}]`. A comma-separated list of URLs is also accepted. Each link is shown under the pin title. |
 | `story` | no | Markdown text, kept under 50,000 characters. An empty pin is removed after `HOTM_EMPTY_PIN_DAYS` (30 by default); include a story for a real import. |
 | `story_format` | no | `markdown` (default) or `html`. HTML is converted to Markdown blocks; prefer Markdown. |
 | `rows` | no | Typed story blocks, described below. If present, this replaces `story`. |
@@ -149,6 +157,42 @@ pin with different details returns `409`. The check is a one-metre radius and
 runs inside the insert transaction, so two concurrent identical requests cannot
 both create a pin.
 
+## 5. Updating pins after an import
+
+The token route supports updates through `PATCH /v1/pins/{id}` with the same
+`pins:write` scope. A non-admin token may update only pins owned by its
+account; another account's pin answers 403. An admin token keeps the admin's
+cross-owner override. The session routes (`PATCH /pins/{id}` and
+`POST /pins/{id}/update`) follow the same ownership rule.
+
+`tools/update_pin_sources.py` applies attribution to a set of pins. It reads
+the create report (`peaks.json`, for the ids) and the updated payloads
+(`peaks2.json`, for the titles and sources), matches them by exact title, and
+sends only `{"source": ..., "sources": [...]}` to each pin, so stories and tags
+do not change. A bare URL is turned into a named Wikipedia link. With
+`HOTM_API_TOKEN` or `--token` it uses `PATCH /v1/pins/{id}` and never asks for
+an email or password. Without a token it falls back to the owner session.
+
+```bash
+export HOTM_API_TOKEN='hotm_...'
+
+# Check the mapping without contacting the API.
+python3 tools/update_pin_sources.py \
+  --created various/peaks.json --updates various/peaks2.json --dry-run
+
+# Start with one pin, then run the full list.
+python3 tools/update_pin_sources.py \
+  --created various/peaks.json --updates various/peaks2.json --limit 1
+
+python3 tools/update_pin_sources.py \
+  --created various/peaks.json --updates various/peaks2.json
+```
+
+The report (`peaks2-source-report.json` by default) records the auth mode, id,
+title, expected source and links, HTTP status, stored values and verdict for
+each pin. Use `--delay` to slow the run. The token route shares the 120-writes
+per-minute limit; the session route has no separate update limit.
+
 ## Status codes and what to do
 
 | Status | Meaning | Runner behaviour |
@@ -156,7 +200,7 @@ both create a pin.
 | `200` | Preview valid, or identical existing pin | Recorded; duplicate is a warning |
 | `201` | Pin created | Recorded with id |
 | `401` | Missing, expired or revoked token | Stop and make a new token |
-| `403` | Account unverified or missing `pins:write` | Stop and verify the account |
+| `403` | Account unverified, missing `pins:write`, or another owner's pin | Stop and check the account/token |
 | `409` | Same place, different details, or another owner's public pin | Recorded; raise for review |
 | `422` | Invalid field or body | Recorded; fix the item |
 | `429` | More than 120 creates per minute for this token | Retried with `Retry-After` |

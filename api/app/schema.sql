@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS pins (
     longitude    REAL    NOT NULL,
     zoom         INTEGER NOT NULL,
     title        TEXT    NOT NULL,
+    source       TEXT    NOT NULL DEFAULT '',
+    sources      TEXT    NOT NULL DEFAULT '[]',
     story        TEXT    NOT NULL DEFAULT '',
     story_format TEXT    NOT NULL DEFAULT 'markdown'
                  CHECK (story_format IN ('markdown', 'html')),

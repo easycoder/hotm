@@ -17,6 +17,12 @@
     div StoryBody
     div StoryTitle
     div StoryIdLine
+    div StorySource
+    span StorySourceLabel
+    div StorySourceList
+    a StorySourceLink
+    a StorySourceFallback
+    span StorySourceText
     div StoryWarning
     span StoryId
     button CopyIdButton
@@ -281,9 +287,20 @@
     variable Index
     variable Count
     variable Selected
+    variable HistoryState
+    variable HistoryPin
     variable ManageOpen
     variable Title
     variable Author
+    variable Source
+    variable SourceLabel
+    variable PinSources
+    variable SourceCount
+    variable MaxSources
+    variable SourceIndex
+    variable SourceItem
+    variable SourceName
+    variable SourceUrl
     variable Story
     variable StoryFormat
     variable Position
@@ -472,7 +489,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 212be75b
+!! @hash ada71186
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -659,9 +676,9 @@
         put `en` into Lang
         put property `en` of Strings into T
     end
-    if property `styleHeading1` of T is empty
+    if property `styleHeading1` of T is empty or property `source` of T is empty or property `sources` of T is empty
     begin
-        rest get Strings from `strings.json?v=9` on failure put `` into Strings
+        rest get Strings from `strings.json?v=11` on failure put `` into Strings
         if Strings is not empty
         begin
             put property Lang of Strings into T
@@ -669,7 +686,7 @@
         end
     end
     set the default of LangSelect to Lang
-!! @hash 3423488a
+!! @hash 4b41dcb3
 !! @verified 3423488a
 !!!
 !! Build the tag filter and the editor's popular-tag list.
@@ -732,6 +749,12 @@
 !! @hash d07086a3
 !! @verified d07086a3
 !!!
+!! Give the page one browser-history entry before any pin is opened.
+!!
+!! `history push` needs an existing state. This base entry is what Back returns to when a pin closes, so the reader stays on the map instead of leaving the site.
+    history set
+!! @hash 69a22503
+!!!
 !! Build the story panel's read, edit, delete and message controls.
 !!
 !! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The guide and message buttons sit with the story, while the action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
@@ -751,6 +774,35 @@
     set the content of CopyIdButton to property `copy` of T
     set attribute `aria-label` of CopyIdButton to property `copyPinId` of T
     set attribute `title` of CopyIdButton to property `copyPinId` of T
+    create StorySource in StoryHeader
+    set attribute `id` of StorySource to `story-source`
+    set attribute `class` of StorySource to `story-source`
+    set the style `display` of StorySource to `none`
+    create StorySourceLabel in StorySource
+    set attribute `class` of StorySourceLabel to `story-source-label`
+    create StorySourceList in StorySource
+    set attribute `class` of StorySourceList to `story-source-list`
+    put 8 into MaxSources
+    set the elements of StorySourceLink to MaxSources
+    put 0 into SourceIndex
+    while SourceIndex is less than MaxSources
+    begin
+        index StorySourceLink to SourceIndex
+        create StorySourceLink in StorySourceList
+        set attribute `class` of StorySourceLink to `story-source-link`
+        set attribute `target` of StorySourceLink to `_blank`
+        set attribute `rel` of StorySourceLink to `noopener noreferrer`
+        set the style `display` of StorySourceLink to `none`
+        add 1 to SourceIndex
+    end
+    create StorySourceFallback in StorySource
+    set attribute `class` of StorySourceFallback to `story-source-link`
+    set attribute `target` of StorySourceFallback to `_blank`
+    set attribute `rel` of StorySourceFallback to `noopener noreferrer`
+    set the style `display` of StorySourceFallback to `none`
+    create StorySourceText in StorySource
+    set attribute `class` of StorySourceText to `story-source-text`
+    set the style `display` of StorySourceText to `none`
     create StoryWarning in StoryHeader
     set attribute `id` of StoryWarning to `story-warning`
     set attribute `class` of StoryWarning to `story-warning`
@@ -874,7 +926,7 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 7a873820
+!! @hash 6c335901
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -1051,7 +1103,8 @@
     on click FilterChip go to ToggleTag
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
-!! @hash fe455aa9
+    on browser back go to RestoreHistory
+!! @hash fa0d8592
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1349,6 +1402,85 @@ SetStoryTitle:
 !! @hash dde95213
 !! @verified dde95213
 !!!
+!! Show a pin's sources under its title when it has any.
+!!
+!! A structured `sources` list becomes one link per source, each opening in a new tab. An older pin with only the plain `source` field falls back to one link when it is an http(s) URL, or to plain text otherwise. The line is hidden when there is neither.
+SetStorySource:
+    if SourceCount is greater than 0
+    begin
+        gosub SetStorySourceLinks
+        return
+    end
+    if Source is empty
+    begin
+        gosub ResetStorySource
+        return
+    end
+    put property `source` of T into SourceLabel
+    if SourceLabel is empty put `Source` into SourceLabel
+    set the content of StorySourceLabel to SourceLabel cat `: `
+    set the style `display` of StorySourceList to `none`
+    if Source starts with `http://` or Source starts with `https://`
+    begin
+        set attribute `href` of StorySourceFallback to Source
+        set the content of StorySourceFallback to Source
+        set the style `display` of StorySourceFallback to `inline`
+        set the style `display` of StorySourceText to `none`
+    end
+    else
+    begin
+        set the content of StorySourceText to Source
+        set the style `display` of StorySourceText to `inline`
+        set the style `display` of StorySourceFallback to `none`
+        remove attribute `href` of StorySourceFallback
+    end
+    set the style `display` of StorySource to `block`
+    return
+!! @hash 9858a8d7
+!!!
+!! Fill the fixed link slots with the pin's named sources.
+!!
+!! The slots are created once so their links survive; unused slots are hidden. The singular label is used for one source and the plural for more.
+SetStorySourceLinks:
+    if SourceCount is 1
+        put property `source` of T into SourceLabel
+    else
+        put property `sources` of T into SourceLabel
+    if SourceLabel is empty put `Sources` into SourceLabel
+    set the content of StorySourceLabel to SourceLabel cat `: `
+    put 0 into SourceIndex
+    while SourceIndex is less than MaxSources
+    begin
+        index StorySourceLink to SourceIndex
+        if SourceIndex is less than SourceCount
+        begin
+            put item SourceIndex of PinSources into SourceItem
+            put property `name` of SourceItem into SourceName
+            put property `url` of SourceItem into SourceUrl
+            set attribute `href` of StorySourceLink to SourceUrl
+            set the content of StorySourceLink to SourceName
+            set the style `display` of StorySourceLink to `inline`
+        end
+        else
+            set the style `display` of StorySourceLink to `none`
+        add 1 to SourceIndex
+    end
+    set the style `display` of StorySourceList to `inline-flex`
+    set the style `display` of StorySourceFallback to `none`
+    set the style `display` of StorySourceText to `none`
+    set the style `display` of StorySource to `block`
+    return
+!! @hash 55058474
+!!!
+!! Clear the source line and its stored values when a pin closes.
+ResetStorySource:
+    clear Source
+    clear PinSources
+    put 0 into SourceCount
+    set the style `display` of StorySource to `none`
+    return
+!! @hash d00d2c96
+!!!
 !! Trim one coordinate to five decimal places.
 !!
 !! The string is padded with zeros so a short value such as `46.5` still fills the five places, then sliced from the start through the fifth digit after the point. Truncating is enough here; the last digit is about a metre.
@@ -1448,9 +1580,10 @@ HandleLinkClick:
     if Finish is greater than 0 put left Finish of PinText into PinText
     if PinText is empty stop
     put the value of PinText into Selected
+    gosub PushPinHistory
     go to LoadSelected
 
-!! @hash 71b0fd86
+!! @hash 65c938d0
 !!!
 !! Show the account overlay in the requested mode.
 !!
@@ -1658,6 +1791,7 @@ DoLogout:
     clear InboxUnread
     clear InboxThreads
     set the content of AccountButton to property `login` of T
+    gosub ResetStorySource
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
     gosub HideFooter
@@ -1670,7 +1804,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash c54d2751
+!! @hash d6e5aa7a
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -3945,6 +4079,7 @@ FinishMove:
     clear PinIdText
     clear Suspended
     clear CanEdit
+    gosub ResetStorySource
     set the style `display` of StoryIdLine to `none`
     set the style `display` of StoryWarning to `none`
     set the content of StoryTitle to `Here On The Map`
@@ -3960,7 +4095,7 @@ FinishMove:
     update Map
     fork to ScanPins
     stop
-!! @hash 91edcc08
+!! @hash a2244b6e
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:
@@ -3974,6 +4109,7 @@ CancelMove:
     clear Selected
     clear Mine
     clear PinIdText
+    gosub ResetStorySource
     set the style `display` of StoryIdLine to `none`
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -3984,7 +4120,7 @@ CancelMove:
     show Map
     fork to ScanPins
     stop
-!! @hash 18f7f450
+!! @hash 076bd3af
 !!!
 !! Close the story and centre the map on the pin without changing its zoom.
 ShowPinOnMap:
@@ -4060,11 +4196,50 @@ CopyLocation:
 !! @hash 84d9fb03
 !!!
 
+!! Put the opened pin on the browser history stack.
+!!
+!! The state carries the pin id for the Back handler, which must know whether to show a pin or return to the map. The URL is left alone, so a refresh still opens the map rather than a URL the page does not yet serve.
+PushPinHistory:
+    if Selected is empty return
+    put `` into HistoryState
+    set property `script` of HistoryState to `HereOnTheMap`
+    set property `pin` of HistoryState to Selected
+    history push state HistoryState
+    return
+!! @hash 707cb2ae
+!!!
+!! Replace the pin's history entry with the map.
+!!
+!! This is used after a delete, where the panel shows a confirmation instead of returning through the Back handler.
+ReplaceBaseHistory:
+    history replace
+    return
+!! @hash b663b1d0
+!!!
+!! Handle the browser Back and Forward buttons.
+!!
+!! A base entry closes the pin; a pin entry loads that pin. Closing here does not touch history again, because the browser has already moved.
+RestoreHistory:
+    put the history state into HistoryState
+    if HistoryState is empty go to ClosePinView
+    put property `pin` of HistoryState into HistoryPin
+    if HistoryPin is empty go to ClosePinView
+    put HistoryPin into Selected
+    go to LoadSelected
+!! @hash cbcb6370
+!!!
 !! Leave the pin and bring the map back.
+!!
+!! The browser's own Back button is handled by `RestoreHistory`; this label is the Close button, which asks history to step back and lets the same handler do the cleanup.
 ClosePin:
+    history back
+    stop
+
+ClosePinView:
     clear Selected
     clear Mine
     clear PinIdText
+    gosub ResetStorySource
     set the style `display` of StoryIdLine to `none`
     set the content of StoryTitle to `Here On The Map`
     set the content of StoryText to property `tagline` of T
@@ -4077,14 +4252,14 @@ ClosePin:
     gosub HideFooter
     show Map
     stop
-
-!! @hash c07afb14
+!! @hash 41df0b26
 !!!
 !! Show one pin: fetch its record, fill the panel, and reveal the owner controls.
 !!
 !! Opening a story saves the map view first, so closing it returns the map to where it was. The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan. A link inside another story arrives through `HandleLinkClick`, which sets `Selected` and enters at `LoadSelected`.
 ShowPin:
     put the id of Marker into Selected
+    gosub PushPinHistory
     go to LoadSelected
 
 LoadSelected:
@@ -4095,6 +4270,7 @@ LoadSelected:
     set the style `display` of MessageButton to `none`
     clear Mine
     clear Author
+    gosub ResetStorySource
     gosub HideFooter
     set the content of StoryTitle to property `loading` of T
     set the content of StoryText to ``
@@ -4118,6 +4294,12 @@ LoadSelected:
     put Pin into EditorPin
     put property `title` of Pin into Title
     put property `author` of Pin into Author
+    put property `source` of Pin into Source
+    put property `sources` of Pin into PinSources
+    if PinSources is empty
+        put 0 into SourceCount
+    else
+        put the json count of PinSources into SourceCount
     put property `story` of Pin into Story
     put property `story_html` of Pin into StoryHTML
     put property `story_format` of Pin into StoryFormat
@@ -4144,6 +4326,7 @@ LoadSelected:
         set the style `display` of StoryWarning to `block`
     end
     gosub SetStoryTitle
+    gosub SetStorySource
     remove attribute `data-markdown` of StoryText
     if StoryHTML is empty
         set the content of StoryText to property `noStory` of T
@@ -4151,7 +4334,7 @@ LoadSelected:
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
     stop
-!! @hash c01457b5
+!! @hash 4bd15023
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -4323,11 +4506,18 @@ SavePin:
     end
     put Pin into EditorPin
     put property `title` of Pin into Title
+    put property `source` of Pin into Source
+    put property `sources` of Pin into PinSources
+    if PinSources is empty
+        put 0 into SourceCount
+    else
+        put the json count of PinSources into SourceCount
     put property `story` of Pin into Story
     put property `story_html` of Pin into StoryHTML
     put property `story_format` of Pin into StoryFormat
     put property `private` of Pin into Private
     gosub SetStoryTitle
+    gosub SetStorySource
     remove attribute `data-markdown` of StoryText
     set the content of StoryText to StoryHTML
     set the content of EditorMessage to ``
@@ -4360,6 +4550,8 @@ DeletePin:
         clear PinZoom
         clear Suspended
         clear CanEdit
+        gosub ReplaceBaseHistory
+        gosub ResetStorySource
         set the style `display` of StoryIdLine to `none`
         set the style `display` of StoryWarning to `none`
         set the style `display` of EditForm to `none`
@@ -4372,7 +4564,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash 95a293fb
+!! @hash 2b14152d
 !!!
 !! Create a pin where the reader clicked.
 !!
@@ -4423,18 +4615,26 @@ NewPin:
     end
     put Pin into EditorPin
     put property `id` of Pin into Selected
+    gosub PushPinHistory
     put property `title` of Pin into Title
     put property `author` of Pin into Author
+    put property `source` of Pin into Source
+    put property `sources` of Pin into PinSources
+    if PinSources is empty
+        put 0 into SourceCount
+    else
+        put the json count of PinSources into SourceCount
     put property `story` of Pin into Story
     put property `story_format` of Pin into StoryFormat
     put property `private` of Pin into Private
     set Mine
     gosub SetStoryTitle
+    gosub SetStorySource
     set the content of StoryText to property `writeStory` of T
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash 4917f874
+!! @hash 1c921715
 !! @verified 4917f874
 !!!
 !! Fetch the tags for the current viewport and refill the filter chips.

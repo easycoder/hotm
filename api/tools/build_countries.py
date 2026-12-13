@@ -14,11 +14,11 @@ import sys
 import urllib.request
 from datetime import date
 from pathlib import Path
-from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from app import country_sources  # noqa: E402
 from app import story as story_lib  # noqa: E402
 
 COUNTRIES_URL = "https://raw.githubusercontent.com/mledoze/countries/master/countries.json"
@@ -86,6 +86,7 @@ def state_items(states, code: str) -> list[dict]:
 def country_rows(country: dict, population: int | None, states: list[dict]) -> list[dict]:
     rows: list[dict] = []
     name = country["name"]["common"]
+    wikipedia = country_sources.wikipedia_url(name)
 
     if country.get("area"):
         rows.append(story_lib.fact_row("Land area", f"{int(country['area']):,} km²"))
@@ -125,12 +126,6 @@ def country_rows(country: dict, population: int | None, states: list[dict]) -> l
     if states:
         rows.append(story_lib.list_row("States and provinces", states))
 
-    rows.append(
-        story_lib.link_row(
-            "Wikipedia",
-            "https://en.wikipedia.org/wiki/" + quote(name.replace(" ", "_")),
-        )
-    )
     return rows
 
 
@@ -164,6 +159,7 @@ def main() -> int:
             print(f"skip {code}: not in the country source", file=sys.stderr)
             continue
         name = country["name"]["common"]
+        wikipedia = country_sources.wikipedia_url(name)
         rows = country_rows(country, populations.get(country["cca3"]), state_items(states, code))
         latitude, longitude = (country.get("latlng") or [0, 0])[:2]
         output.append(
@@ -173,6 +169,9 @@ def main() -> int:
                 "latitude": latitude,
                 "longitude": longitude,
                 "zoom": zoom_for(country.get("area")),
+                "source": country_sources.source_text(wikipedia),
+                "sources": country_sources.source_list(wikipedia),
+                "wikipedia": wikipedia,
                 "rows": rows,
             }
         )
@@ -184,6 +183,7 @@ def main() -> int:
             "subdivisions": STATES_URL + " (ODbL)",
             "population": "World Bank SP.POP.TOTL 2023 (CC BY 4.0)",
         },
+        "attribution": country_sources.source_text(),
         "countries": sorted(output, key=lambda item: item["title"]),
     }
     Path(args.output).write_text(
