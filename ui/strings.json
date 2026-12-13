@@ -216,7 +216,10 @@
   "suspendedWarning": "This pin is suspended while a complaint is reviewed. Other readers cannot see it. You can delete it, but you cannot edit or move it until the admin resolves the report.",
   "suspendedWarningAdmin": "This pin is suspended while a complaint is reviewed. Other readers cannot see it. As an administrator you can edit, move or delete it.",
   "source": "Source",
-  "sources": "Sources"
+  "sources": "Sources",
+  "pinnedBy": "Pinned by",
+  "yours": "Yours",
+  "others": "Others"
  },
  "fr": {
   "login": "Se connecter",
@@ -435,7 +438,10 @@
   "suspendedWarning": "Cette épingle est suspendue pendant l’examen d’une réclamation. Les autres lecteurs ne la voient pas. Vous pouvez la supprimer, mais pas la modifier ni la déplacer tant que l’administrateur n’a pas statué.",
   "suspendedWarningAdmin": "Cette épingle est suspendue pendant l’examen d’une réclamation. Les autres lecteurs ne la voient pas. En tant qu’administrateur, vous pouvez la modifier, la déplacer ou la supprimer.",
   "source": "Source",
-  "sources": "Sources"
+  "sources": "Sources",
+  "pinnedBy": "Épinglé par",
+  "yours": "Les vôtres",
+  "others": "Autres"
  },
  "de": {
   "login": "Anmelden",
@@ -654,7 +660,10 @@
   "suspendedWarning": "Dieser Pin ist gesperrt, während eine Beschwerde geprüft wird. Andere Leser sehen ihn nicht. Sie können ihn löschen, aber nicht bearbeiten oder verschieben, bis der Administrator entschieden hat.",
   "suspendedWarningAdmin": "Dieser Pin ist gesperrt, während eine Beschwerde geprüft wird. Andere Leser sehen ihn nicht. Als Administrator können Sie ihn bearbeiten, verschieben oder löschen.",
   "source": "Quelle",
-  "sources": "Quellen"
+  "sources": "Quellen",
+  "pinnedBy": "Angepinnt von",
+  "yours": "Deine",
+  "others": "Andere"
  },
  "it": {
   "login": "Accedi",
@@ -873,7 +882,10 @@
   "suspendedWarning": "Questo pin è sospeso mentre un reclamo è in esame. Gli altri lettori non lo vedono. Puoi eliminarlo, ma non modificarlo o spostarlo finché l’amministratore non decide.",
   "suspendedWarningAdmin": "Questo pin è sospeso mentre un reclamo è in esame. Gli altri lettori non lo vedono. Come amministratore puoi modificarlo, spostarlo o eliminarlo.",
   "source": "Fonte",
-  "sources": "Fonti"
+  "sources": "Fonti",
+  "pinnedBy": "Aggiunto da",
+  "yours": "I tuoi",
+  "others": "Altri"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -1092,7 +1104,10 @@
   "suspendedWarning": "Este pin está suspendido mientras se revisa una denuncia. Los demás lectores no lo ven. Puedes eliminarlo, pero no editarlo ni moverlo hasta que el administrador resuelva.",
   "suspendedWarningAdmin": "Este pin está suspendido mientras se revisa una denuncia. Los demás lectores no lo ven. Como administrador puedes editarlo, moverlo o eliminarlo.",
   "source": "Fuente",
-  "sources": "Fuentes"
+  "sources": "Fuentes",
+  "pinnedBy": "Fijado por",
+  "yours": "Tuyos",
+  "others": "Otros"
  },
  "pt": {
   "login": "Entrar",
@@ -1311,6 +1326,9 @@
   "suspendedWarning": "Este pin está suspenso enquanto uma denúncia é analisada. Os outros leitores não o veem. Pode eliminá-lo, mas não editá-lo ou movê-lo até o administrador decidir.",
   "suspendedWarningAdmin": "Este pin está suspenso enquanto uma denúncia é analisada. Os outros leitores não o veem. Como administrador, pode editá-lo, movê-lo ou eliminá-lo.",
   "source": "Fonte",
-  "sources": "Fontes"
+  "sources": "Fontes",
+  "pinnedBy": "Fixado por",
+  "yours": "Seus",
+  "others": "Outros"
  }
 }

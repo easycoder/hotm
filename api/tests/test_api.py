@@ -612,6 +612,7 @@ def test_public_pins_validate_the_zoom_band(client):
     ):
         assert client.get("/public/pins", params=params).status_code == 400
     assert client.get("/public/pins", params={"min_zoom": -1}).status_code == 422
+    assert client.get("/public/pins", params={"min_zoom": 23}).status_code == 422
     assert client.get("/public/pins", params={"max_zoom": 24}).status_code == 422
 
 
@@ -1376,6 +1377,25 @@ def test_pin_records_its_language(client):
         json={"latitude": 6, "longitude": 6, "zoom": 4, "title": "A default pin", "tags": ["test"]},
     ).json()
     assert default["lang"] == "en"
+
+
+def test_pin_zoom_is_limited_to_19(client):
+    email = "zoom-limit@example.test"
+    register(client, email)
+    login(client, email)
+    base = {
+        "latitude": 6.4, "longitude": 6.4, "title": "Zoom limit",
+        "tags": ["test"],
+    }
+    too_deep = client.post("/pins", json={**base, "zoom": 20})
+    assert too_deep.status_code == 400
+    created = client.post("/pins", json={**base, "zoom": 19})
+    assert created.status_code == 201, created.text
+    assert created.json()["zoom"] == 19
+    assert client.get(
+        "/pins", params={"north": 7, "south": 6, "west": 6, "east": 7, "zoom": 20}
+    ).status_code == 422
+    client.post(f"/pins/{created.json()['id']}/delete")
 
 
 def test_pin_records_its_source(client):

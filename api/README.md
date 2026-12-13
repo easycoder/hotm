@@ -204,7 +204,8 @@ organisation-facing version, with the place model and bulk-import guidance, is
 
 - `GET /public/pins` — `{pins: [{id, title, distance_m?}], total, offset,
   limit}`. `min_zoom` is inclusive and `max_zoom` exclusive, matching "at and
-  above one level and below another"; the default band is every level. `tags`
+  above one level and below another"; the default band is every stored level,
+  including the five legacy pins at level 20. New pins are capped at 19. `tags`
   is comma-separated: positive names match **any** one, a name prefixed with
   `-` excludes pins carrying it, and any number of negations can be combined
   (`store,-country,-museum`). Any other query parameter is a named-area

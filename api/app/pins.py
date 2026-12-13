@@ -302,8 +302,8 @@ def _validate_pin(
         raise HTTPException(status_code=400, detail="latitude must be between -90 and 90")
     if not -180 <= longitude <= 180:
         raise HTTPException(status_code=400, detail="longitude must be between -180 and 180")
-    if not 0 <= zoom <= 22:
-        raise HTTPException(status_code=400, detail="zoom must be between 0 and 22")
+    if not 0 <= zoom <= 19:
+        raise HTTPException(status_code=400, detail="zoom must be between 0 and 19")
     if not title.strip() or len(title) > 200:
         raise HTTPException(status_code=400, detail="A title of up to 200 characters is required")
     if len(story) > 50000:
@@ -459,7 +459,7 @@ def list_pins(
     south: float | None = Query(None, ge=-90, le=90),
     east: float | None = Query(None, ge=-180, le=180),
     west: float | None = Query(None, ge=-180, le=180),
-    zoom: int | None = Query(None, ge=0, le=22),
+    zoom: int | None = Query(None, ge=0, le=19),
     limit: int = Query(settings.pin_limit, ge=1, le=100),
     seed: str | None = Query(None, min_length=1, max_length=64),
     tags: str | None = Query(None, max_length=500),
@@ -571,7 +571,7 @@ def list_tags(
     south: float | None = Query(None, ge=-90, le=90),
     east: float | None = Query(None, ge=-180, le=180),
     west: float | None = Query(None, ge=-180, le=180),
-    zoom: int | None = Query(None, ge=0, le=22),
+    zoom: int | None = Query(None, ge=0, le=19),
     limit: int = Query(20, ge=1, le=100),
 ) -> list[TagCount]:
     """Tag counts, optionally scoped to the pins a viewport could show.

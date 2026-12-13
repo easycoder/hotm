@@ -203,7 +203,102 @@
     "flex": "0 0 45%",
     "min-height": "180px",
     "position": "relative",
-    "background": "#e8e6df"
+    "background": "#e8e6df",
+    "#": ["$PinLegend"]
+  },
+
+  "$PinLegend": {
+    "#element": "div",
+    "@id": "pin-legend",
+    "position": "absolute",
+    "left": "0.6em",
+    "bottom": "0.6em",
+    "z-index": "1000",
+    "display": "flex",
+    "flex-direction": "column",
+    "align-items": "flex-start",
+    "gap": "0.1em",
+    "padding": "0.25em 0.45em",
+    "background": "rgba(255,255,255,0.88)",
+    "border": "1px solid #c9c3b6",
+    "border-radius": "4px",
+    "font-size": "70%",
+    "color": "#5b574f",
+    "pointer-events": "none",
+    "#": ["$PinLegendTitle", "$PinLegendMineRow", "$PinLegendOtherRow"]
+  },
+
+  "$PinLegendTitle": {
+    "#element": "span",
+    "#content": "Zoom",
+    "font-weight": "600",
+    "margin-bottom": "0.05em"
+  },
+
+  "$PinLegendMineRow": {
+    "#element": "div",
+    "display": "flex",
+    "align-items": "center",
+    "gap": "0.3em",
+    "#": ["$PinLegendMineLabel", "$PinLegendMineLow", "$PinLegendMineBar", "$PinLegendMineHigh"]
+  },
+
+  "$PinLegendMineLabel": {
+    "#element": "span",
+    "@id": "pin-legend-mine",
+    "#content": "Yours",
+    "width": "3em"
+  },
+
+  "$PinLegendMineLow": {
+    "#element": "span",
+    "#content": "2"
+  },
+
+  "$PinLegendMineBar": {
+    "#element": "div",
+    "width": "3.2em",
+    "height": "0.55em",
+    "border-radius": "999px",
+    "background": "linear-gradient(90deg, hsl(135, 45%, 86%), hsl(135, 65%, 25%))"
+  },
+
+  "$PinLegendMineHigh": {
+    "#element": "span",
+    "#content": "19"
+  },
+
+  "$PinLegendOtherRow": {
+    "#element": "div",
+    "display": "flex",
+    "align-items": "center",
+    "gap": "0.3em",
+    "#": ["$PinLegendOtherLabel", "$PinLegendOtherLow", "$PinLegendOtherBar", "$PinLegendOtherHigh"]
+  },
+
+  "$PinLegendOtherLabel": {
+    "#element": "span",
+    "@id": "pin-legend-others",
+    "#content": "Others",
+    "width": "3em"
+  },
+
+  "$PinLegendOtherLow": {
+    "#element": "span",
+    "#content": "2"
+  },
+
+  "$PinLegendOtherBar": {
+    "#element": "div",
+    "width": "3.2em",
+    "height": "0.55em",
+    "border-radius": "999px",
+    "background": "linear-gradient(90deg, hsl(50, 95%, 85%), hsl(45, 95%, 35%))"
+  },
+
+  "$PinLegendOtherHigh": {
+    "#element": "span",
+    "#content": "19"
   },
 
   "$Divider": {
@@ -2082,7 +2177,7 @@
     "@type": "text",
     "@inputmode": "numeric",
     "@maxlength": "2",
-    "@placeholder": "0–22",
+    "@placeholder": "0–19",
     "width": "4.5em",
     "box-sizing": "border-box",
     "padding": "0.35em",

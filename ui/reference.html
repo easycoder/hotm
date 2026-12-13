@@ -74,7 +74,7 @@
                         <tr><td><code>id</code></td><td>Integer assigned by the API. Use it for later reads, updates and deletes.</td></tr>
                         <tr><td><code>title</code></td><td>The place's name, up to 200 characters. The public list calls this the pin's name.</td></tr>
                         <tr><td><code>latitude</code>, <code>longitude</code></td><td>WGS84 coordinates. Latitude −90 to 90, longitude −180 to 180.</td></tr>
-                        <tr><td><code>zoom</code></td><td>The pin's own level, 0–22. This decides when the pin appears; see below.</td></tr>
+                        <tr><td><code>zoom</code></td><td>The pin's own level, 0–19. This decides when the pin appears; see below.</td></tr>
                         <tr><td><code>tags</code></td><td>One to five words. They power the map filters and the public <code>tags</code> query.</td></tr>
                         <tr><td><code>story</code></td><td>An ordered list of rows: headings, Markdown text and photographs. Up to 60 rows.</td></tr>
                         <tr><td><code>private</code></td><td>When true, only the owner (and an administrator) can read the pin.</td></tr>
@@ -99,7 +99,7 @@
                         <tr><td>9–11</td><td>City or town centre</td><td>“Leeds”, a market square.</td></tr>
                         <tr><td>12–14</td><td>Neighbourhood, suburb</td><td>A high street or estate.</td></tr>
                         <tr><td>15–18</td><td>Street, building, shop</td><td>A single store or cafe.</td></tr>
-                        <tr><td>19–22</td><td>Detail within a building</td><td>A mural, a particular entrance.</td></tr>
+                        <tr><td>19</td><td>Detail within a building</td><td>A mural, a particular entrance.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -220,7 +220,7 @@
                         <tr><td>Story</td><td>Up to 60 rows; up to 50,000 characters when sent as plain Markdown.</td></tr>
                         <tr><td>Tags</td><td>1–5 per pin; each up to 40 characters, stored lower-case.</td></tr>
                         <tr><td>Coordinates</td><td>Latitude −90 to 90; longitude −180 to 180.</td></tr>
-                        <tr><td>Zoom</td><td>0–22.</td></tr>
+                        <tr><td>Zoom</td><td>0–19.</td></tr>
                         <tr><td>Public list</td><td>Up to 1000 pins per request; omit <code>limit</code> for all matches up to that cap.</td></tr>
                         <tr><td>API image rows</td><td>URLs only; the API does not accept uploads.</td></tr>
                         <tr><td>Site editor uploads</td><td>50 photographs per account by default, 12 MB per file, within a 20 MB storage allowance.</td></tr>
@@ -268,7 +268,7 @@
                     </thead>
                     <tbody>
                         <tr><td><code>min_zoom</code></td><td>integer</td><td>0</td><td>Lowest stored level to include. Inclusive.</td></tr>
-                        <tr><td><code>max_zoom</code></td><td>integer</td><td>23</td><td>First stored level to leave out. Exclusive; must be greater than <code>min_zoom</code>.</td></tr>
+                        <tr><td><code>max_zoom</code></td><td>integer</td><td>23</td><td>First stored level to leave out. Exclusive; must be greater than <code>min_zoom</code>. Default 23 includes all stored levels, including legacy pins above 19.</td></tr>
                         <tr><td><code>tags</code></td><td>string</td><td>—</td><td>Comma-separated. Positive names match <strong>any</strong> one; a name prefixed with <code>-</code> excludes pins carrying it. Every negation applies, so <code>store,-country,-museum</code> means “tagged store, not country, not museum”.</td></tr>
                         <tr><td><code>&lt;level&gt;=&lt;name&gt;</code></td><td>string</td><td>—</td><td>Any extra parameter is a named-area filter: <code>country=Italy</code>, <code>state=Tuscany</code>, <code>county=Yorkshire</code>. See below.</td></tr>
                         <tr><td><code>north</code>, <code>south</code>, <code>east</code>, <code>west</code></td><td>number</td><td>—</td><td>Viewport bounds. Supply all four or none. <code>south</code> must not exceed <code>north</code>, and <code>west</code> must not exceed <code>east</code>.</td></tr>
@@ -519,7 +519,7 @@
                     </thead>
                     <tbody>
                         <tr><td><code>latitude</code>, <code>longitude</code></td><td>yes</td><td>−90…90 and −180…180.</td></tr>
-                        <tr><td><code>zoom</code></td><td>yes</td><td>0–22; see the level table above.</td></tr>
+                        <tr><td><code>zoom</code></td><td>yes</td><td>0–19; see the level table above.</td></tr>
                         <tr><td><code>title</code></td><td>yes</td><td>1–200 characters.</td></tr>
                         <tr><td><code>source</code></td><td>no</td><td>Plain-text attribution, up to 500 characters. Empty by default; the country pins use it for their open-data sources.</td></tr>
                         <tr><td><code>sources</code></td><td>no</td><td>Up to 8 named links, <code>[{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://…"}]</code>; a comma-separated list of URLs is also accepted. Shown as a Source/Sources line under the title.</td></tr>

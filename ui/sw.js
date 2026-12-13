@@ -7,7 +7,7 @@
  *
  * Bump CACHE when the shell changes so old copies are discarded.
  */
-const CACHE = 'hotm-shell-v30';
+const CACHE = 'hotm-shell-v35';
 const RUNTIME_CACHE = 'hotm-runtime-v1';
 const RUNTIME_URL = 'https://allspeak.ai/dist/allspeak.js';
 
@@ -42,7 +42,7 @@ const SHELL = [
   './icons/favicon-32.png'
 ];
 
-const NETWORK_FIRST = [/\/$/, /\/index\.html$/, /\/manual\.html$/, /\/reference\.html$/, /\/search\.html$/, /\/docs\.css$/, /\/search\.css$/, /\/config\.json$/, /\/strings\.json$/, /\.allspeak$/, /\/js\/locate\.js$/, /\/hotm\.json$/, /\/splash[^/]*\.jpg$/];
+const NETWORK_FIRST = [/\/$/, /\/index\.html$/, /\/manual\.html$/, /\/reference\.html$/, /\/search\.html$/, /\/docs\.css$/, /\/search\.css$/, /\/config\.json$/, /\/strings\.json$/, /\.allspeak$/, /\/js\/locate\.js$/, /\/js\/osm\.js$/, /\/hotm\.json$/, /\/splash[^/]*\.jpg$/];
 
 self.addEventListener('install', event => {
   event.waitUntil(

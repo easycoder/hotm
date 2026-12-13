@@ -430,6 +430,20 @@
             font-size: 80%;
             white-space: nowrap;
         }
+        .hotm-tap-label {
+            padding: 0.35em 0.55em;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+            font-size: 90%;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .story-byline {
+            margin-top: 0.15em;
+            color: #6b655a;
+            font-size: 82%;
+            line-height: 1.3;
+        }
         .story-id-line {
             display: flex;
             align-items: center;
@@ -636,7 +650,8 @@
             runtime.src = 'https://allspeak.ai/dist/allspeak.js?v=' + Date.now();
             runtime.onload = function () {
                 var plugin = document.createElement('script');
-                plugin.src = 'js/osm.js?v=3';
+                // Cached immutably: bump ?v= whenever js/osm.js changes.
+                plugin.src = 'js/osm.js?v=7';
                 plugin.onload = function () {
                     var upload = document.createElement('script');
                     upload.src = 'js/upload.js?v=1';

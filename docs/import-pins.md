@@ -82,7 +82,7 @@ The fields are:
 | `title` | yes | 1–200 characters after trimming. |
 | `latitude` | yes | Number from −90 to 90. |
 | `longitude` | yes | Number from −180 to 180. |
-| `zoom` | yes | Integer 0–22: the map level at which the pin appears. |
+| `zoom` | yes | Integer 0–19: the map level at which the pin appears. |
 | `tags` | yes | Array of 1–5 strings, each up to 40 characters. Lower-cased and de-duplicated; a comma-separated string is also accepted. |
 | `source` | no | Plain-text attribution for the content, up to 500 characters. Empty by default; the generated country pins use it for their open-data sources. |
 | `sources` | no | Up to 8 named links: `[{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/…"}]`. A comma-separated list of URLs is also accepted. Each link is shown under the pin title. |
@@ -119,7 +119,7 @@ content needs headings or image layouts:
 - Legacy `fact`, `list` and `link` rows are accepted, but do not use them for a
   new import.
 
-Coordinates are checked to be within ±90 / ±180, and zoom to 0–22.
+Coordinates are checked to be within ±90 / ±180, and zoom to 0–19.
 
 ## 3. Test first
 

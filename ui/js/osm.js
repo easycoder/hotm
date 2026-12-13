@@ -10,6 +10,7 @@
  *     create Marker in Map
  *     set the position of Marker to Position
  *     on click Map / on move Map / on zoom Map / on click Marker
+ *     on click label Marker            (a tap on a marker's title label)
  *     the edges of Map / the zoom of Map / the title of Marker
  *     mark my location on Map
  *
@@ -20,6 +21,11 @@
 const AllSpeak_OSM = {
 
 	name: `AllSpeak_OSM`,
+
+	// The standard OpenStreetMap tile layer stops at zoom 19. Keeping the
+	// limit here prevents a caller setting a higher map level and leaving the
+	// reader on a blank map.
+	MAX_ZOOM: 19,
 
 	tiles: {
 		roadmap: `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`,
@@ -37,11 +43,22 @@ const AllSpeak_OSM = {
 		.replace(/>/g, `&gt;`)
 		.replace(/"/g, `&quot;`),
 
-	pinIcon: color => L.divIcon({
+	levelColor: (level, tone) => {
+		// Two ramps: green for the reader's own pins, yellow for everyone
+		// else's. Both run from pale at zoom 2 to dark at zoom 19.
+		const value = Math.max(2, Math.min(19, parseFloat(level) || 2));
+		const t = (value - 2) / 17;
+		if (tone === `mine`) {
+			return `hsl(135, ${(45 + 20 * t).toFixed(1)}%, ${(86 - 61 * t).toFixed(1)}%)`;
+		}
+		return `hsl(${(50 - 5 * t).toFixed(1)}, 95%, ${(85 - 50 * t).toFixed(1)}%)`;
+	},
+
+	pinIcon: (color, outline) => L.divIcon({
 		className: `hotm-pin`,
 		html: `<svg width="26" height="38" viewBox="0 0 26 38" xmlns="http://www.w3.org/2000/svg">
 			<path d="M13 0C5.8 0 0 5.8 0 13c0 9.8 13 25 13 25s13-15.2 13-25C26 5.8 20.2 0 13 0z"
-				fill="${color || `#ffdd00`}" stroke="#1b1b1b" stroke-width="1.6"/>
+				fill="${color || `#ffdd00`}" stroke="${outline || `#1b1b1b`}" stroke-width="1.6"/>
 			<circle cx="13" cy="13" r="4.2" fill="#1b1b1b" opacity="0.45"/>
 		</svg>`,
 		iconSize: [26, 38],
@@ -63,8 +80,10 @@ const AllSpeak_OSM = {
 		mapRecord.tileLayer = L.tileLayer(url, {
 			attribution,
 			minZoom: mapRecord.minzoom || 2,
-			maxZoom: mapRecord.maxzoom || 19,
-			detectRetina: true
+			maxZoom: Math.min(
+				parseInt(mapRecord.maxzoom, 10) || AllSpeak_OSM.MAX_ZOOM,
+				AllSpeak_OSM.MAX_ZOOM
+			)
 		}).addTo(mapRecord.map);
 	},
 
@@ -86,7 +105,10 @@ const AllSpeak_OSM = {
 		const map = L.map(element, {
 			zoomControl: true,
 			minZoom: mapRecord.minzoom || 2,
-			maxZoom: mapRecord.maxzoom || 19,
+			maxZoom: Math.min(
+				parseInt(mapRecord.maxzoom, 10) || AllSpeak_OSM.MAX_ZOOM,
+				AllSpeak_OSM.MAX_ZOOM
+			),
 			worldCopyJump: true,
 			// Fractional levels: the wheel settles on multiples of a tenth
 			// instead of jumping a whole level per notch, and a wheel notch
@@ -280,6 +302,21 @@ const AllSpeak_OSM = {
 		compile: compiler => {
 			const lino = compiler.getLino();
 			const action = AllSpeak_Language.reverseWord(compiler.nextToken());
+			if (action === `click` && compiler.peek() === `label`) {
+				compiler.next();
+				if (compiler.nextIsSymbol()) {
+					const symbolRecord = compiler.getSymbolRecord();
+					if (symbolRecord.keyword === `marker`) {
+						compiler.next();
+						compiler.addCommand({
+							domain: `osm`, keyword: `on`, lino, action: `labelclick`,
+							name: symbolRecord.name
+						});
+						return compiler.completeHandler();
+					}
+				}
+				return false;
+			}
 			if ([`click`, `move`, `zoom`, `type`].includes(action)) {
 				if (compiler.nextIsSymbol()) {
 					const symbolRecord = compiler.getSymbolRecord();
@@ -316,6 +353,9 @@ const AllSpeak_OSM = {
 				break;
 			case `type`:
 				symbolRecord.onType = command.pc + 2;
+				break;
+			case `labelclick`:
+				symbolRecord.onLabelClick = command.pc + 2;
 				break;
 			default:
 				program.runtimeError(command.lino, `Unknown action '${command.action}'`);
@@ -365,7 +405,7 @@ const AllSpeak_OSM = {
 			const attribute = AllSpeak_Language.reverseWord(compiler.getToken());
 			const mapAttributes = [`key`, `latitude`, `longitude`, `zoom`, `type`, `tiles`,
 				`attribution`, `minzoom`, `maxzoom`];
-			const markerAttributes = [`label`, `title`, `position`, `color`, `id`];
+			const markerAttributes = [`label`, `title`, `position`, `color`, `level`, `tone`, `outline`, `id`];
 			if (mapAttributes.includes(attribute) || markerAttributes.includes(attribute)) {
 				if (compiler.nextIsWord(`of`) && compiler.nextIsSymbol()) {
 					const symbolRecord = compiler.getSymbolRecord();
@@ -400,7 +440,12 @@ const AllSpeak_OSM = {
 							symbolRecord.map.setMinZoom(parseInt(value, 10));
 						}
 						if (attribute === `maxzoom`) {
-							symbolRecord.map.setMaxZoom(parseInt(value, 10));
+							const maxZoom = Math.min(
+								parseInt(value, 10) || AllSpeak_OSM.MAX_ZOOM,
+								AllSpeak_OSM.MAX_ZOOM
+							);
+							symbolRecord.maxzoom = maxZoom;
+							symbolRecord.map.setMaxZoom(maxZoom);
 						}
 					}
 				} else if (attribute === `key`) {
@@ -421,7 +466,25 @@ const AllSpeak_OSM = {
 				marker.setLatLng([parseFloat(position.latitude), parseFloat(position.longitude)]);
 			} else if (attribute === `color`) {
 				symbolRecord.color = value;
-				marker.setIcon(AllSpeak_OSM.pinIcon(value));
+				marker.setIcon(AllSpeak_OSM.pinIcon(value, symbolRecord.outline));
+			} else if (attribute === `level`) {
+				symbolRecord.level = value;
+				marker.setIcon(AllSpeak_OSM.pinIcon(
+					AllSpeak_OSM.levelColor(value, symbolRecord.tone),
+					symbolRecord.outline
+				));
+			} else if (attribute === `tone`) {
+				symbolRecord.tone = value;
+				marker.setIcon(AllSpeak_OSM.pinIcon(
+					AllSpeak_OSM.levelColor(symbolRecord.level, value),
+					symbolRecord.outline
+				));
+			} else if (attribute === `outline`) {
+				symbolRecord.outline = value;
+				marker.setIcon(AllSpeak_OSM.pinIcon(
+					AllSpeak_OSM.levelColor(symbolRecord.level, symbolRecord.tone),
+					value
+				));
 			} else if (attribute === `title`) {
 				symbolRecord.title = value;
 				marker.options.title = value;
@@ -430,11 +493,37 @@ const AllSpeak_OSM = {
 				}
 			} else if (attribute === `label`) {
 				symbolRecord.label = value;
-				marker.bindTooltip(AllSpeak_OSM.escapeHtml(value), {
-					permanent: true,
-					direction: `top`,
-					className: `hotm-label`
-				});
+				marker.off(`tooltipopen`, marker._hotmLabelOpen);
+				marker.unbindTooltip();
+				if (value) {
+					marker.bindTooltip(AllSpeak_OSM.escapeHtml(value), {
+						permanent: true,
+						interactive: true,
+						direction: `top`,
+						offset: [0, -40],
+						className: `hotm-tap-label`
+					});
+					marker._hotmLabelOpen = function () {
+						const element = marker.getTooltip() && marker.getTooltip().getElement();
+						if (!element) {
+							setTimeout(marker._hotmLabelOpen, 0);
+							return;
+						}
+						if (element._hotmLabelClick) {
+							return;
+						}
+						element._hotmLabelClick = function (event) {
+							L.DomEvent.stopPropagation(event);
+							if (symbolRecord.onLabelClick) {
+								symbolRecord.index = marker._hotmIndex;
+								program.run(symbolRecord.onLabelClick);
+							}
+						};
+						L.DomEvent.on(element, `click`, element._hotmLabelClick);
+					};
+					marker.on(`tooltipopen`, marker._hotmLabelOpen);
+					marker._hotmLabelOpen();
+				}
 			} else if (attribute === `id`) {
 				symbolRecord.id = symbolRecord.id || [];
 				symbolRecord.id[symbolRecord.index] = value;

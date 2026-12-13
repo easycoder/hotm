@@ -1,10 +1,14 @@
 # Change
 
-**Deploy the UI and reload.** Opening a pin now adds a browser-history entry, so Back closes the pin and returns to the previous view (usually the map); Forward reopens it.
+**Deploy the API and UI, then reload.** New pins and moved pins are capped at zoom 19, the mobile blank map at 19 is fixed, and the browser Back button closes an open pin.
 
-- Marker clicks, story links and newly created pins push a small history state carrying the pin id; the URL is left alone, so a refresh still opens the map. The Close button now steps history back, and `on browser back` restores either the map or the previous pin.
-- A base history entry is set at startup, so the first Back does not leave HOTM. Once the pin is closed, the next Back follows normal browser history.
-- The user guide mentions the behaviour, and the service worker is bumped to `hotm-shell-v30`.
-- This step is UI-only. If the token update route from the previous step is not deployed yet, restart the API as before.
+- Zoom 19 is now the app limit: pin create/update validation, the map plugin, the move box and the search form use it. The public read API still defaults to `max_zoom=23` so the five legacy pins stored at level 20 remain readable.
+- Mobile blank map: Leaflet's `detectRetina` made a 2× device request z20 at map zoom 19, but the standard OSM tiles stop at 19, so no tiles loaded. Retina tile detection is removed; a DPR-2 test now loads z19 tiles at zoom 19.
+- Browser history: opening a pin pushes a state carrying its id, Back closes it to the previous view, and Forward reopens it. The URL is unchanged, so refreshing still opens the map. The Close button uses the same history path.
+- The page now requests `js/osm.js?v=7`: Apache caches JS immutably for a year, so the old URL kept serving the retina build even after the file changed. The service worker is bumped to `hotm-shell-v35` and treats `osm.js` as network-first.
+- Pin fill colour now has two ramps: your pins run from pale green at zoom 2 to dark green at 19; other people's pins run from pale yellow to dark yellow. Suspended pins stay orange. The bottom-left legend shows both ramps with 2 and 19 at the ends.
+- Touch screens use two taps: the first shows a title label just above the pin (no overlap), the second closes it, and tapping the label opens the viewer. A mouse click still opens the viewer directly.
+- The pin title no longer carries the author after an em dash. A separate smaller, lighter `Pinned by: Name` line sits under the title; it is hidden for admin-owned pins with no author. The label is translated for all six languages.
+- The user guide notes these behaviours.
 
-86 API tests pass. Browser check: Back closed the pin, Forward reopened it, the Close button closed it, and there were no page errors. `asdoc-check` reports 0 errors; the same two `@verified` markers remain stale.
+87 API tests pass. Browser checks: Back/Forward and Close behave correctly; a 390-px DPR-2 viewport loads tiles at zooms 18 and 19; and the two colour ramps and legend render without errors. `asdoc-check` reports 0 errors; three `@verified` markers are stale and need a fresh review.

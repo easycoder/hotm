@@ -391,6 +391,16 @@ BuildQuery:
     put trim MaxZoom into MaxZoom
     if the length of MaxZoom is 0 put `23` into MaxZoom
     add 0 to MaxZoom
+    if MinZoom is less than 0 or MinZoom is greater than 22
+    begin
+        put `Minimum zoom must be between 0 and 22.` into BuildError
+        return
+    end
+    if MaxZoom is less than 1 or MaxZoom is greater than 23
+    begin
+        put `Maximum zoom must be between 1 and 23.` into BuildError
+        return
+    end
     if MinZoom is not less than MaxZoom
     begin
         put `Maximum zoom must be greater than minimum zoom.` into BuildError
