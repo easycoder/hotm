@@ -1,0 +1,570 @@
+!! Account-page module. Owns the account overlay, its usage/token panels and the details forms.
+!!
+!! The parent sends `{api, t}` when the account button is pressed and waits for the reply. `HandleOpen` loads `/auth/me`, fills the dialog, loads usage and tokens, then parks until Close sets DoneFlag. The reply carries the current name, username and email so the parent can keep its account bar in step. Auth, messaging and reports stay in the parent.
+
+    script HotmAccount
+
+    div AccountOverlay
+    div AccountTitle
+    div AccountUsageLabel
+    div AccountUsageText
+    div AccountUsageHint
+    div AccountApiLabel
+    div AccountApiHint
+    label AccountTokenNameLabel
+    input AccountTokenName
+    button AccountTokenCreate
+    div AccountTokenFeedback
+    div AccountTokenSecretWrap
+    div AccountTokenSecretLabel
+    div AccountTokenSecret
+    button AccountTokenCopy
+    div AccountTokenList
+    div AccountTokenEmpty
+    div AccountTokenRow
+    div AccountTokenInfo
+    button AccountTokenRevoke
+    label AccountNameLabel
+    div AccountNameHint
+    input AccountNameInput
+    button AccountNameSave
+    div AccountNameFeedback
+    label AccountUsernameLabel
+    input AccountUsernameInput
+    button AccountUsernameSave
+    div AccountUsernameFeedback
+    div AccountEmailCurrentLabel
+    div AccountEmailCurrent
+    label AccountEmailNewLabel
+    input AccountEmailNew
+    label AccountEmailPasswordLabel
+    input AccountEmailPassword
+    button AccountEmailSave
+    div AccountEmailFeedback
+    label AccountPasswordCurrentLabel
+    input AccountPasswordCurrent
+    label AccountPasswordNewLabel
+    input AccountPasswordNew
+    label AccountPasswordNew2Label
+    input AccountPasswordNew2
+    button AccountPasswordSave
+    div AccountPasswordFeedback
+    button AccountClose
+
+    variable OpenMsg
+    variable Result
+    variable DoneFlag
+    variable T
+    variable Api
+    variable Me
+    variable Name
+    variable UserName
+    variable UserEmail
+    variable UsernameText
+    variable NewName
+    variable NewEmail
+    variable CurrentPassword
+    variable NewPassword
+    variable NewPassword2
+    variable Payload
+    variable Success
+    variable Usage
+    variable UsedBytes
+    variable LimitBytes
+    variable PhotoCount
+    variable PhotoLimit
+    variable PhotoText
+    variable UsedTenths
+    variable UsedMB
+    variable MBPart
+    variable UsedText
+    variable LimitMB
+    variable PhotoWord
+    variable ApiTokens
+    variable ApiToken
+    variable ApiTokenIndex
+    variable ApiTokenCount
+    variable MaxApiTokens
+    variable ApiTokenId
+    variable ApiTokenName
+    variable ApiTokenText
+    variable ApiTokenSecret
+    variable ApiTokenResult
+    variable Created
+    variable User
+    variable Prompt
+!! @hash 30074d13
+!!!
+
+!! Attach the account dialog and build its fixed token rows before handling opens.
+    attach AccountOverlay to `account-overlay`
+    attach AccountTitle to `account-title`
+    attach AccountUsageLabel to `account-usage-label`
+    attach AccountUsageText to `account-usage-text`
+    attach AccountUsageHint to `account-usage-hint`
+    attach AccountApiLabel to `account-api-label`
+    attach AccountApiHint to `account-api-hint`
+    attach AccountTokenNameLabel to `account-token-name-label`
+    attach AccountTokenName to `account-token-name`
+    attach AccountTokenCreate to `account-token-create`
+    attach AccountTokenFeedback to `account-token-feedback`
+    attach AccountTokenSecretWrap to `account-token-secret-wrap`
+    attach AccountTokenSecretLabel to `account-token-secret-label`
+    attach AccountTokenSecret to `account-token-secret`
+    attach AccountTokenCopy to `account-token-copy`
+    attach AccountTokenList to `account-token-list`
+    attach AccountTokenEmpty to `account-token-empty`
+    attach AccountNameLabel to `account-name-label`
+    attach AccountNameHint to `account-name-hint`
+    attach AccountNameInput to `account-name-input`
+    attach AccountNameSave to `account-name-save`
+    attach AccountNameFeedback to `account-name-feedback`
+    attach AccountUsernameLabel to `account-username-label`
+    attach AccountUsernameInput to `account-username-input`
+    attach AccountUsernameSave to `account-username-save`
+    attach AccountUsernameFeedback to `account-username-feedback`
+    attach AccountEmailCurrentLabel to `account-email-current-label`
+    attach AccountEmailCurrent to `account-email-current`
+    attach AccountEmailNewLabel to `account-email-new-label`
+    attach AccountEmailNew to `account-email-new`
+    attach AccountEmailPasswordLabel to `account-email-password-label`
+    attach AccountEmailPassword to `account-email-password`
+    attach AccountEmailSave to `account-email-save`
+    attach AccountEmailFeedback to `account-email-feedback`
+    attach AccountPasswordCurrentLabel to `account-password-current-label`
+    attach AccountPasswordCurrent to `account-password-current`
+    attach AccountPasswordNewLabel to `account-password-new-label`
+    attach AccountPasswordNew to `account-password-new`
+    attach AccountPasswordNew2Label to `account-password-new2-label`
+    attach AccountPasswordNew2 to `account-password-new2`
+    attach AccountPasswordSave to `account-password-save`
+    attach AccountPasswordFeedback to `account-password-feedback`
+    attach AccountClose to `account-close`
+    gosub BuildAccountTokenRows
+    on click AccountClose go to CloseAccount
+    on click AccountNameSave go to SaveName
+    on click AccountUsernameSave go to SaveUsername
+    on click AccountEmailSave go to SaveEmailChange
+    on click AccountPasswordSave go to SavePasswordChange
+    on click AccountTokenCreate go to CreateApiToken
+    on click AccountTokenCopy go to CopyApiToken
+    on click AccountTokenRevoke go to RevokeApiToken
+    on message go to HandleOpen
+    release parent
+    stop
+!! @hash f74efead
+!!!
+
+!! Open the account dialog with the current details.
+!!
+!! The username and email are refreshed from the account first, so a change made in another tab is visible. The password boxes start empty; the feedback lines start clean.
+HandleOpen:
+    put the message into OpenMsg
+    put property `api` of OpenMsg into Api
+    put property `t` of OpenMsg into T
+    clear DoneFlag
+    put `` into Me
+    rest get Me from Api cat `/auth/me` on failure put `` into Me
+    if Me is not empty
+    begin
+        put property `name` of Me into Name
+        put property `username` of Me into UserName
+        put property `email` of Me into UserEmail
+    end
+    set the content of AccountNameInput to Name
+    set the content of AccountUsernameInput to UserName
+    set the content of AccountEmailCurrent to UserEmail
+    set the content of AccountEmailNew to ``
+    set the content of AccountEmailPassword to ``
+    set the content of AccountPasswordCurrent to ``
+    set the content of AccountPasswordNew to ``
+    set the content of AccountPasswordNew2 to ``
+    set the content of AccountNameFeedback to ``
+    set the content of AccountUsernameFeedback to ``
+    set the content of AccountEmailFeedback to ``
+    set the content of AccountPasswordFeedback to ``
+    set the style `color` of AccountNameFeedback to `#a12222`
+    set the style `color` of AccountUsernameFeedback to `#a12222`
+    set the style `color` of AccountEmailFeedback to `#a12222`
+    set the style `color` of AccountPasswordFeedback to `#a12222`
+    set the content of AccountTokenName to ``
+    set the content of AccountTokenFeedback to ``
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    set the content of AccountTokenSecret to ``
+    set the style `display` of AccountTokenSecretWrap to `none`
+    set the style `display` of AccountTokenList to `block`
+    gosub LoadUsage
+    gosub LoadApiTokens
+    set the style `display` of AccountOverlay to `flex`
+    while not DoneFlag
+        wait 10 ticks
+    set the style `display` of AccountOverlay to `none`
+    set the content of AccountTokenSecret to ``
+    set the style `display` of AccountTokenSecretWrap to `none`
+    put `` into Result
+    set property `name` of Result to Name
+    set property `username` of Result to UserName
+    set property `email` of Result to UserEmail
+    send Result to sender
+    stop
+!! @hash 3fa521bd
+!!!
+!! Show the account's uploaded-image use against the free allowance.
+!!
+!! Remote image links add no stored bytes, so they do not appear here. Only files uploaded from the editor count towards the allowance and the per-account photograph cap. The tenths are rounded by adding half a megabyte before the integer divide.
+LoadUsage:
+    set Success
+    rest get Usage from Api cat `/auth/usage` on failure clear Success
+    if not Success return
+    put property `bytes` of Usage into UsedBytes
+    put property `limit_bytes` of Usage into LimitBytes
+    put property `photos` of Usage into PhotoCount
+    put property `photo_limit` of Usage into PhotoLimit
+    put UsedBytes into UsedTenths
+    multiply UsedTenths by 10
+    add 524288 to UsedTenths
+    divide UsedTenths by 1048576
+    divide UsedTenths by 10 giving UsedMB
+    put UsedTenths modulo 10 into MBPart
+    put UsedMB cat `.` cat MBPart into UsedText
+    divide LimitBytes by 1048576 giving LimitMB
+    if PhotoCount is 1
+        put property `photo` of T into PhotoWord
+    else
+        put property `photos` of T into PhotoWord
+    if PhotoLimit is greater than 0
+        put `(` cat PhotoCount cat ` ` cat property `of` of T cat ` ` cat PhotoLimit cat ` ` cat PhotoWord cat `)` into PhotoText
+    else
+        put `(` cat PhotoCount cat ` ` cat PhotoWord cat `)` into PhotoText
+    set the content of AccountUsageText to UsedText cat ` MB ` cat property `of` of T cat ` ` cat LimitMB cat ` MB ` cat property `used` of T cat ` ` cat PhotoText
+    return
+!! @hash 2a015331
+!!!
+!! Close the account dialog without changing anything.
+CloseAccount: 
+    set DoneFlag
+    stop
+!! @hash ea3847ac
+!!!
+!! Load the signed-in account's tokens into the fixed rows.
+!!
+!! The list is newest first. Revoked tokens are shown with a Revoked note and no Revoke button; active tokens get a button. A failure leaves the previous list alone and reports the error in the token feedback line.
+LoadApiTokens:
+    set Success
+    rest get ApiTokens from Api cat `/auth/tokens` on failure clear Success
+    if not Success
+    begin
+        set the content of AccountTokenFeedback to property `tokenLoadFailed` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        return
+    end
+    put the json count of ApiTokens into ApiTokenCount
+    put 0 into ApiTokenIndex
+    while ApiTokenIndex is less than MaxApiTokens
+    begin
+        index AccountTokenRow to ApiTokenIndex
+        index AccountTokenInfo to ApiTokenIndex
+        index AccountTokenRevoke to ApiTokenIndex
+        if ApiTokenIndex is less than ApiTokenCount
+        begin
+            put element ApiTokenIndex of ApiTokens into ApiToken
+            put property `id` of ApiToken into ApiTokenId
+            put property `name` of ApiToken into ApiTokenName
+            put ApiTokenName cat ` · ` cat property `prefix` of ApiToken into ApiTokenText
+            if property `expires_at` of ApiToken is empty
+                put ApiTokenText cat newline cat property `tokenNever` of T into ApiTokenText
+            else
+                put ApiTokenText cat newline cat property `tokenExpires` of T cat `: ` cat property `expires_at` of ApiToken into ApiTokenText
+            if property `revoked` of ApiToken
+            begin
+                put ApiTokenText cat newline cat property `tokenRevokedLabel` of T into ApiTokenText
+                set the style `display` of AccountTokenRevoke to `none`
+            end
+            else
+            begin
+                set the style `display` of AccountTokenRevoke to `inline-block`
+            end
+            set the content of AccountTokenInfo to ApiTokenText
+            set property `token_id` of AccountTokenRow to ApiTokenId
+            set property `token_name` of AccountTokenRow to ApiTokenName
+            set the content of AccountTokenRevoke to property `tokenRevoke` of T
+            set the style `display` of AccountTokenRow to `flex`
+        end
+        else
+        begin
+            set the style `display` of AccountTokenRow to `none`
+            set property `token_id` of AccountTokenRow to ``
+            set property `token_name` of AccountTokenRow to ``
+        end
+        add 1 to ApiTokenIndex
+    end
+    if ApiTokenCount is 0
+    begin
+        set the style `display` of AccountTokenEmpty to `block`
+        set the style `display` of AccountTokenList to `none`
+    end
+    else
+    begin
+        set the style `display` of AccountTokenEmpty to `none`
+        set the style `display` of AccountTokenList to `block`
+    end
+    return
+!! @hash d725cf67
+!!!
+
+!! Create a personal access token and show its secret once.
+!!
+!! The secret is placed in the wrap above the list so it can be copied before the dialog closes. The list is refreshed after the create so the new token appears with its prefix and expiry.
+CreateApiToken:
+    put the content of AccountTokenName into ApiTokenName
+    put trim ApiTokenName into ApiTokenName
+    if ApiTokenName is empty
+    begin
+        set the content of AccountTokenFeedback to property `tokenNameRequired` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
+    if the length of ApiTokenName is greater than 80
+    begin
+        set the content of AccountTokenFeedback to property `tokenNameTooLong` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `name` of Payload to ApiTokenName
+    rest post Payload to Api cat `/auth/tokens` giving Created on failure go to TokenCreateFailed
+    put property `token` of Created into ApiTokenSecret
+    if the length of ApiTokenSecret is 0
+    begin
+        set the style `display` of AccountTokenSecretWrap to `none`
+        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
+        set the style `color` of AccountTokenFeedback to `#a12222`
+        stop
+    end
+    set the content of AccountTokenSecret to ApiTokenSecret
+    set the style `display` of AccountTokenSecretWrap to `block`
+    set the content of AccountTokenName to ``
+    set the content of AccountTokenFeedback to property `tokenCreated` of T
+    set the style `color` of AccountTokenFeedback to `#2f6b2f`
+    gosub LoadApiTokens
+    stop
+
+TokenCreateFailed:
+    if the error includes `429`
+        set the content of AccountTokenFeedback to property `tokenLimit` of T
+    else
+        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    stop
+!! @hash 40c131c5
+!!!
+
+!! Copy the newly created token, the only time it is available in full.
+CopyApiToken:
+    if the length of ApiTokenSecret is 0 return
+    clipboard copy ApiTokenSecret
+    set the content of AccountTokenFeedback to property `tokenCopied` of T
+    set the style `color` of AccountTokenFeedback to `#2f6b2f`
+    return
+!! @hash 54620269
+!!!
+
+!! Revoke one token after a confirmation.
+!!
+!! A token belongs to this account; revoking it cuts off every script using it immediately. The row's id is stored when the list is rendered, so the button never has to parse the visible text.
+RevokeApiToken:
+    put the index of AccountTokenRevoke into ApiTokenIndex
+    index AccountTokenRow to ApiTokenIndex
+    put property `token_id` of AccountTokenRow into ApiTokenId
+    put property `token_name` of AccountTokenRow into ApiTokenName
+    if ApiTokenId is 0 stop
+    put property `tokenRevokeConfirm` of T into Prompt
+    if confirm Prompt
+    begin
+        put `` into Payload
+        rest post Payload to Api cat `/auth/tokens/` cat ApiTokenId cat `/revoke` giving ApiTokenResult on failure go to TokenRevokeFailed
+        set the content of AccountTokenFeedback to property `tokenRevoked` of T
+        set the style `color` of AccountTokenFeedback to `#2f6b2f`
+        gosub LoadApiTokens
+    end
+    stop
+
+TokenRevokeFailed:
+    set the content of AccountTokenFeedback to property `tokenRevokeFailed` of T
+    set the style `color` of AccountTokenFeedback to `#a12222`
+    stop
+!! @hash ef58829a
+!!!
+
+!! Change the display name shown on pins and in the account bar.
+SaveName:
+    put the content of AccountNameInput into NewName
+    put trim NewName into NewName
+    if NewName is empty
+    begin
+        set the content of AccountNameFeedback to property `nameRequired` of T
+        set the style `color` of AccountNameFeedback to `#a12222`
+        stop
+    end
+    if the length of NewName is greater than 80
+    begin
+        set the content of AccountNameFeedback to property `nameTooLong` of T
+        set the style `color` of AccountNameFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `name` of Payload to NewName
+    rest post Payload to Api cat `/auth/name` giving User on failure go to NameChangeFailed
+    put property `name` of User into Name
+    set the content of AccountNameInput to Name
+    set the content of AccountNameFeedback to property `nameSaved` of T
+    set the style `color` of AccountNameFeedback to `#2f6b2f`
+    stop
+
+NameChangeFailed:
+    set the content of AccountNameFeedback to property `detailsFailed` of T
+    set the style `color` of AccountNameFeedback to `#a12222`
+    stop
+!! @hash ccb0cfd0
+!!!
+!! Change the username, keeping the account bar in step.
+!!
+!! A duplicate is reported as a taken name; any other failure is left general so the API's wording does not leak into a translated screen.
+SaveUsername:
+    put the content of AccountUsernameInput into UsernameText
+    put trim UsernameText into UsernameText
+    put lowercase UsernameText into UsernameText
+    if the length of UsernameText is less than 3 or the length of UsernameText is greater than 24
+    begin
+        set the content of AccountUsernameFeedback to property `usernameInvalid` of T
+        set the style `color` of AccountUsernameFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `username` of Payload to UsernameText
+    rest post Payload to Api cat `/auth/username` giving User on failure go to UsernameChangeFailed
+    put property `username` of User into UserName
+    set the content of AccountUsernameInput to UserName
+    set the content of AccountUsernameFeedback to property `usernameSaved` of T
+    set the style `color` of AccountUsernameFeedback to `#2f6b2f`
+    stop
+
+UsernameChangeFailed:
+    if the error includes `409`
+        set the content of AccountUsernameFeedback to property `usernameTaken` of T
+    else
+        set the content of AccountUsernameFeedback to property `detailsFailed` of T
+    set the style `color` of AccountUsernameFeedback to `#a12222`
+    stop
+!! @hash 96c8ae1b
+!!!
+!! Ask for a new email address; the change happens only when its link is opened.
+!!
+!! The current password is required, so a borrowed session cannot quietly move the account to another address.
+SaveEmailChange:
+    put the content of AccountEmailNew into NewEmail
+    put trim NewEmail into NewEmail
+    put lowercase NewEmail into NewEmail
+    put the content of AccountEmailPassword into CurrentPassword
+    if NewEmail is empty
+    begin
+        set the content of AccountEmailFeedback to property `emailRequired` of T
+        set the style `color` of AccountEmailFeedback to `#a12222`
+        stop
+    end
+    if CurrentPassword is empty
+    begin
+        set the content of AccountEmailFeedback to property `currentPasswordRequired` of T
+        set the style `color` of AccountEmailFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `email` of Payload to NewEmail
+    set property `password` of Payload to CurrentPassword
+    rest post Payload to Api cat `/auth/email` on failure go to EmailChangeFailed
+    set the content of AccountEmailFeedback to property `emailConfirmSent` of T
+    set the style `color` of AccountEmailFeedback to `#2f6b2f`
+    set the content of AccountEmailNew to ``
+    set the content of AccountEmailPassword to ``
+    stop
+
+EmailChangeFailed:
+    if the error includes `403`
+        set the content of AccountEmailFeedback to property `currentPasswordWrong` of T
+    else if the error includes `409`
+        set the content of AccountEmailFeedback to property `emailTaken` of T
+    else
+        set the content of AccountEmailFeedback to property `detailsFailed` of T
+    set the style `color` of AccountEmailFeedback to `#a12222`
+    stop
+!! @hash 7e933f93
+!!!
+!! Change the password, checking the current one and the confirmation first.
+SavePasswordChange:
+    put the content of AccountPasswordCurrent into CurrentPassword
+    put the content of AccountPasswordNew into NewPassword
+    put the content of AccountPasswordNew2 into NewPassword2
+    if CurrentPassword is empty
+    begin
+        set the content of AccountPasswordFeedback to property `currentPasswordRequired` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    if the length of NewPassword is less than 8
+    begin
+        set the content of AccountPasswordFeedback to property `passwordShort` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    if NewPassword is not NewPassword2
+    begin
+        set the content of AccountPasswordFeedback to property `passwordMismatch` of T
+        set the style `color` of AccountPasswordFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `current_password` of Payload to CurrentPassword
+    set property `new_password` of Payload to NewPassword
+    rest post Payload to Api cat `/auth/password` on failure go to PasswordChangeFailed
+    set the content of AccountPasswordFeedback to property `passwordSaved` of T
+    set the style `color` of AccountPasswordFeedback to `#2f6b2f`
+    set the content of AccountPasswordCurrent to ``
+    set the content of AccountPasswordNew to ``
+    set the content of AccountPasswordNew2 to ``
+    stop
+
+PasswordChangeFailed:
+    if the error includes `403`
+        set the content of AccountPasswordFeedback to property `currentPasswordWrong` of T
+    else
+        set the content of AccountPasswordFeedback to property `detailsFailed` of T
+    set the style `color` of AccountPasswordFeedback to `#a12222`
+    stop
+!! @hash 428bbdfd
+!!!
+!! Build the fixed token rows once, so each Revoke button keeps its click handler.
+!!
+!! The account's token list can hold at most 20 active tokens, so 20 slots are enough. Each row keeps the token id and name as properties; opening the Account dialog fills and hides the rows.
+BuildAccountTokenRows:
+    put 20 into MaxApiTokens
+    set the elements of AccountTokenRow to MaxApiTokens
+    set the elements of AccountTokenInfo to MaxApiTokens
+    set the elements of AccountTokenRevoke to MaxApiTokens
+    put 0 into ApiTokenIndex
+    while ApiTokenIndex is less than MaxApiTokens
+    begin
+        index AccountTokenRow to ApiTokenIndex
+        create AccountTokenRow in AccountTokenList
+        set attribute `class` of AccountTokenRow to `account-token-row`
+        set the style `display` of AccountTokenRow to `none`
+        index AccountTokenInfo to ApiTokenIndex
+        create AccountTokenInfo in AccountTokenRow
+        set attribute `class` of AccountTokenInfo to `account-token-info`
+        index AccountTokenRevoke to ApiTokenIndex
+        create AccountTokenRevoke in AccountTokenRow
+        set attribute `class` of AccountTokenRevoke to `account-token-revoke`
+        add 1 to ApiTokenIndex
+    end
+    return
+!! @hash a9151bfc
+!!!

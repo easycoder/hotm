@@ -1,0 +1,292 @@
+!! Admin reports module. Owns the reports overlay, its date filter, fixed cards and decisions.
+!!
+!! Parent sends `{api, t}` and waits while the module loads the report list. Close sets DoneFlag; the module hides the overlay and sends an empty status. Report actions refresh the list in place.
+
+    script HotmReports
+
+    div ReportsOverlay
+    div ReportsTitle
+    label ReportsFromLabel
+    input ReportsFrom
+    label ReportsToLabel
+    input ReportsTo
+    button ReportsShow
+    div ReportsFeedback
+    div ReportsList
+    div ReportsEmpty
+    button ReportsClose
+    div ReportCard
+    div ReportMeta
+    div ReportReason
+    div ReportStatus
+    div ReportActions
+    button ReportPending
+    button ReportUpheld
+    button ReportDismiss
+
+    variable OpenMsg
+    variable Result
+    variable DoneFlag
+    variable T
+    variable Api
+    variable Success
+    variable Payload
+    variable ReportsPath
+    variable ReportData
+    variable ReportRows
+    variable ReportRow
+    variable ReportCount
+    variable ReportIndex
+    variable ReportId
+    variable ReportAction
+    variable ReportStatusText
+    variable ReportDate
+    variable ReportFromText
+    variable ReportToText
+    variable MaxReportCards
+!! @hash 09257d16
+!!!
+
+!! Build the fixed cards and wire their decisions before the first open.
+    attach ReportsOverlay to `reports-overlay`
+    attach ReportsTitle to `reports-title`
+    attach ReportsFromLabel to `reports-from-label`
+    attach ReportsFrom to `reports-from`
+    attach ReportsToLabel to `reports-to-label`
+    attach ReportsTo to `reports-to`
+    attach ReportsShow to `reports-show`
+    attach ReportsFeedback to `reports-feedback`
+    attach ReportsList to `reports-list`
+    attach ReportsEmpty to `reports-empty`
+    attach ReportsClose to `reports-close`
+    gosub BuildReportCards
+    on click ReportsClose go to CloseReports
+    on click ReportsShow go to LoadReports
+    on click ReportPending go to ApplyPending
+    on click ReportUpheld go to ApplyUpheld
+    on click ReportDismiss go to ApplyDismiss
+    on message go to HandleOpen
+    release parent
+    stop
+!! @hash a3ad027b
+!!!
+
+!! Build the fixed report cards once, before their action handlers are wired.
+!!
+!! Each card is reused as the admin changes the date range; the three decision buttons keep their handlers because the card is never rebuilt.
+BuildReportCards:
+    put 100 into MaxReportCards
+    set the elements of ReportCard to MaxReportCards
+    set the elements of ReportMeta to MaxReportCards
+    set the elements of ReportReason to MaxReportCards
+    set the elements of ReportStatus to MaxReportCards
+    set the elements of ReportActions to MaxReportCards
+    set the elements of ReportPending to MaxReportCards
+    set the elements of ReportUpheld to MaxReportCards
+    set the elements of ReportDismiss to MaxReportCards
+    put 0 into ReportIndex
+    while ReportIndex is less than MaxReportCards
+    begin
+        index ReportCard to ReportIndex
+        create ReportCard in ReportsList
+        set attribute `class` of ReportCard to `report-card`
+        set the style `display` of ReportCard to `none`
+        index ReportMeta to ReportIndex
+        create ReportMeta in ReportCard
+        set attribute `class` of ReportMeta to `report-meta`
+        index ReportReason to ReportIndex
+        create ReportReason in ReportCard
+        set attribute `class` of ReportReason to `report-reason`
+        index ReportStatus to ReportIndex
+        create ReportStatus in ReportCard
+        set attribute `class` of ReportStatus to `report-status`
+        index ReportActions to ReportIndex
+        create ReportActions in ReportCard
+        set attribute `class` of ReportActions to `report-actions`
+        index ReportPending to ReportIndex
+        create ReportPending in ReportActions
+        set attribute `class` of ReportPending to `report-action`
+        index ReportUpheld to ReportIndex
+        create ReportUpheld in ReportActions
+        set attribute `class` of ReportUpheld to `report-action`
+        index ReportDismiss to ReportIndex
+        create ReportDismiss in ReportActions
+        set attribute `class` of ReportDismiss to `report-action`
+        add 1 to ReportIndex
+    end
+    return
+!! @hash 519855f5
+!!!
+!! Open the admin-only Reports viewer.
+HandleOpen:
+    put the message into OpenMsg
+    put property `api` of OpenMsg into Api
+    put property `t` of OpenMsg into T
+    set the content of ReportsFeedback to ``
+    set the style `display` of ReportsOverlay to `flex`
+    gosub ApplyReportLabels
+    gosub LoadReports
+    clear DoneFlag
+    while not DoneFlag
+        wait 10 ticks
+    set the style `display` of ReportsOverlay to `none`
+    put `{}` into Result
+    send Result to sender
+    stop
+!! @hash fdc8c967
+!!!
+!! Close the Reports viewer.
+CloseReports:
+    set DoneFlag
+    stop
+!! @hash 44a02c71
+!!!
+!! Put the decision labels into the fixed cards for the current language.
+ApplyReportLabels:
+    put 0 into ReportIndex
+    while ReportIndex is less than MaxReportCards
+    begin
+        index ReportPending to ReportIndex
+        index ReportUpheld to ReportIndex
+        index ReportDismiss to ReportIndex
+        add 1 to ReportIndex
+    end
+    return
+!! @hash 5bf47753
+!!!
+
+!! Fetch reports for the date range, or the latest 100 when the boxes are empty.
+LoadReports:
+    put the content of ReportsFrom into ReportFromText
+    put the content of ReportsTo into ReportToText
+    put `/reports?start=` cat ReportFromText cat `&end=` cat ReportToText into ReportsPath
+    set Success
+    rest get ReportData from Api cat ReportsPath on failure clear Success
+    if not Success
+    begin
+        set the content of ReportsFeedback to property `reportActionFailed` of T
+        set the style `color` of ReportsFeedback to `#a12222`
+        return
+    end
+    put ReportData into ReportRows
+    set the content of ReportsFeedback to ``
+    gosub FillReports
+    return
+!! @hash 505d2977
+!!!
+!! Fill the fixed cards with the reports just fetched.
+FillReports:
+    put the json count of ReportRows into ReportCount
+    if ReportCount is 0
+        set the style `display` of ReportsEmpty to `block`
+    else
+        set the style `display` of ReportsEmpty to `none`
+    put 0 into ReportIndex
+    while ReportIndex is less than MaxReportCards
+    begin
+        index ReportCard to ReportIndex
+        if ReportIndex is less than ReportCount
+        begin
+            set the style `display` of ReportCard to `block`
+            put element ReportIndex of ReportRows into ReportRow
+            index ReportMeta to ReportIndex
+            set the content of ReportMeta to property `meta_html` of ReportRow
+            index ReportReason to ReportIndex
+            set the content of ReportReason to property `reason_html` of ReportRow
+            if property `status` of ReportRow is `open`
+                put property `reportStatusOpen` of T into ReportStatusText
+            else if property `status` of ReportRow is `pending`
+                put property `reportStatusPending` of T into ReportStatusText
+            else if property `status` of ReportRow is `upheld`
+                put property `reportStatusUpheld` of T into ReportStatusText
+            else
+                put property `reportStatusDismissed` of T into ReportStatusText
+            put property `created_at` of ReportRow into ReportDate
+            put left 10 of ReportDate into ReportDate
+            index ReportStatus to ReportIndex
+            set the content of ReportStatus to ReportStatusText cat ` — ` cat ReportDate
+            index ReportPending to ReportIndex
+            index ReportUpheld to ReportIndex
+            index ReportDismiss to ReportIndex
+            if property `status` of ReportRow is `open`
+            begin
+                set the style `display` of ReportPending to `inline-block`
+                set the style `display` of ReportUpheld to `inline-block`
+                set the style `display` of ReportDismiss to `inline-block`
+            end
+            else if property `status` of ReportRow is `pending`
+            begin
+                set the style `display` of ReportPending to `none`
+                set the style `display` of ReportUpheld to `inline-block`
+                set the style `display` of ReportDismiss to `inline-block`
+            end
+            else
+            begin
+                set the style `display` of ReportPending to `none`
+                set the style `display` of ReportUpheld to `none`
+                set the style `display` of ReportDismiss to `none`
+            end
+        end
+        else
+            set the style `display` of ReportCard to `none`
+        add 1 to ReportIndex
+    end
+    return
+!! @hash bd25f216
+!!!
+!! Remember which report a decision button belongs to.
+SelectReport:
+    if ReportIndex is less than ReportCount
+    begin
+        put element ReportIndex of ReportRows into ReportRow
+        put property `id` of ReportRow into ReportId
+    end
+    return
+!! @hash 6ddbf9ff
+!!!
+!! Apply the chosen decision and refresh the list.
+DoReportAction:
+    if ReportId is empty return
+    put `` into Payload
+    set property `action` of Payload to ReportAction
+    set Success
+    rest post Payload to Api cat `/reports/` cat ReportId cat `/action` on failure clear Success
+    if not Success
+    begin
+        set the content of ReportsFeedback to property `reportActionFailed` of T
+        set the style `color` of ReportsFeedback to `#a12222`
+        return
+    end
+    set the content of ReportsFeedback to property `reportUpdated` of T
+    set the style `color` of ReportsFeedback to `#2f6b2f`
+    gosub LoadReports
+    return
+!! @hash 3486222f
+!!!
+!! Suspend a reported pin pending investigation.
+ApplyPending:
+    put the index of ReportPending into ReportIndex
+    gosub SelectReport
+    put `pending` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash c8916513
+!!!
+!! Uphold the complaint and suspend the pin.
+ApplyUpheld:
+    put the index of ReportUpheld into ReportIndex
+    gosub SelectReport
+    put `upheld` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash b214b76b
+!!!
+!! Dismiss the complaint and restore the pin if this report suspended it.
+ApplyDismiss:
+    put the index of ReportDismiss into ReportIndex
+    gosub SelectReport
+    put `dismiss` into ReportAction
+    gosub DoReportAction
+    stop
+!! @hash f0c0e525
+!!!

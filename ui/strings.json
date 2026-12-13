@@ -225,7 +225,10 @@
   "openExisting": "Open existing",
   "addAnother": "Add another",
   "replaceContent": "Replace content",
-  "clusterTitle": "Pins here"
+  "clusterTitle": "Pins here",
+  "noContent": "Add some content before saving.",
+  "imageUrlPage": "This is a page, not an image. Upload the picture or use a direct image address.",
+  "imageUrlPhotos": "Google Photos share links are albums or pages, not image files. Use a direct image address from another public host, or download and upload the picture."
  },
  "fr": {
   "login": "Se connecter",
@@ -453,7 +456,10 @@
   "openExisting": "Ouvrir l’existante",
   "addAnother": "Ajouter une autre",
   "replaceContent": "Remplacer le contenu",
-  "clusterTitle": "Épingles ici"
+  "clusterTitle": "Épingles ici",
+  "noContent": "Ajoutez du contenu avant d’enregistrer.",
+  "imageUrlPage": "Ceci est une page, pas une image. Téléversez la photo ou utilisez une adresse d’image directe.",
+  "imageUrlPhotos": "Les liens de partage Google Photos sont des albums ou des pages, pas des fichiers image. Utilisez une adresse d’image directe d’un autre hébergeur public, ou téléchargez et téléversez la photo."
  },
  "de": {
   "login": "Anmelden",
@@ -681,7 +687,10 @@
   "openExisting": "Vorhandenen öffnen",
   "addAnother": "Weiteren hinzufügen",
   "replaceContent": "Inhalt ersetzen",
-  "clusterTitle": "Pins hier"
+  "clusterTitle": "Pins hier",
+  "noContent": "Fügen Sie vor dem Speichern Inhalt hinzu.",
+  "imageUrlPage": "Das ist eine Seite, kein Bild. Laden Sie das Bild hoch oder verwenden Sie eine direkte Bildadresse.",
+  "imageUrlPhotos": "Google-Photos-Freigabelinks sind Alben oder Seiten, keine Bilddateien. Verwenden Sie eine direkte Bildadresse eines anderen öffentlichen Hosts oder laden Sie das Bild herunter und hoch."
  },
  "it": {
   "login": "Accedi",
@@ -909,7 +918,10 @@
   "openExisting": "Apri esistente",
   "addAnother": "Aggiungi un altro",
   "replaceContent": "Sostituisci contenuto",
-  "clusterTitle": "Pin qui"
+  "clusterTitle": "Pin qui",
+  "noContent": "Aggiungi del contenuto prima di salvare.",
+  "imageUrlPage": "Questa è una pagina, non un’immagine. Carica la foto o usa un indirizzo immagine diretto.",
+  "imageUrlPhotos": "I link di condivisione di Google Foto sono album o pagine, non file immagine. Usa un indirizzo immagine diretto da un altro host pubblico, oppure scarica e carica la foto."
  },
  "es": {
   "login": "Iniciar sesión",
@@ -1137,7 +1149,10 @@
   "openExisting": "Abrir existente",
   "addAnother": "Añadir otro",
   "replaceContent": "Reemplazar contenido",
-  "clusterTitle": "Pines aquí"
+  "clusterTitle": "Pines aquí",
+  "noContent": "Añade algo de contenido antes de guardar.",
+  "imageUrlPage": "Esto es una página, no una imagen. Sube la foto o usa una dirección de imagen directa.",
+  "imageUrlPhotos": "Los enlaces para compartir de Google Fotos son álbumes o páginas, no archivos de imagen. Usa una dirección de imagen directa de otro sitio público, o descarga y sube la foto."
  },
  "pt": {
   "login": "Entrar",
@@ -1365,6 +1380,9 @@
   "openExisting": "Abrir existente",
   "addAnother": "Adicionar outro",
   "replaceContent": "Substituir conteúdo",
-  "clusterTitle": "Pins aqui"
+  "clusterTitle": "Pins aqui",
+  "noContent": "Adicione conteúdo antes de guardar.",
+  "imageUrlPage": "Isto é uma página, não uma imagem. Carregue a fotografia ou use um endereço de imagem direto.",
+  "imageUrlPhotos": "Os links de partilha do Google Fotos são álbuns ou páginas, não ficheiros de imagem. Use um endereço de imagem direto de outro serviço público, ou descarregue e carregue a fotografia."
  }
 }

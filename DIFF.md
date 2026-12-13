@@ -1,10 +1,12 @@
-# Rename the pin origin field
+# Inbox extraction backed out; Messages restored
 
-**Action:** back up the live database, deploy the API and restart it so the migration runs. The UI can stay as-is; it ignores the new field.
+**Action:** deploy and reload the UI. No API change.
 
-- The read-only `pins.api` boolean is replaced by `pins.origin`, a text field with current values `ui` and `api`. Text leaves room for future origins.
-- All existing pins default to `ui`; a pin created through `POST /v1/pins` with a token gets `api`; a site-created pin gets `ui`.
-- The migration also converts any development database that already has the short-lived `api` boolean, then removes that column when SQLite allows it.
-- The create body does not accept `origin`; sending it returns 422. The field is returned by pin summaries, details and public details.
-- Verified on a copy of the live backup: 309 pins, all `ui`. Pre-migration backup: `/srv/hotm/backups/hotm-20261213T173814Z-before-api.db`.
-- 91 API tests pass.
+- I attempted a Messages inbox module, but its setup/load boundary left the overlay unopened. I restored the working parent inbox code and removed the module.
+- Account, Viewer and Reports remain extracted modules.
+- `hotm-main.allspeak` is 4,676 lines; Account 570, Viewer 311, Reports 292.
+- Browser checks: Messages opens from the account bar and closes; a new pin with an image and Text row still saves.
+- 91 API tests pass; `asdoc-check` reports 0 errors with three stale `@verified` markers.
+- Cache version: `hotm-shell-v56`.
+
+The story panel/editor is still the remaining large boundary and needs the command/event design rather than a direct module send.

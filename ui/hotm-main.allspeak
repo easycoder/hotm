@@ -61,7 +61,6 @@
     input RowFile
     span RowUrlLabel
     input RowUrl
-    button RowUrlUse
     img RowPreview
     span RowAltLabel
     input RowAltInput
@@ -433,6 +432,19 @@
     variable Success
     variable Mine
     variable Private
+    module AccountModule
+    module ViewerModule
+    module ReportsModule
+    variable AccountModuleSrc
+    variable ViewerModuleSrc
+    variable ViewerMsg
+    variable ViewerResult
+    variable StoryError
+    variable ReportsModuleSrc
+    variable ReportsMsg
+    variable ReportsResult
+    variable AccountMsg
+    variable AccountResult
     variable AuthMode
     variable Args
     variable Arg
@@ -474,6 +486,14 @@
     variable RowMarkdown
     variable RowSrc
     variable RowSrcValue
+    variable RawRowUrl
+    variable UrlSchemeOk
+    variable DriveStart
+    variable DriveMarker
+    variable DriveRest
+    variable DriveSlash
+    variable DriveQuery
+    variable DriveFileId
     variable RowAlt
     variable RowWidth
     variable NewStyle
@@ -519,7 +539,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash a13bbf2f
+!! @hash 4b76b6bd
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -688,6 +708,17 @@
     attach PinMessageCancel to `pin-message-cancel`
 !! @hash b24a9adc
 !!!
+!! Load the Account module once; it parks on `on message`.
+    rest get AccountModuleSrc from `hotm-account.allspeak?v=1` on failure stop
+    run AccountModuleSrc as AccountModule
+    rest get ViewerModuleSrc from `hotm-viewer.allspeak?v=1` on failure stop
+    run ViewerModuleSrc as ViewerModule
+    rest get ReportsModuleSrc from `hotm-reports.allspeak?v=1` on failure stop
+    run ReportsModuleSrc as ReportsModule
+    attach StoryText to `story-text`
+    attach CopyIdButton to `copy-pin-id`
+!! @hash 7b901ee3
+!!!
 !! Read the API address from the deployment's own `config.json`.
 !!
 !! The UI and the API are different origins, so the address cannot be relative. A missing config falls back to the local service rather than leaving the page with no data.
@@ -721,9 +752,9 @@
         put `en` into Lang
         put property `en` of Strings into T
     end
-    if property `styleHeading1` of T is empty or property `source` of T is empty or property `sources` of T is empty or property `pinnedBy` of T is empty or property `yours` of T is empty or property `others` of T is empty or property `duplicateHeading` of T is empty or property `clusterTitle` of T is empty
+    if property `styleHeading1` of T is empty or property `source` of T is empty or property `sources` of T is empty or property `pinnedBy` of T is empty or property `yours` of T is empty or property `others` of T is empty or property `duplicateHeading` of T is empty or property `clusterTitle` of T is empty or property `noContent` of T is empty or property `imageUrlPage` of T is empty or property `imageUrlPhotos` of T is empty
     begin
-        rest get Strings from `strings.json?v=15` on failure put `` into Strings
+        rest get Strings from `strings.json?v=18` on failure put `` into Strings
         if Strings is not empty
         begin
             put property Lang of Strings into T
@@ -731,7 +762,8 @@
         end
     end
     set the default of LangSelect to Lang
-!! @hash fc377c27
+    gosub ClearStory
+!! @hash 03dce094
 !! @verified 3423488a
 !!!
 !! Build the tag filter and the editor's popular-tag list.
@@ -803,65 +835,6 @@
 !! Build the story panel's read, edit, delete and message controls.
 !!
 !! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The guide and message buttons sit with the story, while the action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
-    create StoryTitle in StoryHeader
-    set attribute `id` of StoryTitle to `story-title`
-    set the style of StoryTitle to `font-size:120%;font-weight:600;line-height:1.25;margin:0`
-    create StoryByline in StoryHeader
-    set attribute `id` of StoryByline to `story-byline`
-    set attribute `class` of StoryByline to `story-byline`
-    set the style `display` of StoryByline to `none`
-    create StoryIdLine in StoryHeader
-    set attribute `id` of StoryIdLine to `story-id-line`
-    set attribute `class` of StoryIdLine to `story-id-line`
-    set the style `display` of StoryIdLine to `none`
-    create StoryId in StoryIdLine
-    set attribute `id` of StoryId to `story-id`
-    set attribute `class` of StoryId to `story-id`
-    create CopyIdButton in StoryIdLine
-    set attribute `id` of CopyIdButton to `copy-pin-id`
-    set attribute `class` of CopyIdButton to `story-id-copy`
-    set the content of CopyIdButton to property `copy` of T
-    set attribute `aria-label` of CopyIdButton to property `copyPinId` of T
-    set attribute `title` of CopyIdButton to property `copyPinId` of T
-    create StorySource in StoryHeader
-    set attribute `id` of StorySource to `story-source`
-    set attribute `class` of StorySource to `story-source`
-    set the style `display` of StorySource to `none`
-    create StorySourceLabel in StorySource
-    set attribute `class` of StorySourceLabel to `story-source-label`
-    create StorySourceList in StorySource
-    set attribute `class` of StorySourceList to `story-source-list`
-    put 8 into MaxSources
-    set the elements of StorySourceLink to MaxSources
-    put 0 into SourceIndex
-    while SourceIndex is less than MaxSources
-    begin
-        index StorySourceLink to SourceIndex
-        create StorySourceLink in StorySourceList
-        set attribute `class` of StorySourceLink to `story-source-link`
-        set attribute `target` of StorySourceLink to `_blank`
-        set attribute `rel` of StorySourceLink to `noopener noreferrer`
-        set the style `display` of StorySourceLink to `none`
-        add 1 to SourceIndex
-    end
-    create StorySourceFallback in StorySource
-    set attribute `class` of StorySourceFallback to `story-source-link`
-    set attribute `target` of StorySourceFallback to `_blank`
-    set attribute `rel` of StorySourceFallback to `noopener noreferrer`
-    set the style `display` of StorySourceFallback to `none`
-    create StorySourceText in StorySource
-    set attribute `class` of StorySourceText to `story-source-text`
-    set the style `display` of StorySourceText to `none`
-    create StoryWarning in StoryHeader
-    set attribute `id` of StoryWarning to `story-warning`
-    set attribute `class` of StoryWarning to `story-warning`
-    set the content of StoryWarning to property `suspendedWarning` of T
-    set the style `display` of StoryWarning to `none`
-    create StoryText in StoryBody
-    set attribute `id` of StoryText to `story-text`
-    set the style of StoryText to `line-height:1.55;max-width:52em`
-    set the content of StoryTitle to `Here On The Map`
-    set the content of StoryText to property `tagline` of T
     create HelpButton in StoryBody
     set attribute `id` of HelpButton to `help-button`
     set attribute `class` of HelpButton to `story-help`
@@ -975,8 +948,9 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
+    gosub BuildInboxCards
     gosub BuildClusterRows
-!! @hash 59878b07
+!! @hash 13887692
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -1073,11 +1047,7 @@
     set the content of ThreadShowAll to property `showAll` of T
     set the content of ThreadReply to property `reply` of T
     set the content of ThreadClose to property `close` of T
-    gosub BuildInboxCards
-    gosub BuildReportCards
-    gosub BuildAccountTokenRows
-    on click AccountTokenRevoke go to RevokeApiToken
-!! @hash 72ab1b10
+!! @hash c2f8dcc5
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -1112,12 +1082,14 @@
     on click MessageClose go to CloseMessage
     on click MessageSend go to SendMessage
     on click MessagesButton go to OpenInbox
+    on click InboxClose go to CloseInbox
+    on click InboxOpen go to OpenThread
+    on click ThreadShowAll go to ShowAllThread
+    on click ThreadReply go to OpenReply
+    on click ThreadClose go to CloseThread
+    on click ReplySend go to SendReply
+    on click ReplyCancel go to CloseReply
     on click ReportsButton go to OpenReports
-    on click ReportsShow go to LoadReports
-    on click ReportsClose go to CloseReports
-    on click ReportPending go to ApplyPending
-    on click ReportUpheld go to ApplyUpheld
-    on click ReportDismiss go to ApplyDismiss
     on click ReportButton go to OpenReport
     on click CopyIdButton go to CopyPinId
     on click ManageButton go to ToggleManage
@@ -1129,24 +1101,10 @@
     on click ShowOnMapButton go to ShowPinOnMap
     on click ReportSend go to SendReport
     on click ReportCancel go to CloseReport
-    on click InboxClose go to CloseInbox
-    on click InboxOpen go to OpenThread
-    on click ThreadShowAll go to ShowAllThread
-    on click ThreadReply go to OpenReply
-    on click ThreadClose go to CloseThread
-    on click ReplySend go to SendReply
-    on click ReplyCancel go to CloseReply
     on click MessageOwnerButton go to OpenPinMessage
     on click PinMessageSend go to SendPinMessage
     on click PinMessageCancel go to ClosePinMessage
     on click AccountDetailsButton go to OpenAccountDetails
-    on click AccountClose go to CloseAccountDetails
-    on click AccountNameSave go to SaveName
-    on click AccountUsernameSave go to SaveUsername
-    on click AccountEmailSave go to SaveEmailChange
-    on click AccountPasswordSave go to SavePasswordChange
-    on click AccountTokenCreate go to CreateApiToken
-    on click AccountTokenCopy go to CopyApiToken
     on click CloseButton go to ClosePin
     on click EditButton go to StartEditFromManage
     on click DeleteButton go to DeleteFromManage
@@ -1156,7 +1114,7 @@
     on change RowStyle go to StyleChanged
     on change RowWidthSelect go to WidthChanged
     on change RowFile go to ImageChosen
-    on click RowUrlUse go to UseRowUrl
+    on change RowUrl go to UseRowUrl
     on click RowUp go to MoveRowUp
     on click RowDown go to MoveRowDown
     on click RowDelete go to DeleteRow
@@ -1170,7 +1128,7 @@
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
     on browser back go to RestoreHistory
-!! @hash eee24f6d
+!! @hash bfab15bd
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -1456,109 +1414,49 @@ FormatZoom:
 !! @hash 4cad471c
 !! @verified 4cad471c
 !!!
-!! Put the pin's title above the story.
+!! Ask the viewer module to paint a pin, a loading state, a fetch error or the map tagline.
 !!
-!! The author is no longer joined into the title with a dash; a separate byline carries it in a smaller, lighter style.
-SetStoryTitle:
-    set the content of StoryTitle to Title
-    gosub SetStoryByline
+!! The parent still owns the fetched Pin and the editor; the viewer module owns the title, byline, sources, warning and story text.
+RenderStory:
+    put `` into ViewerMsg
+    set property `mode` of ViewerMsg to `show`
+    set property `pin` of ViewerMsg to Pin
+    set property `t` of ViewerMsg to T
+    set property `admin` of ViewerMsg to IsAdmin
+    send ViewerMsg to ViewerModule and assign reply to ViewerResult
     return
-!! @hash fb0ff26d
+!! @hash 06c93ab2
 !!!
-!! Show "Pinned by: Name" under the title when the record has an author.
-!!
-!! An admin-owned pin arrives with an empty `author`, so the byline is hidden rather than leaving a dangling label.
-SetStoryByline:
-    if Author is empty
-    begin
-        set the style `display` of StoryByline to `none`
-        return
-    end
-    set the content of StoryByline to property `pinnedBy` of T cat `: ` cat Author
-    set the style `display` of StoryByline to `block`
+!! Clear the reader back to the map tagline.
+ClearStory:
+    put `` into ViewerMsg
+    set property `mode` of ViewerMsg to `clear`
+    set property `t` of ViewerMsg to T
+    set property `tagline` of ViewerMsg to property `tagline` of T
+    send ViewerMsg to ViewerModule and assign reply to ViewerResult
     return
-!! @hash 6d89d19e
+!! @hash 32e7eb1e
 !!!
-!! Show a pin's sources under its title when it has any.
-!!
-!! A structured `sources` list becomes one link per source, each opening in a new tab. An older pin with only the plain `source` field falls back to one link when it is an http(s) URL, or to plain text otherwise. The line is hidden when there is neither.
-SetStorySource:
-    if SourceCount is greater than 0
-    begin
-        gosub SetStorySourceLinks
-        return
-    end
-    if Source is empty
-    begin
-        set the style `display` of StorySource to `none`
-        return
-    end
-    put property `source` of T into SourceLabel
-    if SourceLabel is empty put `Source` into SourceLabel
-    set the content of StorySourceLabel to SourceLabel cat `: `
-    set the style `display` of StorySourceList to `none`
-    if Source starts with `http://` or Source starts with `https://`
-    begin
-        set attribute `href` of StorySourceFallback to Source
-        set the content of StorySourceFallback to Source
-        set the style `display` of StorySourceFallback to `inline`
-        set the style `display` of StorySourceText to `none`
-    end
-    else
-    begin
-        set the content of StorySourceText to Source
-        set the style `display` of StorySourceText to `inline`
-        set the style `display` of StorySourceFallback to `none`
-        remove attribute `href` of StorySourceFallback
-    end
-    set the style `display` of StorySource to `block`
+!! Show the loading title while the pin request runs.
+LoadingStory:
+    put `` into ViewerMsg
+    set property `mode` of ViewerMsg to `loading`
+    set property `t` of ViewerMsg to T
+    send ViewerMsg to ViewerModule and assign reply to ViewerResult
     return
-!! @hash faa14480
+!! @hash e67565a2
 !!!
-!! Fill the fixed link slots with the pin's named sources.
-!!
-!! The slots are created once so their links survive; unused slots are hidden. The singular label is used for one source and the plural for more.
-SetStorySourceLinks:
-    if SourceCount is 1
-        put property `source` of T into SourceLabel
-    else
-        put property `sources` of T into SourceLabel
-    if SourceLabel is empty put `Sources` into SourceLabel
-    set the content of StorySourceLabel to SourceLabel cat `: `
-    put 0 into SourceIndex
-    while SourceIndex is less than MaxSources
-    begin
-        index StorySourceLink to SourceIndex
-        if SourceIndex is less than SourceCount
-        begin
-            put item SourceIndex of PinSources into SourceItem
-            put property `name` of SourceItem into SourceName
-            put property `url` of SourceItem into SourceUrl
-            set attribute `href` of StorySourceLink to SourceUrl
-            set the content of StorySourceLink to SourceName
-            set the style `display` of StorySourceLink to `inline`
-        end
-        else
-            set the style `display` of StorySourceLink to `none`
-        add 1 to SourceIndex
-    end
-    set the style `display` of StorySourceList to `inline-flex`
-    set the style `display` of StorySourceFallback to `none`
-    set the style `display` of StorySourceText to `none`
-    set the style `display` of StorySource to `block`
+!! Show the fetch error under the cannot-reach title.
+ErrorStory:
+    put `` into ViewerMsg
+    set property `mode` of ViewerMsg to `error`
+    set property `t` of ViewerMsg to T
+    set property `error` of ViewerMsg to StoryError
+    send ViewerMsg to ViewerModule and assign reply to ViewerResult
     return
-!! @hash 55058474
+!! @hash 1575ea5b
 !!!
-!! Clear the source and byline under the title when a pin closes.
-ResetStorySource:
-    clear Source
-    clear PinSources
-    put 0 into SourceCount
-    set the style `display` of StorySource to `none`
-    set the style `display` of StoryByline to `none`
-    return
-!! @hash 2e18aa08
-!!!
+
 !! Trim one coordinate to five decimal places.
 !!
 !! The string is padded with zeros so a short value such as `46.5` still fills the five places, then sliced from the start through the fifth digit after the point. Truncating is enough here; the last digit is about a metre.
@@ -1869,9 +1767,7 @@ DoLogout:
     clear InboxUnread
     clear InboxThreads
     set the content of AccountButton to property `login` of T
-    gosub ResetStorySource
-    set the content of StoryTitle to `Here On The Map`
-    set the content of StoryText to property `tagline` of T
+    gosub ClearStory
     gosub HideFooter
     set the style `display` of EditForm to `none`
     set the style `display` of StoryText to `block`
@@ -1882,7 +1778,7 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash d6e5aa7a
+!! @hash 1ee8f64f
 !!!
 !! Register a new account, or claim a legacy one with the same email.
 !!
@@ -2155,7 +2051,6 @@ BuildRowEditor:
     set the elements of RowFile to MaxRows
     set the elements of RowUrlLabel to MaxRows
     set the elements of RowUrl to MaxRows
-    set the elements of RowUrlUse to MaxRows
     set the elements of RowPreview to MaxRows
     set the elements of RowAltLabel to MaxRows
     set the elements of RowAltInput to MaxRows
@@ -2252,10 +2147,6 @@ BuildRowEditor:
         set attribute `class` of RowUrl to `story-edit-url`
         set attribute `type` of RowUrl to `text`
         set attribute `placeholder` of RowUrl to property `imageUrlPlaceholder` of T
-        index RowUrlUse to RowIndex
-        create RowUrlUse in RowImageArea
-        set attribute `class` of RowUrlUse to `story-edit-action`
-        set the content of RowUrlUse to property `useImageUrl` of T
         index RowPreview to RowIndex
         create RowPreview in RowImageArea
         set attribute `class` of RowPreview to `story-edit-preview`
@@ -2316,7 +2207,7 @@ BuildRowEditor:
     end
     return
 
-!! @hash e047b411
+!! @hash 6b1af0ab
 !!!
 !! Name one option in a row's style chooser.
 SetStyleOption:
@@ -2470,6 +2361,11 @@ CollectRows:
         index RowMarkdown to Index
         index RowText to Index
         put RowText into RowMarkdown
+        index RowSrc to Index
+        index RowUrl to Index
+        put the content of RowUrl into RawRowUrl
+        put trim RawRowUrl into RawRowUrl
+        put RawRowUrl into RowSrc
         index RowAlt to Index
         index RowAltInput to Index
         put RowAltInput into RowAlt
@@ -2480,7 +2376,7 @@ CollectRows:
     end
     return
 
-!! @hash 55c5d5d0
+!! @hash 4d84d649
 !!!
 !! Fill every visible row from the arrays.
 RenderRows:
@@ -2823,15 +2719,71 @@ MoveRowDown:
 
 !! @hash 6f1c797a
 !!!
+!! Turn a Google Drive share page into its direct thumbnail address.
+!!
+!! `/file/d/<id>/...`, `/open?id=<id>` and query `id=<id>` forms are recognised. The helper leaves `ImageUrl` alone unless it finds an ID, and sets `DriveFileId` so callers can tell whether conversion happened. Google can change or block thumbnail addresses; the manual covers that limit.
+NormaliseImageUrl:
+    put `` into DriveFileId
+    put -1 into DriveStart
+    put position of `/file/d/` in ImageUrl into DriveMarker
+    if DriveMarker is greater than -1
+    begin
+        put DriveMarker into DriveStart
+        add 8 to DriveStart
+    end
+    else
+    begin
+        put position of `id=` in ImageUrl into DriveMarker
+        if DriveMarker is greater than -1
+        begin
+            put DriveMarker into DriveStart
+            add 3 to DriveStart
+        end
+    end
+    if DriveStart is less than 0 return
+    put from DriveStart of ImageUrl into DriveRest
+    put position of `/` in DriveRest into DriveSlash
+    put position of `?` in DriveRest into DriveQuery
+    if DriveSlash is less than 0 put length of DriveRest into DriveSlash
+    if DriveQuery is greater than -1 and DriveQuery is less than DriveSlash put DriveQuery into DriveSlash
+    put left DriveSlash of DriveRest into DriveFileId
+    if length of DriveFileId is less than 10
+    begin
+        put `` into DriveFileId
+        return
+    end
+    put `https://drive.google.com/thumbnail?id=` cat DriveFileId cat `&sz=w2000` into ImageUrl
+    return
+!! @hash 41145eed
+!!!
 !! A picture was chosen in one row: upload it and show it.
 !! Use a remote image link for a row.
 !!
 !! Only http(s) URLs are accepted; the bytes stay at the source and are not counted against the account's image storage.
 UseRowUrl:
-    put the index of RowUrlUse into RowIndex
+    put the index of RowUrl into RowIndex
     index RowUrl to RowIndex
     put the content of RowUrl into ImageUrl
     put trim ImageUrl into ImageUrl
+    if ImageUrl includes `photos.google.com/` or ImageUrl includes `photos.app.goo.gl/` or ImageUrl includes `goo.gl/photos/`
+    begin
+        index RowStatus to RowIndex
+        set the content of RowStatus to property `imageUrlPhotos` of T
+        set the style `display` of RowStatus to `inline`
+        stop
+    end
+    if ImageUrl includes `drive.google.com/file/` or ImageUrl includes `drive.google.com/open?id=`
+    begin
+        gosub NormaliseImageUrl
+        if DriveFileId is empty
+        begin
+            index RowStatus to RowIndex
+            set the content of RowStatus to property `imageUrlPage` of T
+            set the style `display` of RowStatus to `inline`
+            stop
+        end
+        set the content of RowUrl to ImageUrl
+    end
     if ImageUrl starts with `http://` or ImageUrl starts with `https://`
     begin
         index RowSrc to RowIndex
@@ -2847,7 +2799,7 @@ UseRowUrl:
     set the content of RowStatus to property `imageUrlInvalid` of T
     set the style `display` of RowStatus to `inline`
     stop
-!! @hash 6b7e254e
+!! @hash 70c993c2
 !!!
 !! Upload the chosen image and preview the result.
 ImageChosen:
@@ -3041,416 +2993,34 @@ MessageFailed:
     stop
 !! @hash 8d7ca2bd
 !!!
-!! Open the account dialog with the current details.
+!! Open the account dialog through its module, then keep the account bar in step.
 !!
-!! The username and email are refreshed from the account first, so a change made in another tab is visible. The password boxes start empty; the feedback lines start clean.
+!! The module owns the overlay and its API calls; the parent supplies the API address and strings, and receives the current identity when the dialog closes.
 OpenAccountDetails:
     if not LoggedIn stop
-    put `` into Me
-    rest get Me from Api cat `/auth/me` on failure put `` into Me
-    if Me is not empty
-    begin
-        put property `name` of Me into Name
-        put property `username` of Me into UserName
-        put property `email` of Me into UserEmail
-    end
-    set the content of AccountNameInput to Name
-    set the content of AccountUsernameInput to UserName
-    set the content of AccountEmailCurrent to UserEmail
-    set the content of AccountEmailNew to ``
-    set the content of AccountEmailPassword to ``
-    set the content of AccountPasswordCurrent to ``
-    set the content of AccountPasswordNew to ``
-    set the content of AccountPasswordNew2 to ``
-    set the content of AccountNameFeedback to ``
-    set the content of AccountUsernameFeedback to ``
-    set the content of AccountEmailFeedback to ``
-    set the content of AccountPasswordFeedback to ``
-    set the style `color` of AccountNameFeedback to `#a12222`
-    set the style `color` of AccountUsernameFeedback to `#a12222`
-    set the style `color` of AccountEmailFeedback to `#a12222`
-    set the style `color` of AccountPasswordFeedback to `#a12222`
-    set the content of AccountTokenName to ``
-    set the content of AccountTokenFeedback to ``
-    set the style `color` of AccountTokenFeedback to `#a12222`
-    set the content of AccountTokenSecret to ``
-    set the style `display` of AccountTokenSecretWrap to `none`
-    set the style `display` of AccountTokenList to `block`
-    gosub LoadUsage
-    gosub LoadApiTokens
-    set the style `display` of AccountOverlay to `flex`
-    stop
-!! @hash 8abdad02
-!!!
-!! Show the account's uploaded-image use against the free allowance.
-!!
-!! Remote image links add no stored bytes, so they do not appear here. Only files uploaded from the editor count towards the allowance and the per-account photograph cap. The tenths are rounded by adding half a megabyte before the integer divide.
-LoadUsage:
-    set Success
-    rest get Usage from Api cat `/auth/usage` on failure clear Success
-    if not Success return
-    put property `bytes` of Usage into UsedBytes
-    put property `limit_bytes` of Usage into LimitBytes
-    put property `photos` of Usage into PhotoCount
-    put property `photo_limit` of Usage into PhotoLimit
-    put UsedBytes into UsedTenths
-    multiply UsedTenths by 10
-    add 524288 to UsedTenths
-    divide UsedTenths by 1048576
-    divide UsedTenths by 10 giving UsedMB
-    put UsedTenths modulo 10 into MBPart
-    put UsedMB cat `.` cat MBPart into UsedText
-    divide LimitBytes by 1048576 giving LimitMB
-    if PhotoCount is 1
-        put property `photo` of T into PhotoWord
-    else
-        put property `photos` of T into PhotoWord
-    if PhotoLimit is greater than 0
-        put `(` cat PhotoCount cat ` ` cat property `of` of T cat ` ` cat PhotoLimit cat ` ` cat PhotoWord cat `)` into PhotoText
-    else
-        put `(` cat PhotoCount cat ` ` cat PhotoWord cat `)` into PhotoText
-    set the content of AccountUsageText to UsedText cat ` MB ` cat property `of` of T cat ` ` cat LimitMB cat ` MB ` cat property `used` of T cat ` ` cat PhotoText
-    return
-!! @hash 2a015331
-!!!
-!! Close the account dialog without changing anything.
-CloseAccountDetails:
-    set the style `display` of AccountOverlay to `none`
-    set the content of AccountTokenSecret to ``
-    set the style `display` of AccountTokenSecretWrap to `none`
-    set the content of AccountTokenFeedback to ``
-    stop
-!! @hash 6b7e2944
-!!!
-!! Load the signed-in account's tokens into the fixed rows.
-!!
-!! The list is newest first. Revoked tokens are shown with a Revoked note and no Revoke button; active tokens get a button. A failure leaves the previous list alone and reports the error in the token feedback line.
-LoadApiTokens:
-    set Success
-    rest get ApiTokens from Api cat `/auth/tokens` on failure clear Success
-    if not Success
-    begin
-        set the content of AccountTokenFeedback to property `tokenLoadFailed` of T
-        set the style `color` of AccountTokenFeedback to `#a12222`
-        return
-    end
-    put the json count of ApiTokens into ApiTokenCount
-    put 0 into ApiTokenIndex
-    while ApiTokenIndex is less than MaxApiTokens
-    begin
-        index AccountTokenRow to ApiTokenIndex
-        index AccountTokenInfo to ApiTokenIndex
-        index AccountTokenRevoke to ApiTokenIndex
-        if ApiTokenIndex is less than ApiTokenCount
-        begin
-            put element ApiTokenIndex of ApiTokens into ApiToken
-            put property `id` of ApiToken into ApiTokenId
-            put property `name` of ApiToken into ApiTokenName
-            put ApiTokenName cat ` · ` cat property `prefix` of ApiToken into ApiTokenText
-            if property `expires_at` of ApiToken is empty
-                put ApiTokenText cat newline cat property `tokenNever` of T into ApiTokenText
-            else
-                put ApiTokenText cat newline cat property `tokenExpires` of T cat `: ` cat property `expires_at` of ApiToken into ApiTokenText
-            if property `revoked` of ApiToken
-            begin
-                put ApiTokenText cat newline cat property `tokenRevokedLabel` of T into ApiTokenText
-                set the style `display` of AccountTokenRevoke to `none`
-            end
-            else
-            begin
-                set the style `display` of AccountTokenRevoke to `inline-block`
-            end
-            set the content of AccountTokenInfo to ApiTokenText
-            set property `token_id` of AccountTokenRow to ApiTokenId
-            set property `token_name` of AccountTokenRow to ApiTokenName
-            set the content of AccountTokenRevoke to property `tokenRevoke` of T
-            set the style `display` of AccountTokenRow to `flex`
-        end
-        else
-        begin
-            set the style `display` of AccountTokenRow to `none`
-            set property `token_id` of AccountTokenRow to ``
-            set property `token_name` of AccountTokenRow to ``
-        end
-        add 1 to ApiTokenIndex
-    end
-    if ApiTokenCount is 0
-    begin
-        set the style `display` of AccountTokenEmpty to `block`
-        set the style `display` of AccountTokenList to `none`
-    end
-    else
-    begin
-        set the style `display` of AccountTokenEmpty to `none`
-        set the style `display` of AccountTokenList to `block`
-    end
-    return
-!! @hash d725cf67
-!!!
-
-!! Create a personal access token and show its secret once.
-!!
-!! The secret is placed in the wrap above the list so it can be copied before the dialog closes. The list is refreshed after the create so the new token appears with its prefix and expiry.
-CreateApiToken:
-    put the content of AccountTokenName into ApiTokenName
-    put trim ApiTokenName into ApiTokenName
-    if ApiTokenName is empty
-    begin
-        set the content of AccountTokenFeedback to property `tokenNameRequired` of T
-        set the style `color` of AccountTokenFeedback to `#a12222`
-        stop
-    end
-    if the length of ApiTokenName is greater than 80
-    begin
-        set the content of AccountTokenFeedback to property `tokenNameTooLong` of T
-        set the style `color` of AccountTokenFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `name` of Payload to ApiTokenName
-    rest post Payload to Api cat `/auth/tokens` giving Created on failure go to TokenCreateFailed
-    put property `token` of Created into ApiTokenSecret
-    if the length of ApiTokenSecret is 0
-    begin
-        set the style `display` of AccountTokenSecretWrap to `none`
-        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
-        set the style `color` of AccountTokenFeedback to `#a12222`
-        stop
-    end
-    set the content of AccountTokenSecret to ApiTokenSecret
-    set the style `display` of AccountTokenSecretWrap to `block`
-    set the content of AccountTokenName to ``
-    set the content of AccountTokenFeedback to property `tokenCreated` of T
-    set the style `color` of AccountTokenFeedback to `#2f6b2f`
-    gosub LoadApiTokens
-    stop
-
-TokenCreateFailed:
-    if the error includes `429`
-        set the content of AccountTokenFeedback to property `tokenLimit` of T
-    else
-        set the content of AccountTokenFeedback to property `tokenCreateFailed` of T
-    set the style `color` of AccountTokenFeedback to `#a12222`
-    stop
-!! @hash 40c131c5
-!!!
-
-!! Copy the newly created token, the only time it is available in full.
-CopyApiToken:
-    if the length of ApiTokenSecret is 0 return
-    clipboard copy ApiTokenSecret
-    set the content of AccountTokenFeedback to property `tokenCopied` of T
-    set the style `color` of AccountTokenFeedback to `#2f6b2f`
-    return
-!! @hash 54620269
-!!!
-
-!! Revoke one token after a confirmation.
-!!
-!! A token belongs to this account; revoking it cuts off every script using it immediately. The row's id is stored when the list is rendered, so the button never has to parse the visible text.
-RevokeApiToken:
-    put the index of AccountTokenRevoke into ApiTokenIndex
-    index AccountTokenRow to ApiTokenIndex
-    put property `token_id` of AccountTokenRow into ApiTokenId
-    put property `token_name` of AccountTokenRow into ApiTokenName
-    if ApiTokenId is 0 stop
-    put property `tokenRevokeConfirm` of T into Prompt
-    if confirm Prompt
-    begin
-        put `` into Payload
-        rest post Payload to Api cat `/auth/tokens/` cat ApiTokenId cat `/revoke` giving ApiTokenResult on failure go to TokenRevokeFailed
-        set the content of AccountTokenFeedback to property `tokenRevoked` of T
-        set the style `color` of AccountTokenFeedback to `#2f6b2f`
-        gosub LoadApiTokens
-    end
-    stop
-
-TokenRevokeFailed:
-    set the content of AccountTokenFeedback to property `tokenRevokeFailed` of T
-    set the style `color` of AccountTokenFeedback to `#a12222`
-    stop
-!! @hash ef58829a
-!!!
-
-!! Change the display name shown on pins and in the account bar.
-SaveName:
-    put the content of AccountNameInput into NewName
-    put trim NewName into NewName
-    if NewName is empty
-    begin
-        set the content of AccountNameFeedback to property `nameRequired` of T
-        set the style `color` of AccountNameFeedback to `#a12222`
-        stop
-    end
-    if the length of NewName is greater than 80
-    begin
-        set the content of AccountNameFeedback to property `nameTooLong` of T
-        set the style `color` of AccountNameFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `name` of Payload to NewName
-    rest post Payload to Api cat `/auth/name` giving User on failure go to NameChangeFailed
-    put property `name` of User into Name
+    put `` into AccountMsg
+    set property `api` of AccountMsg to Api
+    set property `t` of AccountMsg to T
+    send AccountMsg to AccountModule and assign reply to AccountResult
+    if AccountResult is empty stop
+    if property `name` of AccountResult is not empty
+        put property `name` of AccountResult into Name
+    if property `username` of AccountResult is not empty
+        put property `username` of AccountResult into UserName
+    if property `email` of AccountResult is not empty
+        put property `email` of AccountResult into UserEmail
     set the content of AccountName to Name
-    set the content of AccountNameInput to Name
-    set the content of AccountNameFeedback to property `nameSaved` of T
-    set the style `color` of AccountNameFeedback to `#2f6b2f`
-    stop
-
-NameChangeFailed:
-    set the content of AccountNameFeedback to property `detailsFailed` of T
-    set the style `color` of AccountNameFeedback to `#a12222`
-    stop
-!! @hash 2875b7a9
-!!!
-!! Change the username, keeping the account bar in step.
-!!
-!! A duplicate is reported as a taken name; any other failure is left general so the API's wording does not leak into a translated screen.
-SaveUsername:
-    put the content of AccountUsernameInput into UsernameText
-    put trim UsernameText into UsernameText
-    put lowercase UsernameText into UsernameText
-    if the length of UsernameText is less than 3 or the length of UsernameText is greater than 24
-    begin
-        set the content of AccountUsernameFeedback to property `usernameInvalid` of T
-        set the style `color` of AccountUsernameFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `username` of Payload to UsernameText
-    rest post Payload to Api cat `/auth/username` giving User on failure go to UsernameChangeFailed
-    put property `username` of User into UserName
+    set the style `display` of AccountName to `inline`
     set the content of AccountHandle to `@` cat UserName
-    set the content of AccountUsernameInput to UserName
-    set the content of AccountUsernameFeedback to property `usernameSaved` of T
-    set the style `color` of AccountUsernameFeedback to `#2f6b2f`
+    set the style `display` of AccountHandle to `inline`
     stop
-
-UsernameChangeFailed:
-    if the error includes `409`
-        set the content of AccountUsernameFeedback to property `usernameTaken` of T
-    else
-        set the content of AccountUsernameFeedback to property `detailsFailed` of T
-    set the style `color` of AccountUsernameFeedback to `#a12222`
-    stop
-!! @hash bab0bfaf
+!! @hash 087a3ab1
 !!!
-!! Ask for a new email address; the change happens only when its link is opened.
-!!
-!! The current password is required, so a borrowed session cannot quietly move the account to another address.
-SaveEmailChange:
-    put the content of AccountEmailNew into NewEmail
-    put trim NewEmail into NewEmail
-    put lowercase NewEmail into NewEmail
-    put the content of AccountEmailPassword into CurrentPassword
-    if NewEmail is empty
-    begin
-        set the content of AccountEmailFeedback to property `emailRequired` of T
-        set the style `color` of AccountEmailFeedback to `#a12222`
-        stop
-    end
-    if CurrentPassword is empty
-    begin
-        set the content of AccountEmailFeedback to property `currentPasswordRequired` of T
-        set the style `color` of AccountEmailFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `email` of Payload to NewEmail
-    set property `password` of Payload to CurrentPassword
-    rest post Payload to Api cat `/auth/email` on failure go to EmailChangeFailed
-    set the content of AccountEmailFeedback to property `emailConfirmSent` of T
-    set the style `color` of AccountEmailFeedback to `#2f6b2f`
-    set the content of AccountEmailNew to ``
-    set the content of AccountEmailPassword to ``
-    stop
-
-EmailChangeFailed:
-    if the error includes `403`
-        set the content of AccountEmailFeedback to property `currentPasswordWrong` of T
-    else if the error includes `409`
-        set the content of AccountEmailFeedback to property `emailTaken` of T
-    else
-        set the content of AccountEmailFeedback to property `detailsFailed` of T
-    set the style `color` of AccountEmailFeedback to `#a12222`
-    stop
-!! @hash 7e933f93
-!!!
-!! Change the password, checking the current one and the confirmation first.
-SavePasswordChange:
-    put the content of AccountPasswordCurrent into CurrentPassword
-    put the content of AccountPasswordNew into NewPassword
-    put the content of AccountPasswordNew2 into NewPassword2
-    if CurrentPassword is empty
-    begin
-        set the content of AccountPasswordFeedback to property `currentPasswordRequired` of T
-        set the style `color` of AccountPasswordFeedback to `#a12222`
-        stop
-    end
-    if the length of NewPassword is less than 8
-    begin
-        set the content of AccountPasswordFeedback to property `passwordShort` of T
-        set the style `color` of AccountPasswordFeedback to `#a12222`
-        stop
-    end
-    if NewPassword is not NewPassword2
-    begin
-        set the content of AccountPasswordFeedback to property `passwordMismatch` of T
-        set the style `color` of AccountPasswordFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `current_password` of Payload to CurrentPassword
-    set property `new_password` of Payload to NewPassword
-    rest post Payload to Api cat `/auth/password` on failure go to PasswordChangeFailed
-    set the content of AccountPasswordFeedback to property `passwordSaved` of T
-    set the style `color` of AccountPasswordFeedback to `#2f6b2f`
-    set the content of AccountPasswordCurrent to ``
-    set the content of AccountPasswordNew to ``
-    set the content of AccountPasswordNew2 to ``
-    stop
-
-PasswordChangeFailed:
-    if the error includes `403`
-        set the content of AccountPasswordFeedback to property `currentPasswordWrong` of T
-    else
-        set the content of AccountPasswordFeedback to property `detailsFailed` of T
-    set the style `color` of AccountPasswordFeedback to `#a12222`
-    stop
-!! @hash 428bbdfd
-!!!
-!! Build the fixed token rows once, so each Revoke button keeps its click handler.
-!!
-!! The account's token list can hold at most 20 active tokens, so 20 slots are enough. Each row keeps the token id and name as properties; opening the Account dialog fills and hides the rows.
-BuildAccountTokenRows:
-    put 20 into MaxApiTokens
-    set the elements of AccountTokenRow to MaxApiTokens
-    set the elements of AccountTokenInfo to MaxApiTokens
-    set the elements of AccountTokenRevoke to MaxApiTokens
-    put 0 into ApiTokenIndex
-    while ApiTokenIndex is less than MaxApiTokens
-    begin
-        index AccountTokenRow to ApiTokenIndex
-        create AccountTokenRow in AccountTokenList
-        set attribute `class` of AccountTokenRow to `account-token-row`
-        set the style `display` of AccountTokenRow to `none`
-        index AccountTokenInfo to ApiTokenIndex
-        create AccountTokenInfo in AccountTokenRow
-        set attribute `class` of AccountTokenInfo to `account-token-info`
-        index AccountTokenRevoke to ApiTokenIndex
-        create AccountTokenRevoke in AccountTokenRow
-        set attribute `class` of AccountTokenRevoke to `account-token-revoke`
-        set the content of AccountTokenRevoke to property `tokenRevoke` of T
-        add 1 to ApiTokenIndex
-    end
-    return
-!! @hash ece16f3e
-!!!
-
 !! Build the fixed inbox cards once, before their click handlers are wired.
 !!
 !! Each card keeps its elements for the life of the page; opening the inbox only fills and hides them. That keeps the Reply buttons' handlers attached across refreshes.
+!! Open Messages through its module.
+!! Refresh the Messages button count without opening the dialog.
 BuildInboxCards:
     put 50 into MaxInboxCards
     set the elements of InboxCard to MaxInboxCards
@@ -4011,6 +3581,8 @@ SendReport:
 !! Open the message dialog for the pin's owner.
 !!
 !! A signed-out reader is invited to register; the pin dialog waits until they have an account and are signed in. The recipient is the pin's display name, never a username or email.
+
+!! Open the report dialog for the selected pin.
 OpenPinMessage:
     if Selected is empty stop
     if not LoggedIn
@@ -4037,7 +3609,7 @@ OpenPinMessage:
     set the content of PinMessageCancel to property `cancel` of T
     set the style `display` of PinMessageOverlay to `flex`
     stop
-!! @hash 6d388d91
+!! @hash 984eed38
 !!!
 !! Close the pin message dialog.
 ClosePinMessage:
@@ -4157,12 +3729,7 @@ FinishMove:
     clear PinIdText
     clear Suspended
     clear CanEdit
-    gosub ResetStorySource
-    set the style `display` of StoryIdLine to `none`
-    set the style `display` of StoryWarning to `none`
-    set the content of StoryTitle to `Here On The Map`
-    set the content of StoryText to property `tagline` of T
-    set the style `display` of StoryText to `block`
+    gosub ClearStory
     set the style `display` of EditForm to `none`
     set the content of EditorMessage to ``
     gosub HideFooter
@@ -4173,7 +3740,7 @@ FinishMove:
     update Map
     fork to ScanPins
     stop
-!! @hash b128ba1a
+!! @hash dab3607d
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:
@@ -4187,18 +3754,14 @@ CancelMove:
     clear Selected
     clear Mine
     clear PinIdText
-    gosub ResetStorySource
-    set the style `display` of StoryIdLine to `none`
-    set the content of StoryTitle to `Here On The Map`
-    set the content of StoryText to property `tagline` of T
-    set the style `display` of StoryText to `block`
+    gosub ClearStory
     set the style `display` of EditForm to `none`
     set the content of EditorMessage to ``
     gosub HideFooter
     show Map
     fork to ScanPins
     stop
-!! @hash 076bd3af
+!! @hash f431e0b7
 !!!
 !! Close the story and centre the map on the pin without changing its zoom.
 ShowPinOnMap:
@@ -4330,11 +3893,7 @@ ClosePinView:
     clear Selected
     clear Mine
     clear PinIdText
-    gosub ResetStorySource
-    set the style `display` of StoryIdLine to `none`
-    set the content of StoryTitle to `Here On The Map`
-    set the content of StoryText to property `tagline` of T
-    set the style `display` of StoryText to `block`
+    gosub ClearStory
     set the style `display` of EditForm to `none`
     set the content of EditorMessage to ``
     remove attribute `class` of Page
@@ -4343,7 +3902,7 @@ ClosePinView:
     gosub HideFooter
     show Map
     stop
-!! @hash 41df0b26
+!! @hash f9f23f33
 !!!
 !! Handle a tap on a marker.
 !!
@@ -4394,24 +3953,19 @@ LoadSelected:
     set the style `display` of MessageButton to `none`
     clear Mine
     clear Author
-    gosub ResetStorySource
     gosub HideFooter
-    set the content of StoryTitle to property `loading` of T
-    set the content of StoryText to ``
     clear PinLatitude
     clear PinLongitude
     clear PinZoom
     clear Suspended
     clear CanEdit
-    set the style `display` of StoryIdLine to `none`
-    set the style `display` of StoryWarning to `none`
     set the style `display` of EditForm to `none`
-    set the style `display` of StoryText to `block`
+    gosub LoadingStory
     put Api cat `/pins/` cat Selected into Url
     rest get Pin from Url or
     begin
-        set the content of StoryTitle to property `cannotReach` of T
-        set the content of StoryText to the error
+        put the error into StoryError
+        gosub ErrorStory
         gosub ShowReadFooter
         stop
     end
@@ -4435,27 +3989,7 @@ LoadSelected:
     put property `suspended` of Pin into Suspended
     put property `can_edit` of Pin into CanEdit
     put Selected into PinIdText
-    if Mine
-        set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText cat ` · ` cat property `zoom` of T cat ` ` cat PinZoom
-    else
-        set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
-    set the content of CopyIdButton to property `copy` of T
-    set the style `display` of StoryIdLine to `flex`
-    if Suspended
-    begin
-        if IsAdmin
-            set the content of StoryWarning to property `suspendedWarningAdmin` of T
-        else
-            set the content of StoryWarning to property `suspendedWarning` of T
-        set the style `display` of StoryWarning to `block`
-    end
-    gosub SetStoryTitle
-    gosub SetStorySource
-    remove attribute `data-markdown` of StoryText
-    if StoryHTML is empty
-        set the content of StoryText to property `noStory` of T
-    else
-        set the content of StoryText to StoryHTML
+    gosub RenderStory
     gosub ShowReadFooter
     if EditAfterLoad
     begin
@@ -4463,7 +3997,7 @@ LoadSelected:
         go to StartEdit
     end
     stop
-!! @hash ade95f79
+!! @hash 3f5ec773
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -4542,6 +4076,52 @@ SavePin:
         stop
     end
     gosub CollectRows
+    gosub BuildRows
+    if the json count of RowsPayload is 0
+    begin
+        set the content of EditorMessage to property `noContent` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
+    put `` into Payload
+    set property `title` of Payload to Title
+    set property `private` of Payload to Private
+    set property `tags` of Payload to TagText
+    set property `rows` of Payload to RowsPayload
+    set Success
+    rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
+    if not Success
+    begin
+        set the content of EditorMessage to property `saveFailed` of T cat ` ` cat property `tryAgain` of T
+        set the style `display` of EditorMessage to `block`
+        stop
+    end
+    put Pin into EditorPin
+    put property `title` of Pin into Title
+    put property `source` of Pin into Source
+    put property `sources` of Pin into PinSources
+    if PinSources is empty
+        put 0 into SourceCount
+    else
+        put the json count of PinSources into SourceCount
+    put property `story` of Pin into Story
+    put property `story_html` of Pin into StoryHTML
+    put property `story_format` of Pin into StoryFormat
+    put property `private` of Pin into Private
+    gosub RenderStory
+    set the content of EditorMessage to ``
+    set the style `display` of EditorMessage to `none`
+    set the style `display` of EditForm to `none`
+    set the style `display` of StoryText to `block`
+    set attribute `class` of Page to `viewing`
+    gosub ShowReadFooter
+    go to QueueScan
+    stop
+!! @hash 99e2a805
+!!!
+
+!! Build the typed rows from the editor arrays.
+BuildRows:
     set RowsPayload to array
     put 0 into Index
     while Index is less than RowCount
@@ -4598,6 +4178,89 @@ SavePin:
         begin
             put NewStyle into NewLayout
             replace `image-` with `` in NewLayout
+            index RowUrl to Index
+            put the content of RowUrl into RawRowUrl
+            put trim RawRowUrl into RawRowUrl
+            if RawRowUrl includes `photos.google.com/` or RawRowUrl includes `photos.app.goo.gl/` or RawRowUrl includes `goo.gl/photos/`
+            begin
+                set the content of EditorMessage to property `imageUrlPhotos` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+            end
+            if RawRowUrl includes `drive.google.com/file/` or RawRowUrl includes `drive.google.com/open?id=`
+            begin
+                put RawRowUrl into ImageUrl
+                gosub NormaliseImageUrl
+                if DriveFileId is not empty
+                begin
+                    put ImageUrl into RawRowUrl
+                    put ImageUrl into Url
+                    index RowSrc to Index
+                    put Url into RowSrc
+                    set the content of RowUrl to ImageUrl
+                end
+            end
+            if RawRowUrl is not empty
+            begin
+                if RawRowUrl includes `drive.google.com/file/` or RawRowUrl includes `drive.google.com/open?id=`
+                begin
+                    set the content of EditorMessage to property `imageUrlPage` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+                if RawRowUrl starts with `http://` or RawRowUrl starts with `https://`
+                    put 0 into UrlSchemeOk
+                else
+                begin
+                    set the content of EditorMessage to property `imageUrlInvalid` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+            end
+            if Url is not empty
+            begin
+                if Url includes `photos.google.com/` or Url includes `photos.app.goo.gl/` or Url includes `goo.gl/photos/`
+                begin
+                    set the content of EditorMessage to property `imageUrlPhotos` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+                if Url includes `drive.google.com/file/` or Url includes `drive.google.com/open?id=`
+                begin
+                    set the content of EditorMessage to property `imageUrlPage` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+                if Url starts with `http://` or Url starts with `https://`
+                    put 0 into UrlSchemeOk
+                else
+                begin
+                    set the content of EditorMessage to property `imageUrlInvalid` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+            end
+            if Url is empty and RawRowUrl is not empty
+            begin
+                if RawRowUrl starts with `http://` or RawRowUrl starts with `https://`
+                begin
+                    put RawRowUrl into Url
+                    index RowSrc to Index
+                    put Url into RowSrc
+                end
+                else
+                begin
+                    set the content of EditorMessage to property `imageUrlInvalid` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+                end
+            end
+            if Url is empty and RowAltValue is not empty
+            begin
+                set the content of EditorMessage to property `imageUrlInvalid` of T
+            set the style `display` of EditorMessage to `block`
+            stop
+            end
             if Url is not empty
             begin
                 set property `format` of RowPayload to `image`
@@ -4620,44 +4283,13 @@ SavePin:
         end
         add 1 to Index
     end
-    put `` into Payload
-    set property `title` of Payload to Title
-    set property `private` of Payload to Private
-    set property `tags` of Payload to TagText
-    set property `rows` of Payload to RowsPayload
-    set Success
-    rest post Payload to Api cat `/pins/` cat Selected cat `/update` giving Pin on failure clear Success
-    if not Success
-    begin
-        set the content of EditorMessage to property `saveFailed` of T cat ` ` cat property `tryAgain` of T
-        set the style `display` of EditorMessage to `block`
-        stop
-    end
-    put Pin into EditorPin
-    put property `title` of Pin into Title
-    put property `source` of Pin into Source
-    put property `sources` of Pin into PinSources
-    if PinSources is empty
-        put 0 into SourceCount
-    else
-        put the json count of PinSources into SourceCount
-    put property `story` of Pin into Story
-    put property `story_html` of Pin into StoryHTML
-    put property `story_format` of Pin into StoryFormat
-    put property `private` of Pin into Private
-    gosub SetStoryTitle
-    gosub SetStorySource
-    remove attribute `data-markdown` of StoryText
-    set the content of StoryText to StoryHTML
-    set the content of EditorMessage to ``
-    set the style `display` of EditorMessage to `none`
-    set the style `display` of EditForm to `none`
-    set the style `display` of StoryText to `block`
-    set attribute `class` of Page to `viewing`
-    gosub ShowReadFooter
-    go to QueueScan
-    stop
+    return
+!! @hash 6f9a38ed
+!!!
 
+!! Delete the selected pin after confirmation.
+!!
+!! The API call and the return to the map stay here; the editor's save path uses BuildRows above.
 DeletePin:
     if not LoggedIn stop
     if not CanEdit stop
@@ -4668,23 +4300,19 @@ DeletePin:
         rest post to Api cat `/pins/` cat Selected cat `/delete` on failure clear Success
         if not Success
         begin
-            set the content of StoryTitle to property `deleteFailed` of T
-            set the content of StoryText to property `tryAgain` of T
+            put property `tryAgain` of T into StoryError
+            gosub ErrorStory
             stop
         end
-        set the content of StoryTitle to `Here On The Map`
-        set the content of StoryText to property `deleted` of T
         gosub HideFooter
         clear PinIdText
         clear PinZoom
         clear Suspended
         clear CanEdit
         gosub ReplaceBaseHistory
-        gosub ResetStorySource
-        set the style `display` of StoryIdLine to `none`
-        set the style `display` of StoryWarning to `none`
+        gosub ClearStory
         set the style `display` of EditForm to `none`
-        set the style `display` of StoryText to `block`
+        set the content of StoryText to property `deleted` of T
         remove attribute `class` of Page
         set the style `display` of HelpButton to `inline-block`
         set the style `display` of MessageButton to `inline-block`
@@ -4693,7 +4321,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash 2b14152d
+!! @hash 2f15c3ad
 !!!
 !! Build the fixed rows for the cluster picker once.
 !!
@@ -4861,8 +4489,8 @@ NewPin:
     rest post Payload to Api cat `/pins/check` giving DuplicateCheck on failure clear Success
     if not Success
     begin
-        set the content of StoryTitle to property `createFailed` of T
-        set the content of StoryText to property `tryAgain` of T
+        put property `tryAgain` of T into StoryError
+        gosub ErrorStory
         stop
     end
     if property `near_duplicate` of DuplicateCheck
@@ -4886,8 +4514,8 @@ CreatePinNow:
     rest post Payload to Api cat `/pins` giving Pin on failure clear Success
     if not Success
     begin
-        set the content of StoryTitle to property `createFailed` of T
-        set the content of StoryText to property `tryAgain` of T
+        put property `tryAgain` of T into StoryError
+        gosub ErrorStory
         stop
     end
     put Pin into EditorPin
@@ -4906,13 +4534,11 @@ CreatePinNow:
     put property `private` of Pin into Private
     put property `can_edit` of Pin into CanEdit
     set Mine
-    gosub SetStoryTitle
-    gosub SetStorySource
-    set the content of StoryText to property `writeStory` of T
+    gosub RenderStory
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash a5008094
+!! @hash e5856d55
 !! @verified 4917f874
 !!!
 !! Fetch the tags for the current viewport and refill the filter chips.
@@ -4983,8 +4609,8 @@ ScanPins:
         set the style `display` of MoreButton to `none`
         rest get Results from Url or
         begin
-            set the content of StoryTitle to property `cannotReach` of T
-            set the content of StoryText to the error
+            put the error into StoryError
+            gosub ErrorStory
             clear Scanning
             stop
         end
@@ -5045,6 +4671,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash 1f628c0f
+!! @hash 91c4a3ee
 !! @verified b9abb967
 !!!

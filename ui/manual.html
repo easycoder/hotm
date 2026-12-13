@@ -152,19 +152,49 @@
 
         <section id="pictures">
             <h2>5. Add pictures</h2>
+            <p><strong>You do not have to upload.</strong> A public direct image link uses no server storage, counts towards no upload limit, and is the better choice when the picture already lives somewhere public.</p>
             <ul>
                 <li>Open an <strong>Image</strong> row.</li>
-                <li>Tap <strong>Choose file</strong> and pick a picture from your phone or computer.</li>
-                <li>You can upload up to 50 photographs per account. An uploaded picture counts when you add it, even if you later delete the pin.</li>
-                <li>Or paste a <strong>direct image link</strong> into the link box and tap <strong>Use link</strong>. The picture stays where it is, uses no image storage, and does not count towards the 50.</li>
-                <li>The app makes the picture smaller for you. This is quicker and safer.</li>
-                <li>Add a description. Say what the picture shows.</li>
+                <li>Paste a <strong>direct image link</strong> into the link box. It is applied when you leave the box or tap <strong>Save</strong>; there is no separate button.</li>
+                <li>The picture stays at its source, so it uses no image storage and does not count towards the 50.</li>
+                <li>Paste the image address itself — usually the address that ends in <code>.jpg</code>, <code>.png</code> or <code>.webp</code> — not the page that contains it and not HTML <code>&lt;img&gt;</code> code. On most sites, right-click the picture and choose <strong>Copy image address</strong>.</li>
+                <li>If you see a generic image icon, the address is not a direct image file, the file is private, or the site blocks hotlinking. Try another public source, or upload the file.</li>
                 <li>Choose a width if you want the picture smaller or bigger.</li>
+                <li>Add a description. Say what the picture shows. The description is for screen readers; to put words under a full-width picture, add a separate <strong>Text</strong> row.</li>
                 <li>Wait for the picture to appear. Then tap <strong>Save</strong>.</li>
+            </ul>
+
+            <h3>Google Drive and Google Photos</h3>
+            <p>A Drive or Photos <strong>share link</strong> is a page, not an image. Making the file “anyone with the link” does not change that. For a Drive link, the editor now recognises the common `/file/d/FILE_ID/…` and `/open?id=FILE_ID` forms and replaces the page with its direct thumbnail automatically; the field shows the converted address. If it does not, use the file’s <strong>file ID</strong> in one of these addresses:</p>
+            <ol>
+                <li>In Google Drive, right-click the picture, choose <strong>Share</strong>, set <strong>General access</strong> to <strong>Anyone with the link</strong>, and leave the role as <strong>Viewer</strong>.</li>
+                <li>Copy the share link. It looks like <code>https://drive.google.com/file/d/<strong>FILE_ID</strong>/view</code>.</li>
+                <li>Keep only the <code>FILE_ID</code> part; the editor usually does this for you, or build one of these addresses:
+                    <pre><code>https://drive.google.com/thumbnail?id=FILE_ID&amp;sz=w2000
+https://lh3.googleusercontent.com/d/FILE_ID=w2000</code></pre>
+                </li>
+                <li>Paste that direct address into the image row. Do not paste the <code>/view</code> page address.</li>
+            </ol>
+            <p>Google can change or block these addresses without notice. If the picture still does not appear, use another public source or upload it. The app rejects a Drive page address with “This is a page, not an image” rather than storing a broken picture.</p>
+
+            <h3>Google Photos</h3>
+            <p>Google Photos is different: a share link is an album or a page, not a single image file. There is no reliable file ID to turn into a thumbnail. A direct <code>lh3.googleusercontent.com</code> image address may work while the photo is public, but it can expire or change and is not a durable link. Google Photos pages are generally not embeddable in an iframe either.</p>
+            <p>For a picture in Google Photos, use another public host that gives a direct image address, or download the picture and upload it. The app rejects <code>photos.app.goo.gl</code> and <code>photos.google.com</code> share links with a Photos-specific message rather than saving a broken image.</p>
+
+            <h3>If you upload instead</h3>
+            <ul>
+                <li>Tap <strong>Choose file</strong> and pick a picture from your phone or computer.</li>
+                <li>You can upload up to 50 photographs per account. An uploaded picture counts when you add it, even if you later delete the pin, and it uses the server’s storage.</li>
+                <li>The app makes an uploaded picture smaller for you.</li>
             </ul>
             <div class="note">
                 <p>A description helps people who cannot see the picture. It also helps if the picture does not load.</p>
             </div>
+
+            <h3>Where to keep pictures</h3>
+            <p>The most durable place is <strong>your own website or storage you control</strong>, served over HTTPS with a direct image address. You keep the file and the address stable, and there is no hotlink limit or account closure to work around.</p>
+            <p>Free image hosts are not a long-term guarantee. Some block hotlinking, add watermarks, delete inactive images or change their addresses. Google Drive and Google Photos are useful for sharing a file with a person, but they are not reliable image hosts: a Drive share page is not an image, and a Photos share link is an album or page. Treat any free host as temporary and check its terms before relying on it for pins.</p>
+            <p>If a picture that used to load stops appearing, please use <strong>Message admin</strong> under the map and include the pin id or title and the image description. Reports help identify hosts that have blocked or removed an image.</p>
         </section>
 
         <section id="tags">

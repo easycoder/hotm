@@ -1,0 +1,311 @@
+!! Pin-viewer renderer. Owns the story title, byline, sources, warning and story text.
+!!
+!! The parent fetches the pin and sends `{mode, pin, t, tagline, error}`. This module paints the reader half of StoryPanel; the footer, editor and row editor stay in the parent until the editor slice. A message gets a small status reply so the parent can wait for the paint.
+
+    script HotmViewer
+
+    div StoryHeader
+    div StoryBody
+    div StoryTitle
+    div StoryByline
+    div StoryIdLine
+    span StoryId
+    button CopyIdButton
+    div StorySource
+    span StorySourceLabel
+    div StorySourceList
+    a StorySourceLink
+    a StorySourceFallback
+    span StorySourceText
+    div StoryWarning
+    div StoryText
+
+    variable OpenMsg
+    variable Result
+    variable Mode
+    variable Pin
+    variable T
+    variable IsAdmin
+    variable Title
+    variable Author
+    variable Source
+    variable PinSources
+    variable SourceCount
+    variable MaxSources
+    variable SourceIndex
+    variable SourceItem
+    variable SourceName
+    variable SourceUrl
+    variable SourceLabel
+    variable StoryHTML
+    variable PinIdText
+    variable PinZoom
+    variable Mine
+    variable Suspended
+    variable ErrorText
+    variable Tagline
+!! @hash ff41a673
+!!!
+
+!! Build the reader elements and their fixed source-link slots once.
+    attach StoryHeader to `story-header`
+    attach StoryBody to `story-body`
+    create StoryTitle in StoryHeader
+    set attribute `id` of StoryTitle to `story-title`
+    set the style of StoryTitle to `font-size:120%;font-weight:600;line-height:1.25;margin:0`
+    create StoryByline in StoryHeader
+    set attribute `id` of StoryByline to `story-byline`
+    set attribute `class` of StoryByline to `story-byline`
+    set the style `display` of StoryByline to `none`
+    create StoryIdLine in StoryHeader
+    set attribute `id` of StoryIdLine to `story-id-line`
+    set attribute `class` of StoryIdLine to `story-id-line`
+    set the style `display` of StoryIdLine to `none`
+    create StoryId in StoryIdLine
+    set attribute `id` of StoryId to `story-id`
+    set attribute `class` of StoryId to `story-id`
+    create CopyIdButton in StoryIdLine
+    set attribute `id` of CopyIdButton to `copy-pin-id`
+    set attribute `class` of CopyIdButton to `story-id-copy`
+    create StorySource in StoryHeader
+    set attribute `id` of StorySource to `story-source`
+    set attribute `class` of StorySource to `story-source`
+    set the style `display` of StorySource to `none`
+    create StorySourceLabel in StorySource
+    set attribute `class` of StorySourceLabel to `story-source-label`
+    create StorySourceList in StorySource
+    set attribute `class` of StorySourceList to `story-source-list`
+    put 8 into MaxSources
+    set the elements of StorySourceLink to MaxSources
+    put 0 into SourceIndex
+    while SourceIndex is less than MaxSources
+    begin
+        index StorySourceLink to SourceIndex
+        create StorySourceLink in StorySourceList
+        set attribute `class` of StorySourceLink to `story-source-link`
+        set attribute `target` of StorySourceLink to `_blank`
+        set attribute `rel` of StorySourceLink to `noopener noreferrer`
+        set the style `display` of StorySourceLink to `none`
+        add 1 to SourceIndex
+    end
+    create StorySourceFallback in StorySource
+    set attribute `class` of StorySourceFallback to `story-source-link`
+    set attribute `target` of StorySourceFallback to `_blank`
+    set attribute `rel` of StorySourceFallback to `noopener noreferrer`
+    set the style `display` of StorySourceFallback to `none`
+    create StorySourceText in StorySource
+    set attribute `class` of StorySourceText to `story-source-text`
+    set the style `display` of StorySourceText to `none`
+    create StoryWarning in StoryHeader
+    set attribute `id` of StoryWarning to `story-warning`
+    set attribute `class` of StoryWarning to `story-warning`
+    set the style `display` of StoryWarning to `none`
+    create StoryText in StoryBody
+    set attribute `id` of StoryText to `story-text`
+    set the style of StoryText to `line-height:1.55;max-width:52em`
+    on message go to Render
+    release parent
+    stop
+!! @hash 39d65f5b
+!!!
+
+!! Paint one mode: show a pin, show loading, show a fetch error, or return to the map tagline.
+Render:
+    put the message into OpenMsg
+    put property `mode` of OpenMsg into Mode
+    put property `t` of OpenMsg into T
+    put property `tagline` of OpenMsg into Tagline
+    put property `error` of OpenMsg into ErrorText
+    if Mode is `clear`
+    begin
+        set the content of StoryTitle to `Here On The Map`
+        set the content of StoryByline to ``
+        set the style `display` of StoryByline to `none`
+        set the style `display` of StoryIdLine to `none`
+        set the style `display` of StorySource to `none`
+        set the style `display` of StoryWarning to `none`
+        set the content of StoryText to Tagline
+        set the style `display` of StoryText to `block`
+        gosub Reply
+        stop
+    end
+    if Mode is `loading`
+    begin
+        set the content of StoryTitle to property `loading` of T
+        set the content of StoryByline to ``
+        set the style `display` of StoryByline to `none`
+        set the style `display` of StoryIdLine to `none`
+        set the style `display` of StorySource to `none`
+        set the style `display` of StoryWarning to `none`
+        set the content of StoryText to ``
+        set the style `display` of StoryText to `block`
+        gosub Reply
+        stop
+    end
+    if Mode is `error`
+    begin
+        set the content of StoryTitle to property `cannotReach` of T
+        set the content of StoryByline to ``
+        set the style `display` of StoryByline to `none`
+        set the style `display` of StoryIdLine to `none`
+        set the style `display` of StorySource to `none`
+        set the style `display` of StoryWarning to `none`
+        set the content of StoryText to ErrorText
+        set the style `display` of StoryText to `block`
+        gosub Reply
+        stop
+    end
+    put property `pin` of OpenMsg into Pin
+    put property `admin` of OpenMsg into IsAdmin
+    put property `title` of Pin into Title
+    put property `author` of Pin into Author
+    put property `source` of Pin into Source
+    put property `sources` of Pin into PinSources
+    put property `story_html` of Pin into StoryHTML
+    put property `id` of Pin into PinIdText
+    put property `zoom` of Pin into PinZoom
+    put property `mine` of Pin into Mine
+    put property `suspended` of Pin into Suspended
+    if PinSources is empty
+        put 0 into SourceCount
+    else
+        put the json count of PinSources into SourceCount
+    if Mine
+        set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText cat ` · ` cat property `zoom` of T cat ` ` cat PinZoom
+    else
+        set the content of StoryId to property `pinId` of T cat ` #` cat PinIdText
+    set the content of CopyIdButton to property `copy` of T
+    set attribute `aria-label` of CopyIdButton to property `copyPinId` of T
+    set attribute `title` of CopyIdButton to property `copyPinId` of T
+    set the style `display` of StoryIdLine to `flex`
+    if Suspended
+    begin
+        if IsAdmin
+            set the content of StoryWarning to property `suspendedWarningAdmin` of T
+        else
+            set the content of StoryWarning to property `suspendedWarning` of T
+        set the style `display` of StoryWarning to `block`
+    end
+    else
+        set the style `display` of StoryWarning to `none`
+    gosub SetStoryTitle
+    gosub SetStorySource
+    if StoryHTML is empty
+        set the content of StoryText to property `noStory` of T
+    else
+        set the content of StoryText to StoryHTML
+    set the style `display` of StoryText to `block`
+    gosub Reply
+    stop
+
+Reply:
+    put `{}` into Result
+    set property `ok` of Result to 1
+    send Result to sender
+    return
+!! @hash 782aee00
+!!!
+
+!! Put the pin's title above the story.
+!!
+!! The author is no longer joined into the title with a dash; a separate byline carries it in a smaller, lighter style.
+SetStoryTitle:
+    set the content of StoryTitle to Title
+    gosub SetStoryByline
+    return
+!! @hash fb0ff26d
+!!!
+!! Show "Pinned by: Name" under the title when the record has an author.
+!!
+!! An admin-owned pin arrives with an empty `author`, so the byline is hidden rather than leaving a dangling label.
+SetStoryByline:
+    if Author is empty
+    begin
+        set the style `display` of StoryByline to `none`
+        return
+    end
+    set the content of StoryByline to property `pinnedBy` of T cat `: ` cat Author
+    set the style `display` of StoryByline to `block`
+    return
+!! @hash 6d89d19e
+!!!
+!! Show a pin's sources under its title when it has any.
+!!
+!! A structured `sources` list becomes one link per source, each opening in a new tab. An older pin with only the plain `source` field falls back to one link when it is an http(s) URL, or to plain text otherwise. The line is hidden when there is neither.
+SetStorySource:
+    if SourceCount is greater than 0
+    begin
+        gosub SetStorySourceLinks
+        return
+    end
+    if Source is empty
+    begin
+        set the style `display` of StorySource to `none`
+        return
+    end
+    put property `source` of T into SourceLabel
+    if SourceLabel is empty put `Source` into SourceLabel
+    set the content of StorySourceLabel to SourceLabel cat `: `
+    set the style `display` of StorySourceList to `none`
+    if Source starts with `http://` or Source starts with `https://`
+    begin
+        set attribute `href` of StorySourceFallback to Source
+        set the content of StorySourceFallback to Source
+        set the style `display` of StorySourceFallback to `inline`
+        set the style `display` of StorySourceText to `none`
+    end
+    else
+    begin
+        set the content of StorySourceText to Source
+        set the style `display` of StorySourceText to `inline`
+        set the style `display` of StorySourceFallback to `none`
+        remove attribute `href` of StorySourceFallback
+    end
+    set the style `display` of StorySource to `block`
+    return
+!! @hash faa14480
+!!!
+!! Fill the fixed link slots with the pin's named sources.
+!!
+!! The slots are created once so their links survive; unused slots are hidden. The singular label is used for one source and the plural for more.
+SetStorySourceLinks:
+    if SourceCount is 1
+        put property `source` of T into SourceLabel
+    else
+        put property `sources` of T into SourceLabel
+    if SourceLabel is empty put `Sources` into SourceLabel
+    set the content of StorySourceLabel to SourceLabel cat `: `
+    put 0 into SourceIndex
+    while SourceIndex is less than MaxSources
+    begin
+        index StorySourceLink to SourceIndex
+        if SourceIndex is less than SourceCount
+        begin
+            put item SourceIndex of PinSources into SourceItem
+            put property `name` of SourceItem into SourceName
+            put property `url` of SourceItem into SourceUrl
+            set attribute `href` of StorySourceLink to SourceUrl
+            set the content of StorySourceLink to SourceName
+            set the style `display` of StorySourceLink to `inline`
+        end
+        else
+            set the style `display` of StorySourceLink to `none`
+        add 1 to SourceIndex
+    end
+    set the style `display` of StorySourceList to `inline-flex`
+    set the style `display` of StorySourceFallback to `none`
+    set the style `display` of StorySourceText to `none`
+    set the style `display` of StorySource to `block`
+    return
+!! @hash 55058474
+!!!
+!! Clear the source and byline under the title when a pin closes.
+ResetStorySource:
+    clear Source
+    clear PinSources
+    put 0 into SourceCount
+    set the style `display` of StorySource to `none`
+    set the style `display` of StoryByline to `none`
+    return
+!! @hash 2e18aa08
+!!!
