@@ -96,6 +96,20 @@
     span AccountName
     span AccountHandle
     button AccountButton
+    div ClusterOverlay
+    div ClusterPanel
+    div ClusterTitle
+    div ClusterList
+    button ClusterRow
+    button ClusterClose
+    div DuplicateOverlay
+    div DuplicatePanel
+    div DuplicateHeading
+    div DuplicateMessage
+    button DuplicateOpen
+    button DuplicateAdd
+    button DuplicateReplace
+    button DuplicateCancel
     div AuthOverlay
     div AuthPanel
     div AuthTitle
@@ -290,8 +304,19 @@
     variable Index
     variable Count
     variable Selected
+    variable ClusterData
+    variable ClusterCount
+    variable ClusterIndex
+    variable ClusterItem
+    variable MaxClusterRows
+    variable DuplicateCheck
+    variable DuplicateId
+    variable DuplicateTitle
+    variable DuplicateDistance
+    variable EditAfterLoad
     variable HistoryState
     variable HistoryPin
+    variable HistorySheet
     variable LabelIndex
     variable TappedIndex
     variable ManageOpen
@@ -494,7 +519,7 @@
     variable MoveZoomText
     variable MoveZoomValue
     variable UploadRow
-!! @hash 7bc2c849
+!! @hash a13bbf2f
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -523,6 +548,19 @@
     attach AccountName to `account-name`
     attach AccountHandle to `account-handle`
     attach AccountButton to `account-button`
+    attach ClusterOverlay to `cluster-overlay`
+    attach ClusterPanel to `cluster-panel`
+    attach ClusterTitle to `cluster-title`
+    attach ClusterList to `cluster-list`
+    attach ClusterClose to `cluster-close`
+    attach DuplicateOverlay to `duplicate-overlay`
+    attach DuplicatePanel to `duplicate-panel`
+    attach DuplicateHeading to `duplicate-heading`
+    attach DuplicateMessage to `duplicate-message`
+    attach DuplicateOpen to `duplicate-open`
+    attach DuplicateAdd to `duplicate-add`
+    attach DuplicateReplace to `duplicate-replace`
+    attach DuplicateCancel to `duplicate-cancel`
     attach AuthOverlay to `auth-overlay`
     attach AuthPanel to `auth-panel`
     attach AuthTitle to `auth-title`
@@ -648,7 +686,7 @@
     attach PinMessageFeedback to `pin-message-feedback`
     attach PinMessageSend to `pin-message-send`
     attach PinMessageCancel to `pin-message-cancel`
-!! @hash 55aaef96
+!! @hash b24a9adc
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
@@ -683,9 +721,9 @@
         put `en` into Lang
         put property `en` of Strings into T
     end
-    if property `styleHeading1` of T is empty or property `source` of T is empty or property `sources` of T is empty or property `pinnedBy` of T is empty or property `yours` of T is empty or property `others` of T is empty
+    if property `styleHeading1` of T is empty or property `source` of T is empty or property `sources` of T is empty or property `pinnedBy` of T is empty or property `yours` of T is empty or property `others` of T is empty or property `duplicateHeading` of T is empty or property `clusterTitle` of T is empty
     begin
-        rest get Strings from `strings.json?v=13` on failure put `` into Strings
+        rest get Strings from `strings.json?v=15` on failure put `` into Strings
         if Strings is not empty
         begin
             put property Lang of Strings into T
@@ -693,7 +731,7 @@
         end
     end
     set the default of LangSelect to Lang
-!! @hash be4bf9a4
+!! @hash fc377c27
 !! @verified 3423488a
 !!!
 !! Build the tag filter and the editor's popular-tag list.
@@ -937,7 +975,8 @@
     set the style `display` of EditorMessage to `none`
     gosub BuildTagPicker
     gosub BuildRowEditor
-!! @hash 550cd168
+    gosub BuildClusterRows
+!! @hash 59878b07
 !!!
 !! Put the account, sign-in and message words into the chosen language.
 !!
@@ -946,6 +985,12 @@
     set the content of FilterAll to property `all` of T
     set the content of PinLegendMineLabel to property `yours` of T
     set the content of PinLegendOtherLabel to property `others` of T
+    set the content of ClusterClose to property `close` of T
+    set the content of DuplicateHeading to property `duplicateHeading` of T
+    set the content of DuplicateOpen to property `openExisting` of T
+    set the content of DuplicateAdd to property `addAnother` of T
+    set the content of DuplicateReplace to property `replaceContent` of T
+    set the content of DuplicateCancel to property `cancel` of T
     set the content of AuthTitle to property `signInTitle` of T
     set the content of AuthEmailLabel to property `email` of T
     set the content of AuthUsernameLabel to property `username` of T
@@ -1032,7 +1077,7 @@
     gosub BuildReportCards
     gosub BuildAccountTokenRows
     on click AccountTokenRevoke go to RevokeApiToken
-!! @hash 2a5d0899
+!! @hash 72ab1b10
 !!!
 !! Wire every button and map event before anything is shown.
 !!
@@ -1042,6 +1087,13 @@
     on click Marker go to TapMarker
     on click label Marker go to OpenMarkerLabel
     on click Map go to NewPin
+    on click cluster Map go to ShowCluster
+    on click ClusterClose go to CloseCluster
+    on click ClusterRow go to OpenClusterPin
+    on click DuplicateOpen go to DuplicateOpenExisting
+    on click DuplicateAdd go to DuplicateAddAnother
+    on click DuplicateReplace go to DuplicateReplaceContent
+    on click DuplicateCancel go to DuplicateCancelPrompt
     on click AccountButton
     begin
         if LoggedIn go to DoLogout
@@ -1118,7 +1170,7 @@
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
     on browser back go to RestoreHistory
-!! @hash 09f5304e
+!! @hash eee24f6d
 !!!
 !! Start the page: handle links, check the session, then fetch the first pins.
 !!
@@ -4246,13 +4298,26 @@ ReplaceBaseHistory:
 !!
 !! A base entry closes the pin; a pin entry loads that pin. Closing here does not touch history again, because the browser has already moved.
 RestoreHistory:
+    set the style `display` of ClusterOverlay to `none`
+    set the style `display` of DuplicateOverlay to `none`
     put the history state into HistoryState
     if HistoryState is empty go to ClosePinView
+    put property `sheet` of HistoryState into HistorySheet
+    if HistorySheet is `cluster`
+    begin
+        set the style `display` of ClusterOverlay to `none`
+        stop
+    end
+    if HistorySheet is `duplicate`
+    begin
+        set the style `display` of DuplicateOverlay to `none`
+        stop
+    end
     put property `pin` of HistoryState into HistoryPin
     if HistoryPin is empty go to ClosePinView
     put HistoryPin into Selected
     go to LoadSelected
-!! @hash cbcb6370
+!! @hash c1e6e321
 !!!
 !! Leave the pin and bring the map back.
 !!
@@ -4316,6 +4381,7 @@ OpenMarkerLabel:
 !!
 !! Opening a story saves the map view first, so closing it returns the map to where it was. The scan carries only ids and titles; the story is fetched on demand so an edit is never a stale copy from the first scan. A link inside another story arrives through `HandleLinkClick`, which sets `Selected` and enters at `LoadSelected`.
 ShowPin:
+    clear EditAfterLoad
     put the id of Marker into Selected
     gosub PushPinHistory
     go to LoadSelected
@@ -4391,8 +4457,13 @@ LoadSelected:
     else
         set the content of StoryText to StoryHTML
     gosub ShowReadFooter
+    if EditAfterLoad
+    begin
+        clear EditAfterLoad
+        go to StartEdit
+    end
     stop
-!! @hash 4bd15023
+!! @hash ade95f79
 !!!
 !! Open the editor for the selected pin.
 !!
@@ -4624,6 +4695,123 @@ DeletePin:
     stop
 !! @hash 2b14152d
 !!!
+!! Build the fixed rows for the cluster picker once.
+!!
+!! The map caps the visible pin set at 40, so 40 slots cover every cluster the reader can see. Each row carries its pin id as a property for the click handler.
+BuildClusterRows:
+    put 40 into MaxClusterRows
+    set the elements of ClusterRow to MaxClusterRows
+    put 0 into ClusterIndex
+    while ClusterIndex is less than MaxClusterRows
+    begin
+        index ClusterRow to ClusterIndex
+        create ClusterRow in ClusterList
+        set attribute `class` of ClusterRow to `cluster-row`
+        set the style of ClusterRow to `display:none;width:100%;text-align:left;padding:0.6em 0.5em;border:0;border-bottom:1px solid #eee;background:#fff;cursor:pointer;font:inherit`
+        add 1 to ClusterIndex
+    end
+    return
+!! @hash 2d8d2fa6
+!!!
+!! Fill the cluster picker with the titles behind a tapped cluster.
+ShowCluster:
+    put the cluster of Map into ClusterData
+    put the json count of ClusterData into ClusterCount
+    set the content of ClusterTitle to property `clusterTitle` of T cat ` (` cat ClusterCount cat `)`
+    put 0 into ClusterIndex
+    while ClusterIndex is less than MaxClusterRows
+    begin
+        index ClusterRow to ClusterIndex
+        if ClusterIndex is less than ClusterCount
+        begin
+            put item ClusterIndex of ClusterData into ClusterItem
+            set the content of ClusterRow to property `title` of ClusterItem
+            set property `pinId` of ClusterRow to property `id` of ClusterItem
+            set the style `display` of ClusterRow to `block`
+        end
+        else
+            set the style `display` of ClusterRow to `none`
+        add 1 to ClusterIndex
+    end
+    put `` into HistoryState
+    set property `script` of HistoryState to `HereOnTheMap`
+    set property `sheet` of HistoryState to `cluster`
+    history push state HistoryState
+    set the style `display` of ClusterOverlay to `flex`
+    return
+!! @hash 856ee707
+!!!
+!! Open one pin chosen from a cluster picker.
+OpenClusterPin:
+    put property `pinId` of ClusterRow into Selected
+    set the style `display` of ClusterOverlay to `none`
+    gosub ReplaceBaseHistory
+    gosub PushPinHistory
+    go to LoadSelected
+!! @hash ff9cc8d7
+!!!
+!! Close the cluster picker without opening a pin.
+CloseCluster:
+    set the style `display` of ClusterOverlay to `none`
+    gosub ReplaceBaseHistory
+    stop
+!! @hash 1a69b784
+!!!
+!! Show the same-owner near-duplicate prompt.
+!!
+!! The prompt keeps the new payload intact so Add another can resubmit it, while Open existing and Replace content load the existing pin.
+ShowDuplicatePrompt:
+    set the content of ClusterClose to property `close` of T
+    set the content of DuplicateHeading to property `duplicateHeading` of T
+    set the content of DuplicateMessage to property `duplicateMessage` of T cat ` `
+        cat DuplicateTitle cat ` (` cat DuplicateDistance cat ` m).`
+    put `` into HistoryState
+    set property `script` of HistoryState to `HereOnTheMap`
+    set property `sheet` of HistoryState to `duplicate`
+    history push state HistoryState
+    set the style `display` of DuplicateOverlay to `flex`
+    return
+!! @hash f3b78864
+!!!
+!! Close the near-duplicate prompt without changing the pin.
+CloseDuplicatePrompt:
+    set the style `display` of DuplicateOverlay to `none`
+    gosub ReplaceBaseHistory
+    return
+!! @hash 5c7c94c1
+!!!
+!! Open the existing pin from the near-duplicate prompt.
+DuplicateOpenExisting:
+    gosub CloseDuplicatePrompt
+    clear EditAfterLoad
+    put DuplicateId into Selected
+    gosub PushPinHistory
+    go to LoadSelected
+!! @hash b6c97c00
+!!!
+!! Add the new pin even though another pin of the same author is nearby.
+DuplicateAddAnother:
+    gosub CloseDuplicatePrompt
+    clear EditAfterLoad
+    set property `allow_near_duplicate` of Payload to 1
+    go to CreatePinNow
+!! @hash 49bee54a
+!!!
+!! Open the existing pin in the editor so its content can be replaced.
+DuplicateReplaceContent:
+    gosub CloseDuplicatePrompt
+    set EditAfterLoad
+    put DuplicateId into Selected
+    gosub PushPinHistory
+    go to LoadSelected
+!! @hash 0fd8c86e
+!!!
+!! Dismiss the near-duplicate prompt and leave the map as it was.
+DuplicateCancelPrompt:
+    gosub CloseDuplicatePrompt
+    stop
+!! @hash 6572f6ae
+!!!
 !! Create a pin where the reader clicked.
 !!
 !! A signed-out click opens the account panel rather than creating a pin. A signed-in click asks for a title, creates the pin in Markdown mode, and opens the editor so the story can be written straight away. The fractional map zoom is rounded up to the pin's own level, so a pin placed at 4.4 belongs to level 5 and is visible at once.
@@ -4670,6 +4858,31 @@ NewPin:
     set property `story` of Payload to ``
     set property `tags` of Payload to TagText
     set Success
+    rest post Payload to Api cat `/pins/check` giving DuplicateCheck on failure clear Success
+    if not Success
+    begin
+        set the content of StoryTitle to property `createFailed` of T
+        set the content of StoryText to property `tryAgain` of T
+        stop
+    end
+    if property `near_duplicate` of DuplicateCheck
+    begin
+        put property `existing_pin_id` of DuplicateCheck into DuplicateId
+        put property `existing_title` of DuplicateCheck into DuplicateTitle
+        put property `distance_m` of DuplicateCheck into DuplicateDistance
+        gosub ShowDuplicatePrompt
+        stop
+    end
+    if property `duplicate` of DuplicateCheck
+    begin
+        put property `existing_pin_id` of DuplicateCheck into Selected
+        gosub PushPinHistory
+        go to LoadSelected
+    end
+    go to CreatePinNow
+
+CreatePinNow:
+    set Success
     rest post Payload to Api cat `/pins` giving Pin on failure clear Success
     if not Success
     begin
@@ -4691,6 +4904,7 @@ NewPin:
     put property `story` of Pin into Story
     put property `story_format` of Pin into StoryFormat
     put property `private` of Pin into Private
+    put property `can_edit` of Pin into CanEdit
     set Mine
     gosub SetStoryTitle
     gosub SetStorySource
@@ -4698,7 +4912,7 @@ NewPin:
     set the style `display` of StoryText to `block`
     fork to ScanPins
     go to StartEdit
-!! @hash 3b5978e9
+!! @hash a5008094
 !! @verified 4917f874
 !!!
 !! Fetch the tags for the current viewport and refill the filter chips.
@@ -4804,6 +5018,7 @@ ScanPins:
                 set the color of Marker to `#ff7a00`
             add 1 to Index
         end
+        cluster markers on Map
         if HasMore
         begin
             set the content of MoreButton to property `morePins` of T cat ` (` cat Count cat ` ` cat property `of` of T cat ` ` cat Total cat `)`
@@ -4830,6 +5045,6 @@ ShuffleWhenIdle:
     while Scanning wait 100 millis
     go to ScanPins
     stop
-!! @hash 6177ba64
+!! @hash 1f628c0f
 !! @verified b9abb967
 !!!

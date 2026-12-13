@@ -487,6 +487,7 @@ def public_pin(pin_id: int, conn: DB) -> PublicPinDetail:
         source=row["source"] or "",
         sources=full.sources,
         tags=full.tags,
+        origin=row["origin"] or "ui",
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         story=full.story,

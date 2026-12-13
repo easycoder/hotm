@@ -103,6 +103,7 @@ class PinSummary(BaseModel):
     author: str
     tags: list[str] = Field(default_factory=list)
     private: bool = False
+    origin: str = "ui"
     story_format: str = "markdown"
     mine: bool = False
     can_edit: bool = False
@@ -171,6 +172,7 @@ class PublicPinDetail(BaseModel):
     source: str = ""
     sources: list[PinSource] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
+    origin: str = "ui"
     created_at: str = ""
     updated_at: str = ""
     story: str = ""
@@ -274,6 +276,7 @@ class PinCreate(BaseModel):
     story_format: str = "markdown"
     rows: list[StoryRow] | None = None
     private: bool = False
+    allow_near_duplicate: bool = False
     tags: list[str] = Field(default_factory=list)
 
     @field_validator("sources", mode="before")
@@ -300,7 +303,10 @@ class PinPreview(BaseModel):
     dry_run: bool = True
     valid: bool = True
     duplicate: bool = False
+    near_duplicate: bool = False
     existing_pin_id: int | None = None
+    existing_title: str | None = None
+    distance_m: float | None = None
     pin: PinCreate
 
 

@@ -280,27 +280,31 @@ while an admin token keeps the admin's cross-owner override.
   hidden by default; add `?include_revoked=true` to include them. Secrets are
   never returned.
 - `POST /auth/tokens/{id}/revoke` — revoke one token immediately.
-- `POST /v1/pins/preview` — validate a create and run the same-place check
-  without writing. Returns a `PinPreview` with `dry_run`, `duplicate` and the
-  optional `existing_pin_id`; a collision returns `409`. No audit or conflict
-  row is written.
+- `POST /v1/pins/preview` — validate a create and run the same-owner check
+  without writing. Returns a `PinPreview` with `dry_run`, `duplicate`,
+  `near_duplicate`, `existing_pin_id`, `existing_title` and `distance_m`; a
+  different-content near duplicate returns `409`. No audit or conflict row is
+  written.
 - `POST /v1/pins` — create one pin with `Authorization: Bearer hotm_...`.
   Body is the normal `PinCreate` shape: `title`, `latitude`, `longitude`,
   `zoom`, `source`, `sources`, `story` or `rows`, `tags` (at least one), `lang`,
-  optional `private`. The token owner is the pin owner. There is no `user_id`,
+  optional `private`, optional `allow_near_duplicate`. The token owner is the pin
+  owner. A pin created through this route carries `origin: "api"`; a pin created
+  through the site carries `origin: "ui"`. The field is read-only and is not accepted in the create body; its text values leave room for future origins. There is no `user_id`,
   batch or external id; the returned numeric pin id is the only identifier.
 - `PATCH /v1/pins/{id}` — update one pin. Body is the normal `PinUpdate` shape
   and only the fields sent change. `pins:write` covers it. A non-admin token may
   update only its own account's pins (another answers `403`); an admin token
   may update any pin.
-- A create within `HOTM_PIN_COLLISION_M` (default 1 metre) of an existing pin:
-  identical details from the same owner returns the existing pin with `200`;
-  different details from the same owner returns `409` with
-  `existing_pin_id`; another owner's public pin returns a generic `409` with a
-  `conflict_id` and no other-owner details. Another owner's private or
-  suspended pin is invisible and does not block the create.
-- Conflicts are recorded in `pin_conflicts` for an administrator. The review
-  queue is `GET /admin/pin-conflicts?status=open` (admin session only).
+- A create within `HOTM_PIN_COLLISION_M` (default 5 metres) of **the same
+  owner's** pin: identical details returns the existing pin with `200`;
+  different details returns `409` with `existing_pin_id`, `existing_title` and
+  `distance_m`. Different owners at the same place are always allowed, so a
+  new pin can deliberately share a location. `allow_near_duplicate: true`
+  forces the same owner's new pin through without the prompt.
+- `pin_conflicts` is retained for legacy and manually inserted review rows; a
+  create no longer writes one. The review queue is
+  `GET /admin/pin-conflicts?status=open` (admin session only).
 - Each create is written to `api_audit`. The in-process limit is
   `HOTM_API_WRITE_PER_MINUTE` (default 120 per token); a multi-worker
   deployment needs a shared limiter.

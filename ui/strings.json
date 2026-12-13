@@ -219,7 +219,13 @@
   "sources": "Sources",
   "pinnedBy": "Pinned by",
   "yours": "Yours",
-  "others": "Others"
+  "others": "Others",
+  "duplicateHeading": "Pin already here",
+  "duplicateMessage": "You already have a pin here:",
+  "openExisting": "Open existing",
+  "addAnother": "Add another",
+  "replaceContent": "Replace content",
+  "clusterTitle": "Pins here"
  },
  "fr": {
   "login": "Se connecter",
@@ -441,7 +447,13 @@
   "sources": "Sources",
   "pinnedBy": "Épinglé par",
   "yours": "Les vôtres",
-  "others": "Autres"
+  "others": "Autres",
+  "duplicateHeading": "Épingle déjà ici",
+  "duplicateMessage": "Vous avez déjà une épingle ici :",
+  "openExisting": "Ouvrir l’existante",
+  "addAnother": "Ajouter une autre",
+  "replaceContent": "Remplacer le contenu",
+  "clusterTitle": "Épingles ici"
  },
  "de": {
   "login": "Anmelden",
@@ -663,7 +675,13 @@
   "sources": "Quellen",
   "pinnedBy": "Angepinnt von",
   "yours": "Deine",
-  "others": "Andere"
+  "others": "Andere",
+  "duplicateHeading": "Pin schon vorhanden",
+  "duplicateMessage": "Sie haben hier bereits einen Pin:",
+  "openExisting": "Vorhandenen öffnen",
+  "addAnother": "Weiteren hinzufügen",
+  "replaceContent": "Inhalt ersetzen",
+  "clusterTitle": "Pins hier"
  },
  "it": {
   "login": "Accedi",
@@ -885,7 +903,13 @@
   "sources": "Fonti",
   "pinnedBy": "Aggiunto da",
   "yours": "I tuoi",
-  "others": "Altri"
+  "others": "Altri",
+  "duplicateHeading": "Pin già presente",
+  "duplicateMessage": "Hai già un pin qui:",
+  "openExisting": "Apri esistente",
+  "addAnother": "Aggiungi un altro",
+  "replaceContent": "Sostituisci contenuto",
+  "clusterTitle": "Pin qui"
  },
  "es": {
   "login": "Iniciar sesión",
@@ -1107,7 +1131,13 @@
   "sources": "Fuentes",
   "pinnedBy": "Fijado por",
   "yours": "Tuyos",
-  "others": "Otros"
+  "others": "Otros",
+  "duplicateHeading": "Pin ya existente",
+  "duplicateMessage": "Ya tienes un pin aquí:",
+  "openExisting": "Abrir existente",
+  "addAnother": "Añadir otro",
+  "replaceContent": "Reemplazar contenido",
+  "clusterTitle": "Pines aquí"
  },
  "pt": {
   "login": "Entrar",
@@ -1329,6 +1359,12 @@
   "sources": "Fontes",
   "pinnedBy": "Fixado por",
   "yours": "Seus",
-  "others": "Outros"
+  "others": "Outros",
+  "duplicateHeading": "Pin já existente",
+  "duplicateMessage": "Já tem um pin aqui:",
+  "openExisting": "Abrir existente",
+  "addAnother": "Adicionar outro",
+  "replaceContent": "Substituir conteúdo",
+  "clusterTitle": "Pins aqui"
  }
 }

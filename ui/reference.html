@@ -78,6 +78,7 @@
                         <tr><td><code>tags</code></td><td>One to five words. They power the map filters and the public <code>tags</code> query.</td></tr>
                         <tr><td><code>story</code></td><td>An ordered list of rows: headings, Markdown text and photographs. Up to 60 rows.</td></tr>
                         <tr><td><code>private</code></td><td>When true, only the owner (and an administrator) can read the pin.</td></tr>
+                        <tr><td><code>origin</code></td><td>Read-only creation channel: <code>ui</code> or <code>api</code>. The server sets it; text values allow future origins.</td></tr>
                         <tr><td><code>lang</code></td><td>The language the owner wrote in, as a BCP 47 tag. Defaults to <code>en</code>.</td></tr>
                         <tr><td><code>created_at</code>, <code>updated_at</code></td><td>UTC timestamps set by the server.</td></tr>
                     </tbody>
@@ -200,7 +201,7 @@
                         <tr><td>401</td><td>No session, or the session or token is no longer valid.</td><td>Sign in again, or make a fresh token.</td></tr>
                         <tr><td>403</td><td>Signed in or holding a token, but not allowed to do this.</td><td>Use the owning account, verify the email, or use a token with <code>pins:write</code>.</td></tr>
                         <tr><td>404</td><td>No such pin, or one you are not allowed to see.</td><td>Check the id, or your access.</td></tr>
-                        <tr><td>409</td><td>A conflict: an email or username is in use, or another pin already occupies this place.</td><td>Choose another value, or read the conflict body.</td></tr>
+                        <tr><td>409</td><td>A conflict: an email or username is in use, or you already have a pin within the near-duplicate radius.</td><td>Choose another value, read the conflict body, or add another pin.</td></tr>
                         <tr><td>413</td><td>The image is too large, or the image allowance is full.</td><td>Resize, use an image link, or free space.</td></tr>
                         <tr><td>422</td><td>The JSON does not match the expected fields.</td><td>Check the field names and types.</td></tr>
                         <tr><td>429</td><td>Too many attempts.</td><td>Wait and back off; see the rate limits.</td></tr>
@@ -225,7 +226,7 @@
                         <tr><td>API image rows</td><td>URLs only; the API does not accept uploads.</td></tr>
                         <tr><td>Site editor uploads</td><td>50 photographs per account by default, 12 MB per file, within a 20 MB storage allowance.</td></tr>
                         <tr><td>Named-area filters</td><td>Up to 5 per request, one value per level.</td></tr>
-                        <tr><td>Machine writes</td><td>One pin per request; no batch endpoint or external id. A create within 1 metre of an existing pin is checked for a duplicate or a conflict.</td></tr>
+                        <tr><td>Machine writes</td><td>One pin per request; no batch endpoint or external id. A same-owner create within 5 metres is checked for a duplicate or a near duplicate; different owners may share a place.</td></tr>
                         <tr><td>Personal access tokens</td><td>At most 20 active per account; lifetime 1–365 days.</td></tr>
                     </tbody>
                 </table>
@@ -500,8 +501,8 @@
   "tags": ["mountain", "peak", "france"],
   "story": "The highest peak in the Alps, on the French-Italian border."
 }</code></pre>
-            <p>A new pin returns 201 with the pin detail and <code>Location: /v1/pins/{id}</code>. An identical retry from the same account returns 200 with the existing pin. A same-place pin with different details returns 409 with <code>existing_pin_id</code>; another owner's public pin returns a generic 409 with no other-owner details. The check is a one-metre radius inside the insert transaction. Another owner's private or suspended pin is invisible and is recorded for the administrator.</p>
-            <p>Unknown fields return 422. There is no <code>user_id</code>, <code>owner</code>, <code>id</code> or <code>created_at</code> field; the token owner is the pin owner. The create limit is 120 per minute per token. See <a href="#bulk">the bulk import recipe</a> for the test-then-real workflow.</p>
+            <p>A new pin returns 201 with the pin detail and <code>Location: /v1/pins/{id}</code>. An identical retry from the same account returns 200 with the existing pin. A same-owner pin with different details inside the 5-metre near-duplicate radius returns 409 with <code>existing_pin_id</code>, <code>existing_title</code> and <code>distance_m</code>; resend with <code>allow_near_duplicate: true</code> to add it anyway. Pins owned by other people never block a create. Another owner's private or suspended pin is invisible.</p>
+            <p>Unknown fields return 422. There is no <code>user_id</code>, <code>owner</code>, <code>id</code>, <code>created_at</code> or <code>origin</code> field; the token owner is the pin owner and the server decides <code>origin</code>. The create limit is 120 per minute per token. See <a href="#bulk">the bulk import recipe</a> for the test-then-real workflow.</p>
 
             <h3 class="endpoint"><span class="method patch">PATCH</span><span class="path">/v1/pins/{id}</span></h3>
             <p>Update one pin. The body is the same partial <code>PinUpdate</code> shape as <code>PATCH /pins/{id}</code>; only the fields you send change. <code>pins:write</code> covers it. A non-admin token may update only its own account's pins; another account's pin returns 403. An admin token keeps the admin's cross-owner override. The 120-writes-per-minute limit is shared with creates.</p>
@@ -528,6 +529,7 @@
                         <tr><td><code>story</code></td><td>one of rows or story</td><td>Plain Markdown, under 50,000 characters; the API splits it into rows. Used when <code>rows</code> is absent.</td></tr>
                         <tr><td><code>story_format</code></td><td>no</td><td><code>markdown</code> (default) or <code>html</code>; HTML is converted to Markdown rows. Prefer Markdown.</td></tr>
                         <tr><td><code>private</code></td><td>no</td><td>Defaults to <code>false</code>.</td></tr>
+                        <tr><td><code>allow_near_duplicate</code></td><td>no</td><td>Boolean, default <code>false</code>; allows an intentional same-owner pin within the near-duplicate radius.</td></tr>
                         <tr><td><code>lang</code></td><td>no</td><td>BCP 47, default <code>en</code>.</td></tr>
                     </tbody>
                 </table>
@@ -551,10 +553,10 @@
             <pre><code>curl -b cookies.txt -X POST https://hotm-api.eclecity.net/pins \
   -H 'Content-Type: application/json' \
   -d @pin.json</code></pre>
-            <p>The response is a pin detail: the fields above plus <code>id</code>, <code>author</code>, <code>story_format</code>, <code>mine</code>, <code>can_edit</code>, <code>suspended</code>, <code>source</code>, <code>sources</code>, <code>story</code>, <code>story_html</code> and <code>rows</code>. Store the <code>id</code>. Unknown fields are rejected with 422; there is no way to set the owner. 400 means a validation rule failed, 401 means no session or token, 409 means a same-place conflict.</p>
+            <p>The response is a pin detail: the fields above plus <code>id</code>, <code>author</code>, <code>story_format</code>, <code>origin</code>, <code>mine</code>, <code>can_edit</code>, <code>suspended</code>, <code>source</code>, <code>sources</code>, <code>story</code>, <code>story_html</code> and <code>rows</code>. <code>origin</code> is read-only: <code>api</code> when the pin was created with a personal access token, <code>ui</code> when it was created through the site. Store the <code>id</code>. Unknown fields are rejected with 422; there is no way to set the owner. 400 means a validation rule failed, 401 means no session or token, 409 means a same-place conflict.</p>
 
             <h3 class="endpoint"><span class="method get">GET</span><span class="path">/pins/{id}</span></h3>
-            <p>Read one pin as the signed-in account. Unlike the public detail, this includes <code>story_html</code> (sanitised HTML), <code>story_format</code>, <code>private</code>, <code>mine</code>, <code>can_edit</code> and <code>suspended</code>. An owner or administrator sees private and suspended pins here; everyone else gets 404.</p>
+            <p>Read one pin as the signed-in account. Unlike the public detail, this includes <code>story_html</code> (sanitised HTML), <code>story_format</code>, <code>private</code>, <code>origin</code>, <code>mine</code>, <code>can_edit</code> and <code>suspended</code>. An owner or administrator sees private and suspended pins here; everyone else gets 404.</p>
 
             <h3 class="endpoint"><span class="method patch">PATCH</span><span class="path">/pins/{id}</span></h3>
             <p>Change any of the fields above. Only the fields you send change. The browser runtime has no <code>PATCH</code>, so <code>POST /pins/{id}/update</code> is an identical alias.</p>
@@ -621,7 +623,7 @@
                 <li><strong>Make a token.</strong> Open the site's Account dialog and use <strong>API tokens</strong>, or run <code>python3 tools/create_api_token.py --email you@example.com --name "Peak import"</code>, or while signed in call <code>POST /auth/tokens</code>. Keep the printed token in <code>HOTM_API_TOKEN</code>, not in the JSON or a committed file.</li>
                 <li><strong>Choose one level and a stable tag.</strong> A shop at 16–18, a city overview at 9, a mountain peak at 8. Reserve a tag such as <code>example-stores</code> or <code>peaks</code> so the import can be found and resumed.</li>
                 <li><strong>Generate one JSON object per place.</strong> Include the title, coordinates, zoom, tags, language and a story. Use Markdown or typed rows; photographs are URLs, never uploads.</li>
-                <li><strong>Run the preview.</strong> <code>POST /v1/pins/preview</code> validates every item and checks the one-metre same-place guard without writing. Fix every 409 and 422 before the real run.</li>
+                <li><strong>Run the preview.</strong> <code>POST /v1/pins/preview</code> validates every item and checks the 5-metre same-owner guard without writing. Fix every 409 and 422 before the real run.</li>
                 <li><strong>Run the creates.</strong> Send <code>POST /v1/pins</code> once per item with the Bearer token. A new pin returns 201 and an id; an identical retry returns 200 with the existing id.</li>
                 <li><strong>Keep the report.</strong> The numeric pin id is the only durable id. Store the mapping from your own list to the returned id; a later edit or delete needs it.</li>
                 <li><strong>Handle answers.</strong> 429: sleep and retry with <code>Retry-After</code>. 409/422: stop that item and fix it. 401/403: make a fresh token or verify the account. 5xx: retry with a growing delay.</li>
@@ -662,7 +664,7 @@ python3 tools/import_pins.py peaks.json \
             <p>The runner is sequential and sleeps <code>0.6</code> seconds by default. It retries 429 with <code>Retry-After</code>, stops on 401/403, and records every status and response in the report. It does not retry a 409 or 422. The full field-by-field reference for the JSON is in <code>docs/import-pins.md</code> in the project.</p>
 
             <div class="note">
-                <p><strong>No external id, no batch endpoint.</strong> The returned pin id is the only identifier. A one-metre same-place guard returns the existing pin for an identical retry, or a 409 for different details. If a run is interrupted, use your stored mapping; if that is lost, search by the chain tag and compare titles and coordinates. Design the import so it can be resumed from the report.</p>
+                <p><strong>No external id, no batch endpoint.</strong> The returned pin id is the only identifier. A 5-metre same-owner guard returns the existing pin for an identical retry, or a 409 for different details; other authors may share the place. If a run is interrupted, use your stored mapping; if that is lost, search by the chain tag and compare titles and coordinates. Design the import so it can be resumed from the report.</p>
             </div>
         </section>
 
@@ -773,7 +775,7 @@ python3 tools/import_pins.py peaks.json \
                         <tr><td>GET</td><td><code>/admin/messages</code></td><td>admin</td><td>The last anonymous contact messages.</td></tr>
                         <tr><td>GET</td><td><code>/reports</code></td><td>admin</td><td>Reports, optionally by date range.</td></tr>
                         <tr><td>POST</td><td><code>/reports/{id}/action</code></td><td>admin</td><td>Suspend, uphold or dismiss a report.</td></tr>
-                        <tr><td>GET</td><td><code>/admin/pin-conflicts</code></td><td>admin</td><td>The review queue for same-place create attempts.</td></tr>
+                        <tr><td>GET</td><td><code>/admin/pin-conflicts</code></td><td>admin</td><td>Legacy/manual same-place review rows; new creates no longer add one.</td></tr>
                     </tbody>
                 </table>
             </div>

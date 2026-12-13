@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS pins (
     story_format TEXT    NOT NULL DEFAULT 'markdown'
                  CHECK (story_format IN ('markdown', 'html')),
     private      INTEGER NOT NULL DEFAULT 0 CHECK (private IN (0, 1)),
+    origin       TEXT    NOT NULL DEFAULT 'ui',
     suspended    INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0, 1)),
     legacy_id    INTEGER UNIQUE,
     created_at   TEXT    NOT NULL DEFAULT (datetime('now')),

@@ -95,6 +95,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE pins ADD COLUMN source TEXT NOT NULL DEFAULT ''")
     if "sources" not in pin_columns:
         conn.execute('ALTER TABLE pins ADD COLUMN sources TEXT NOT NULL DEFAULT \'[]\'')
+    if "origin" not in pin_columns:
+        conn.execute(
+            "ALTER TABLE pins ADD COLUMN origin TEXT NOT NULL DEFAULT 'ui'"
+        )
+    # A short-lived `api` boolean may exist in a development database. Preserve
+    # its one distinction before dropping it; `origin` carries future values too.
+    if "api" in pin_columns:
+        conn.execute(
+            "UPDATE pins SET origin ="
+            " CASE WHEN api = 1 THEN 'api' ELSE 'ui' END"
+        )
+        try:
+            conn.execute("ALTER TABLE pins DROP COLUMN api")
+        except sqlite3.OperationalError:
+            pass
     if "suspended" not in pin_columns:
         conn.execute(
             "ALTER TABLE pins ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0"

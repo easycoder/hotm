@@ -149,6 +149,7 @@ def summary(
         author="" if row["owner_admin"] else row["author"],
         tags=row_tags(row),
         private=bool(row["private"]),
+        origin=row["origin"] or "ui",
         story_format=row["story_format"],
         mine=bool(viewer_id and row["user_id"] == viewer_id),
         can_edit=bool(
@@ -659,19 +660,20 @@ def insert_prepared_pin(
     stored: str,
     tags: list[str],
     lang: str,
+    origin: str = "ui",
 ) -> int:
     """Insert the pin and its tags without committing, so callers choose the transaction."""
     cursor = conn.execute(
         """
         INSERT INTO pins
             (user_id, lang, latitude, longitude, zoom, title, source, sources,
-             story, story_format, private, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+             story, story_format, private, origin, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
         """,
         (
             user_id, lang, payload.latitude, payload.longitude, payload.zoom,
             payload.title.strip(), payload.source or "", sources_json(payload.sources),
-            stored, "markdown", 1 if payload.private else 0,
+            stored, "markdown", 1 if payload.private else 0, origin,
         ),
     )
     pin_id = cursor.lastrowid
@@ -741,73 +743,32 @@ def inspect_collision(
     stored: str,
     tags: list[str],
     lang: str,
-) -> tuple[sqlite3.Row | None, sqlite3.Row | None, list[sqlite3.Row]]:
-    """Find an exact retry, a visible conflict, and hidden collisions.
+) -> tuple[sqlite3.Row | None, sqlite3.Row | None, float]:
+    """Find an exact retry or the nearest pin owned by this account.
 
-    The caller decides whether to write. Keeping the query separate lets the
-    preview endpoint return the same verdict without creating a pin or a
-    conflict row.
+    Pins owned by other accounts are ignored: two authors at the same place is
+    popularity, not a conflict. The returned distance is metres to the nearest
+    same-owner pin when it is not an exact retry.
     """
     found = nearby_pins(conn, payload.latitude, payload.longitude, settings.pin_collision_m)
-    own = [row for _, row in found if row["user_id"] == user_id]
-    other_public = [
-        row for _, row in found
-        if row["user_id"] != user_id
-        and not row["private"] and not row["suspended"]
-    ]
-    other_hidden = [
-        row for _, row in found
-        if row["user_id"] != user_id
-        and (row["private"] or row["suspended"])
-    ]
-    exact = next((row for row in own if _same_pin(row, payload, stored, tags, lang)), None)
-    conflicting = own[0] if own else (other_public[0] if other_public else None)
+    own = [(distance, row) for distance, row in found if row["user_id"] == user_id]
+    exact = next((row for _, row in own if _same_pin(row, payload, stored, tags, lang)), None)
     if exact is not None:
-        conflicting = None
-    return exact, conflicting, other_hidden
+        return exact, None, 0.0
+    if own:
+        distance, row = own[0]
+        return None, row, distance
+    return None, None, 0.0
 
 
-def conflict_body(conflicting: sqlite3.Row, same_owner: bool, conflict_id: int | None = None) -> dict:
-    message = (
-        "A pin you own already exists at this place with different details."
-        if same_owner
-        else "A public pin already exists near this place; the attempt has been flagged for review."
-    )
-    body: dict = {"code": "location_conflict", "message": message}
-    if conflict_id is not None:
-        body["conflict_id"] = conflict_id
-    if same_owner:
-        body["existing_pin_id"] = conflicting["id"]
-    return body
-
-
-def conflict_row(
-    conn: sqlite3.Connection,
-    principal,
-    payload: PinCreate,
-    existing: sqlite3.Row | None,
-    same_owner: bool,
-    reason: str = "location_conflict",
-) -> int:
-    candidate = json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False)
-    cursor = conn.execute(
-        """
-        INSERT INTO pin_conflicts
-            (user_id, token_id, latitude, longitude, existing_pin_id,
-             existing_owner_id, same_owner, reason, candidate_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            principal.user["id"], principal.token_id,
-            payload.latitude, payload.longitude,
-            existing["id"] if existing else None,
-            existing["user_id"] if existing else None,
-            1 if same_owner else 0,
-            reason,
-            candidate[:50000],
-        ),
-    )
-    return cursor.lastrowid
+def conflict_body(conflicting: sqlite3.Row, distance_m: float) -> dict:
+    return {
+        "code": "location_conflict",
+        "message": "A pin you own already exists near this place.",
+        "existing_pin_id": conflicting["id"],
+        "existing_title": conflicting["title"],
+        "distance_m": round(distance_m, 1),
+    }
 
 
 def audit_create(
@@ -831,49 +792,32 @@ def create_pin_for_api(
     payload: PinCreate,
     response: Response,
 ) -> PinDetail:
-    """Create one pin from a Bearer token, with a same-place guard.
+    """Create one pin from a Bearer token, with a same-owner near-duplicate guard.
 
-    The check and the insert are one `BEGIN IMMEDIATE` transaction, so two
-    concurrent requests cannot both pass the check. A collision with another
-    owner's public pin is recorded for an administrator but never reveals the
-    other pin's details. A collision with another owner's private or suspended
-    pin is invisible to this caller and is not a conflict.
+    Other authors at the same place are allowed. The check and the insert are
+    one `BEGIN IMMEDIATE` transaction, so two concurrent requests cannot both
+    pass the same-owner check.
     """
     stored, tags, lang = prepare_pin(payload)
     conn.execute("BEGIN IMMEDIATE")
-    exact, conflicting, other_hidden = inspect_collision(
-        conn, principal.user["id"], payload, stored, tags, lang
-    )
-    if exact is not None:
-        audit_create(conn, principal, exact["id"], "duplicate")
-        conn.commit()
-        response.status_code = 200
-        return detail(exact, principal.user["id"], bool(principal.user["is_admin"]))
-
-    if conflicting is not None:
-        same_owner = conflicting["user_id"] == principal.user["id"]
-        conflict_id = conflict_row(conn, principal, payload, conflicting, same_owner)
-        audit_create(conn, principal, conflicting["id"], "location_conflict")
-        conn.commit()
-        raise HTTPException(
-            status_code=409,
-            detail=conflict_body(conflicting, same_owner, conflict_id),
+    if not payload.allow_near_duplicate:
+        exact, conflicting, distance = inspect_collision(
+            conn, principal.user["id"], payload, stored, tags, lang
         )
+        if exact is not None:
+            audit_create(conn, principal, exact["id"], "duplicate")
+            conn.commit()
+            response.status_code = 200
+            return detail(exact, principal.user["id"], bool(principal.user["is_admin"]))
+        if conflicting is not None:
+            audit_create(conn, principal, conflicting["id"], "location_conflict")
+            conn.commit()
+            raise HTTPException(status_code=409, detail=conflict_body(conflicting, distance))
 
     pin_id = insert_prepared_pin(
-        conn, principal.user["id"], payload, stored, tags, lang
+        conn, principal.user["id"], payload, stored, tags, lang, origin="api"
     )
-    if other_hidden:
-        # The caller must not learn that a private pin is here. Record the
-        # collision for the administrator, but let the public pin exist.
-        conflict_row(
-            conn, principal, payload, other_hidden[0], False,
-            reason="private_collision",
-        )
-    audit_create(
-        conn, principal, pin_id,
-        "created_over_private" if other_hidden else "created",
-    )
+    audit_create(conn, principal, pin_id, "created")
     conn.commit()
     response.headers["Location"] = f"/v1/pins/{pin_id}"
     return detail(
@@ -886,9 +830,11 @@ def preview_pin_for_api(
     principal: ApiPrincipal,
     payload: PinCreate,
 ) -> PinPreview:
-    """Validate a create and describe the collision verdict without writing."""
+    """Validate a create and describe the same-owner verdict without writing."""
     stored, tags, lang = prepare_pin(payload)
-    exact, conflicting, _hidden = inspect_collision(
+    if payload.allow_near_duplicate:
+        return PinPreview(dry_run=True, valid=True, pin=payload)
+    exact, conflicting, distance = inspect_collision(
         conn, principal.user["id"], payload, stored, tags, lang
     )
     if exact is not None:
@@ -897,20 +843,61 @@ def preview_pin_for_api(
             valid=True,
             duplicate=True,
             existing_pin_id=exact["id"],
+            existing_title=exact["title"],
             pin=payload,
         )
     if conflicting is not None:
-        same_owner = conflicting["user_id"] == principal.user["id"]
-        raise HTTPException(
-            status_code=409,
-            detail=conflict_body(conflicting, same_owner),
+        raise HTTPException(status_code=409, detail=conflict_body(conflicting, distance))
+    return PinPreview(dry_run=True, valid=True, pin=payload)
+
+
+@router.post("/pins/check", response_model=PinPreview)
+def check_pin(payload: PinCreate, conn: DB, user: User) -> PinPreview:
+    """Describe a same-owner near duplicate without writing a pin."""
+    stored, tags, lang = prepare_pin(payload)
+    if payload.allow_near_duplicate:
+        return PinPreview(dry_run=True, valid=True, pin=payload)
+    exact, conflicting, distance = inspect_collision(
+        conn, user["id"], payload, stored, tags, lang
+    )
+    if exact is not None:
+        return PinPreview(
+            dry_run=True,
+            valid=True,
+            duplicate=True,
+            existing_pin_id=exact["id"],
+            existing_title=exact["title"],
+            pin=payload,
+        )
+    if conflicting is not None:
+        return PinPreview(
+            dry_run=True,
+            valid=True,
+            near_duplicate=True,
+            existing_pin_id=conflicting["id"],
+            existing_title=conflicting["title"],
+            distance_m=round(distance, 1),
+            pin=payload,
         )
     return PinPreview(dry_run=True, valid=True, pin=payload)
 
 
 @router.post("/pins", response_model=PinDetail, status_code=201)
-def create_pin(payload: PinCreate, conn: DB, user: User) -> PinDetail:
+def create_pin(
+    payload: PinCreate, response: Response, conn: DB, user: User
+) -> PinDetail:
     stored, tags, lang = prepare_pin(payload)
+    if not payload.allow_near_duplicate:
+        exact, conflicting, distance = inspect_collision(
+            conn, user["id"], payload, stored, tags, lang
+        )
+        if exact is not None:
+            response.status_code = 200
+            return detail(exact, user["id"], bool(user["is_admin"]))
+        if conflicting is not None:
+            raise HTTPException(
+                status_code=409, detail=conflict_body(conflicting, distance)
+            )
     pin_id = insert_prepared_pin(conn, user["id"], payload, stored, tags, lang)
     conn.commit()
     return detail(

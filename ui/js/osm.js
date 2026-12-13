@@ -66,6 +66,76 @@ const AllSpeak_OSM = {
 		tooltipAnchor: [0, -30]
 	}),
 
+	clusterPx: () => (
+		window.matchMedia && window.matchMedia(`(pointer: coarse)`).matches ? 44 : 32
+	),
+
+	clusterIcon: count => L.divIcon({
+		className: `hotm-pin hotm-cluster`,
+		html: `<svg width="26" height="38" viewBox="0 0 26 38" xmlns="http://www.w3.org/2000/svg">
+			<path d="M13 0C5.8 0 0 5.8 0 13c0 9.8 13 25 13 25s13-15.2 13-25C26 5.8 20.2 0 13 0z"
+				fill="#e83e8c" stroke="#1b1b1b" stroke-width="1.8"/>
+			<text x="13" y="18" text-anchor="middle" fill="#fff" font-size="11"
+				font-family="system-ui, sans-serif" font-weight="700">${count}</text>
+		</svg>`,
+		iconSize: [26, 38],
+		iconAnchor: [13, 38],
+		tooltipAnchor: [0, -30]
+	}),
+
+	clusterMarkers: (mapRecord, program) => {
+		if (!mapRecord.map) {
+			return;
+		}
+		(mapRecord.clusterMarkers || []).forEach(marker => mapRecord.map.removeLayer(marker));
+		mapRecord.clusterMarkers = [];
+		mapRecord.clusters = [];
+		const markers = (mapRecord.markers || []).filter(
+			marker => !marker._hotmCluster && marker._hotmColor !== `#ff7a00`
+		);
+		const threshold = AllSpeak_OSM.clusterPx();
+		const points = markers.map(marker =>
+			mapRecord.map.latLngToContainerPoint(marker.getLatLng())
+		);
+		const used = new Set();
+		for (let i = 0; i < markers.length; i += 1) {
+			if (used.has(i)) {
+				continue;
+			}
+			const group = [markers[i]];
+			used.add(i);
+			for (let j = i + 1; j < markers.length; j += 1) {
+				if (!used.has(j) && points[i].distanceTo(points[j]) < threshold) {
+					group.push(markers[j]);
+					used.add(j);
+				}
+			}
+			if (group.length < 2) {
+				continue;
+			}
+			const lat = group.reduce((sum, marker) => sum + marker.getLatLng().lat, 0) / group.length;
+			const lng = group.reduce((sum, marker) => sum + marker.getLatLng().lng, 0) / group.length;
+			const clusterLabel = `${group.length} pins here`;
+			const cluster = L.marker([lat, lng], {
+				icon: AllSpeak_OSM.clusterIcon(group.length),
+				title: clusterLabel,
+				alt: clusterLabel
+			});
+			cluster._hotmCluster = true;
+			cluster.on(`click`, function () {
+				const index = mapRecord.clusters.findIndex(item => item.marker === cluster);
+				mapRecord.selectedCluster = index;
+				if (mapRecord.onClusterClick) {
+					program.run(mapRecord.onClusterClick);
+				}
+			});
+			group.forEach(marker => mapRecord.map.removeLayer(marker));
+			cluster.addTo(mapRecord.map);
+			mapRecord.clusterMarkers.push(cluster);
+			mapRecord.clusters.push({ marker: cluster, members: group });
+		}
+	},
+
 	applyTiles: mapRecord => {
 		if (!mapRecord.map) {
 			return;
@@ -117,7 +187,10 @@ const AllSpeak_OSM = {
 			wheelPxPerZoomLevel: 180
 		});
 		mapRecord.map = map;
+		mapRecord.program = program;
 		mapRecord.markers = [];
+		mapRecord.clusterMarkers = [];
+		mapRecord.clusters = [];
 		map.setView(
 			[parseFloat(mapRecord.latitude), parseFloat(mapRecord.longitude)],
 			parseFloat(mapRecord.zoom)
@@ -302,6 +375,21 @@ const AllSpeak_OSM = {
 		compile: compiler => {
 			const lino = compiler.getLino();
 			const action = AllSpeak_Language.reverseWord(compiler.nextToken());
+			if (action === `click` && compiler.peek() === `cluster`) {
+				compiler.next();
+				if (compiler.nextIsSymbol()) {
+					const symbolRecord = compiler.getSymbolRecord();
+					if (symbolRecord.keyword === `osm`) {
+						compiler.next();
+						compiler.addCommand({
+							domain: `osm`, keyword: `on`, lino, action: `cluster`,
+							name: symbolRecord.name
+						});
+						return compiler.completeHandler();
+					}
+				}
+				return false;
+			}
 			if (action === `click` && compiler.peek() === `label`) {
 				compiler.next();
 				if (compiler.nextIsSymbol()) {
@@ -357,10 +445,43 @@ const AllSpeak_OSM = {
 			case `labelclick`:
 				symbolRecord.onLabelClick = command.pc + 2;
 				break;
+			case `cluster`:
+				symbolRecord.onClusterClick = command.pc + 2;
+				break;
 			default:
 				program.runtimeError(command.lino, `Unknown action '${command.action}'`);
 				return 0;
 			}
+			return command.pc + 1;
+		}
+	},
+
+	Cluster: {
+		compile: compiler => {
+			const lino = compiler.getLino();
+			if (!compiler.nextIsWord(`markers`)) {
+				return false;
+			}
+			if (!compiler.nextIsWord(`on`)) {
+				return false;
+			}
+			if (!compiler.nextIsSymbol()) {
+				return false;
+			}
+			const symbolRecord = compiler.getSymbolRecord();
+			if (symbolRecord.keyword !== `osm`) {
+				return false;
+			}
+			compiler.next();
+			compiler.addCommand({
+				domain: `osm`, keyword: `cluster`, lino, name: symbolRecord.name
+			});
+			return true;
+		},
+		run: program => {
+			const command = program[program.pc];
+			const mapRecord = program.getSymbolRecord(command.name);
+			AllSpeak_OSM.clusterMarkers(mapRecord, program);
 			return command.pc + 1;
 		}
 	},
@@ -392,7 +513,11 @@ const AllSpeak_OSM = {
 			const mapRecord = program.getSymbolRecord(command.name);
 			if (mapRecord.map) {
 				(mapRecord.markers || []).forEach(marker => mapRecord.map.removeLayer(marker));
+				(mapRecord.clusterMarkers || []).forEach(marker => mapRecord.map.removeLayer(marker));
 				mapRecord.markers = [];
+				mapRecord.clusterMarkers = [];
+				mapRecord.clusters = [];
+				mapRecord.selectedCluster = -1;
 			}
 			return command.pc + 1;
 		}
@@ -466,15 +591,18 @@ const AllSpeak_OSM = {
 				marker.setLatLng([parseFloat(position.latitude), parseFloat(position.longitude)]);
 			} else if (attribute === `color`) {
 				symbolRecord.color = value;
+				marker._hotmColor = value;
 				marker.setIcon(AllSpeak_OSM.pinIcon(value, symbolRecord.outline));
 			} else if (attribute === `level`) {
 				symbolRecord.level = value;
+				marker._hotmLevel = value;
 				marker.setIcon(AllSpeak_OSM.pinIcon(
 					AllSpeak_OSM.levelColor(value, symbolRecord.tone),
 					symbolRecord.outline
 				));
 			} else if (attribute === `tone`) {
 				symbolRecord.tone = value;
+				marker._hotmTone = value;
 				marker.setIcon(AllSpeak_OSM.pinIcon(
 					AllSpeak_OSM.levelColor(symbolRecord.level, value),
 					symbolRecord.outline
@@ -605,6 +733,8 @@ const AllSpeak_OSM = {
 			return AllSpeak_OSM.On;
 		case `remove`:
 			return AllSpeak_OSM.Remove;
+		case `cluster`:
+			return AllSpeak_OSM.Cluster;
 		case `set`:
 			return AllSpeak_OSM.Set;
 		case `show`:
@@ -662,7 +792,7 @@ const AllSpeak_OSM = {
 
 			if (compiler.nextIsWord(`of`) && compiler.nextIsSymbol()) {
 				const symbolRecord = compiler.getSymbolRecord();
-				const mapTypes = [`latitude`, `longitude`, `type`, `zoom`, `bounds`, `edges`];
+				const mapTypes = [`latitude`, `longitude`, `type`, `zoom`, `bounds`, `edges`, `cluster`];
 				const markerTypes = [`latitude`, `longitude`, `title`, `id`, `label`, `position`];
 				if (symbolRecord.keyword === `osm` && mapTypes.includes(type) ||
 					symbolRecord.keyword === `marker` && markerTypes.includes(type)) {
@@ -729,6 +859,25 @@ const AllSpeak_OSM = {
 			}
 			if (value.type === `type`) {
 				return constant(record.type || `roadmap`);
+			}
+			if (value.type === `cluster`) {
+				const cluster = (record.clusters || [])[record.selectedCluster];
+				if (!cluster) {
+					return constant(`[]`);
+				}
+				const data = cluster.members.map(marker => ({
+					id: marker._hotmId || ``,
+					title: marker.options.title || ``,
+					level: marker._hotmLevel || ``,
+					mine: marker._hotmTone === `mine`
+				}));
+				data.sort((a, b) => {
+					if (a.mine !== b.mine) {
+						return a.mine ? -1 : 1;
+					}
+					return String(a.title).localeCompare(String(b.title));
+				});
+				return constant(JSON.stringify(data));
 			}
 			if (value.type === `title`) {
 				const marker = record.element[record.index];

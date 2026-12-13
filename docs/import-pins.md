@@ -90,10 +90,11 @@ The fields are:
 | `story_format` | no | `markdown` (default) or `html`. HTML is converted to Markdown blocks; prefer Markdown. |
 | `rows` | no | Typed story blocks, described below. If present, this replaces `story`. |
 | `private` | no | Boolean, default `false`. Only the owner sees a private pin. |
+| `allow_near_duplicate` | no | Boolean, default `false`. Set it when an intentional second pin of yours belongs within `HOTM_PIN_COLLISION_M` of an existing one. |
 | `lang` | no | BCP 47 language tag, default `en`. |
 
 Unknown fields are rejected with `422`; in particular there is no `id`,
-`user_id`, `owner`, `created_at` or `suspended` field. The token owner is
+`user_id`, `owner`, `created_at`, `suspended` or `origin` field. The token owner is
 always the pin owner.
 
 ## Typed story rows
@@ -133,12 +134,13 @@ python3 tools/import_pins.py peaks.json \
 ```
 
 A valid new pin returns `200` with `{"dry_run": true, "valid": true,
-"duplicate": false, "pin": {...}}`, where `pin` echoes the normalised request
-body. An identical existing pin from the same owner returns `duplicate: true`
-and its `existing_pin_id`. A collision with different details returns `409`
-with `existing_pin_id` when the existing pin is yours, or a generic message
-when it belongs to someone else. A `422` is a field validation error, including
-an unknown field. Nothing is written in preview mode, so it is safe to run
+"duplicate": false, "near_duplicate": false, "pin": {...}}`, where `pin` echoes
+the normalised request body. A created pin carries `origin: "api"`; a UI-created
+pin carries `origin: "ui"`. An identical existing pin from the same owner
+returns `duplicate: true` and its `existing_pin_id`. A same-owner pin with
+different details returns `409` with `existing_pin_id`, `existing_title` and
+`distance_m`. A pin owned by someone else never blocks a create. A `422` is a
+field validation error, including an unknown field. Nothing is written in preview mode, so it is safe to run
 repeatedly.
 
 Review `peaks-preview.json`. Resolve every `409`/`422` before the real run.
@@ -152,10 +154,11 @@ python3 tools/import_pins.py peaks.json \
 
 A create returns `201` with the pin detail and a `Location: /v1/pins/{id}`
 header. Keep the report: it contains the numeric pin ids. A repeated identical
-create from the same owner returns the existing pin with `200`; a same-place
-pin with different details returns `409`. The check is a one-metre radius and
-runs inside the insert transaction, so two concurrent identical requests cannot
-both create a pin.
+create from the same owner returns the existing pin with `200`; a same-owner
+pin with different details inside the 5-metre radius returns `409`, while a pin
+owned by someone else does not block the create. The check runs inside the
+insert transaction, so two concurrent identical requests cannot both create a
+pin.
 
 ## 5. Updating pins after an import
 
@@ -201,7 +204,7 @@ per-minute limit; the session route has no separate update limit.
 | `201` | Pin created | Recorded with id |
 | `401` | Missing, expired or revoked token | Stop and make a new token |
 | `403` | Account unverified, missing `pins:write`, or another owner's pin | Stop and check the account/token |
-| `409` | Same place, different details, or another owner's public pin | Recorded; raise for review |
+| `409` | Same owner, within the near-duplicate radius, different details | Recorded; prompt or use `allow_near_duplicate` |
 | `422` | Invalid field or body | Recorded; fix the item |
 | `429` | More than 120 creates per minute for this token | Retried with `Retry-After` |
 
@@ -211,16 +214,18 @@ use `--delay` if the account has a reason to go slower. It does not retry a
 
 ## Duplicate and private-pin rules
 
-- Same owner, within one metre, identical canonical details: the existing pin
-  is returned; no second record.
-- Same owner, within one metre, different details: `409`, with
-  `existing_pin_id`; no second record.
-- Another owner's public pin within one metre: generic `409`; the runner sees
-  no title, story or tags. The attempt is queued at
-  `GET /admin/pin-conflicts` (admin session only).
-- Another owner's private or suspended pin: invisible to the caller. The pin is
-  created and a silent admin conflict is recorded. Do not try to infer whether
-  a private pin exists from the response.
+- Same owner, within `HOTM_PIN_COLLISION_M` (default 5 m), identical canonical
+  details: the existing pin is returned; no second record.
+- Same owner, within that radius, different details: `409` with
+  `existing_pin_id`, `existing_title` and `distance_m`. The caller can open the
+  existing pin, replace its content, or resend with
+  `allow_near_duplicate: true` to add a second pin.
+- Different owners at the same place: always allowed. Popularity is not a
+  conflict. No `pin_conflicts` row is written.
+- A private or suspended pin owned by someone else is invisible and does not
+  block the create.
+- `pin_conflicts` is retained for legacy and manually inserted rows; the admin
+  queue remains at `GET /admin/pin-conflicts`.
 
 ## What not to do
 

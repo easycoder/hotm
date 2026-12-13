@@ -529,6 +529,7 @@ def test_public_pins_search_by_named_area(client):
                     "zoom": 9,
                     "title": title,
                     "tags": tags,
+                    "allow_near_duplicate": True,
                 },
             ).json()
             created.append(pin["id"])
@@ -1244,7 +1245,11 @@ def test_new_story_is_stored_as_a_json_envelope(client):
 
     empty = client.post(
         "/pins",
-        json={"latitude": 4, "longitude": 4, "zoom": 4, "title": "An empty pin", "tags": ["test"]},
+        json={
+            "latitude": 4, "longitude": 4, "zoom": 4,
+            "title": "An empty pin", "tags": ["test"],
+            "allow_near_duplicate": True,
+        },
     ).json()
     with db.connect() as conn:
         blank = conn.execute(
@@ -1374,7 +1379,11 @@ def test_pin_records_its_language(client):
 
     default = client.post(
         "/pins",
-        json={"latitude": 6, "longitude": 6, "zoom": 4, "title": "A default pin", "tags": ["test"]},
+        json={
+            "latitude": 6, "longitude": 6, "zoom": 4,
+            "title": "A default pin", "tags": ["test"],
+            "allow_near_duplicate": True,
+        },
     ).json()
     assert default["lang"] == "en"
 
@@ -1605,6 +1614,7 @@ def test_tag_filter_matches_any(client):
     second = client.post("/pins", json={
         "latitude": 8, "longitude": 8, "zoom": 4,
         "title": "Beta pin", "tags": ["filter-beta"],
+        "allow_near_duplicate": True,
     }).json()
 
     params = {"north": 9, "south": 7, "west": 7, "east": 9, "zoom": 4, "limit": 100}
@@ -2604,6 +2614,45 @@ def test_update_pin_with_token(client):
     ).status_code == 401
 
 
+def test_api_created_pin_has_api_origin_and_ui_pin_has_ui_origin(client):
+    token = api_token(client, "origin-channel@example.test")
+    created_api = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=api_pin("Origin API pin", 13.1111, 23.1111),
+    )
+    assert created_api.status_code == 201, created_api.text
+    api_id = created_api.json()["id"]
+    assert created_api.json()["origin"] == "api"
+    assert client.get(f"/public/pins/{api_id}").json()["origin"] == "api"
+
+    email = "origin-ui@example.test"
+    register(client, email)
+    login(client, email)
+    ui_pin = client.post(
+        "/pins",
+        json={
+            "latitude": 13.2222, "longitude": 23.2222, "zoom": 12,
+            "title": "Origin UI pin", "tags": ["test"],
+        },
+    )
+    assert ui_pin.status_code == 201, ui_pin.text
+    assert ui_pin.json()["origin"] == "ui"
+    assert client.get(f"/pins/{ui_pin.json()['id']}").json()["origin"] == "ui"
+
+
+def test_origin_cannot_be_set_by_the_client(client):
+    token = api_token(client, "origin-readonly@example.test")
+    payload = api_pin("Origin readonly pin", 13.3333, 23.3333)
+    payload["origin"] = "api"
+    response = client.post(
+        "/v1/pins",
+        headers={"Authorization": f"Bearer {token}"},
+        json=payload,
+    )
+    assert response.status_code == 422, response.text
+
+
 def test_create_pin_rejects_wrong_scope_and_unverified_account(client):
     email = "api-scope@example.test"
     token = api_token(client, email)
@@ -2672,18 +2721,66 @@ def test_same_owner_different_details_is_a_conflict(client):
     detail = response.json()["detail"]
     assert detail["code"] == "location_conflict"
     assert detail["existing_pin_id"] == pin["id"]
-    assert detail["conflict_id"] > 0
+    assert detail["existing_title"] == "Conflict pin"
+    assert detail["distance_m"] == 0.0
+    assert "conflict_id" not in detail
 
     with db.connect() as conn:
-        conflict = conn.execute(
-            "SELECT * FROM pin_conflicts WHERE id = ?", (detail["conflict_id"],)
-        ).fetchone()
-    assert conflict["same_owner"] == 1
-    assert conflict["existing_pin_id"] == pin["id"]
-    assert conflict["status"] == "open"
+        count = conn.execute("SELECT count(*) FROM pin_conflicts").fetchone()[0]
+    assert count == 0
 
 
-def test_other_owner_public_conflict_does_not_leak_details(client):
+def test_same_owner_can_add_another_near_duplicate(client):
+    token = api_token(client, "api-force-duplicate@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post(
+        "/v1/pins", headers=headers, json=api_pin("Near pin", 11.6666, 21.6666)
+    )
+    assert first.status_code == 201, first.text
+    changed = api_pin("Near pin two", 11.6666, 21.6666)
+    changed["allow_near_duplicate"] = True
+    second = client.post("/v1/pins", headers=headers, json=changed)
+    assert second.status_code == 201, second.text
+    assert second.json()["id"] != first.json()["id"]
+
+    with db.connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM pins WHERE title IN ('Near pin', 'Near pin two')"
+        ).fetchone()[0]
+    assert count == 2
+
+
+def test_session_check_reports_near_duplicate(client):
+    email = "session-near@example.test"
+    register(client, email)
+    login(client, email)
+    first = client.post(
+        "/pins",
+        json={
+            "latitude": 11.7777, "longitude": 21.7777, "zoom": 12,
+            "title": "Session near pin", "tags": ["test"],
+        },
+    )
+    assert first.status_code == 201, first.text
+    for title, expected in (
+        ("Session near pin", "duplicate"),
+        ("Session near changed", "near_duplicate"),
+    ):
+        response = client.post(
+            "/pins/check",
+            json={
+                "latitude": 11.7777, "longitude": 21.7777, "zoom": 12,
+                "title": title, "tags": ["test"],
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body[expected] is True
+        assert body["existing_pin_id"] == first.json()["id"]
+    client.post(f"/pins/{first.json()['id']}/delete")
+
+
+def test_other_owner_at_the_same_place_is_allowed(client):
     first_token = api_token(client, "api-other-a@example.test")
     first = client.post(
         "/v1/pins",
@@ -2698,18 +2795,12 @@ def test_other_owner_public_conflict_does_not_leak_details(client):
         headers={"Authorization": f"Bearer {second_token}"},
         json=api_pin("Intruder pin", 11.3333, 21.3333),
     )
-    assert response.status_code == 409, response.text
-    detail = response.json()["detail"]
-    assert detail["code"] == "location_conflict"
-    assert "existing_pin_id" not in detail
-    assert "Other owner pin" not in response.text
+    assert response.status_code == 201, response.text
+    assert response.json()["title"] == "Intruder pin"
 
     with db.connect() as conn:
-        conflict = conn.execute(
-            "SELECT * FROM pin_conflicts WHERE id = ?", (detail["conflict_id"],)
-        ).fetchone()
-    assert conflict["same_owner"] == 0
-    assert conflict["existing_pin_id"] is not None
+        count = conn.execute("SELECT count(*) FROM pin_conflicts").fetchone()[0]
+    assert count == 0
 
 
 def test_other_owner_private_pin_does_not_block_or_leak(client):
@@ -2764,10 +2855,21 @@ def test_admin_can_read_the_conflict_queue(client):
     headers = {"Authorization": f"Bearer {token}"}
     first = client.post("/v1/pins", headers=headers, json=api_pin("Queued pin", 11.5555, 21.5555))
     assert first.status_code == 201, first.text
-    changed = api_pin("Queued pin changed", 11.5555, 21.5555)
-    conflict = client.post("/v1/pins", headers=headers, json=changed)
-    assert conflict.status_code == 409, conflict.text
-    conflict_id = conflict.json()["detail"]["conflict_id"]
+    with db.connect() as conn:
+        user_id = conn.execute(
+            "SELECT id FROM users WHERE email = ?", ("api-confqueue@example.test",)
+        ).fetchone()["id"]
+        cursor = conn.execute(
+            "INSERT INTO pin_conflicts"
+            " (user_id, latitude, longitude, existing_pin_id, same_owner,"
+            "  reason, candidate_json) VALUES (?, ?, ?, ?, 1, ?, ?)",
+            (
+                user_id, 11.5555, 21.5555, first.json()["id"],
+                "location_conflict", json.dumps({"title": "Queued pin changed"}),
+            ),
+        )
+        conflict_id = cursor.lastrowid
+        conn.commit()
 
     admin_email = "api-confqueue-admin@example.test"
     register(client, admin_email)
@@ -2820,6 +2922,7 @@ def test_preview_reports_duplicate_and_conflict_without_writing(client):
     conflict = client.post("/v1/pins/preview", headers=headers, json=changed)
     assert conflict.status_code == 409, conflict.text
     assert conflict.json()["detail"]["existing_pin_id"] == existing_id
+    assert conflict.json()["detail"]["existing_title"] == "Preview existing"
     assert "conflict_id" not in conflict.json()["detail"]
 
 

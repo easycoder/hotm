@@ -72,7 +72,7 @@ class Settings:
     # place for duplicate detection. Display overlap is a separate, wider
     # concern and is not a reason to refuse a pin.
     pin_collision_m: float = field(
-        default_factory=lambda: float(os.environ.get("HOTM_PIN_COLLISION_M", "1.0"))
+        default_factory=lambda: float(os.environ.get("HOTM_PIN_COLLISION_M", "5.0"))
     )
 
     # Uploaded image storage per account. Remote image links are not counted.
