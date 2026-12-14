@@ -119,6 +119,7 @@
     variable HistoryState
     variable HistoryPin
     variable HistorySheet
+    variable CloseToMap
     variable LabelIndex
     variable TappedIndex
     variable ManageOpen
@@ -258,7 +259,7 @@
     variable MoveOldZoom
     variable MoveZoomText
     variable MoveZoomValue
-!! @hash b2c9b303
+!! @hash d94ed7b0
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -408,7 +409,7 @@
 !!!
 !! Give the page one browser-history entry before any pin is opened.
 !!
-!! `history push` needs an existing state. This base entry is what Back returns to when a pin closes, so the reader stays on the map instead of leaving the site.
+!! `history push` needs an existing state. This base entry is the map: Back can return to it one pin at a time, and Close skips every pin and sheet entry until it reaches this map state.
     history set
 !! @hash 69a22503
 !!!
@@ -1286,13 +1287,21 @@ ReplaceBaseHistory:
 !!!
 !! Handle the browser Back and Forward buttons.
 !!
-!! A base entry closes the pin; a pin entry loads that pin. Closing here does not touch history again, because the browser has already moved.
+!! A base entry closes the pin; a pin entry loads that pin. The Close button sets `CloseToMap` first, so it skips every pin and sheet entry until the base entry, then closes. Browser Back without that flag still walks one entry at a time.
 RestoreHistory:
     set the style `display` of ClusterOverlay to `none`
     set the style `display` of DuplicateOverlay to `none`
     put the history state into HistoryState
     if HistoryState is empty go to ClosePinView
     put property `sheet` of HistoryState into HistorySheet
+    put property `pin` of HistoryState into HistoryPin
+    if CloseToMap
+    begin
+        if HistoryPin is empty and HistorySheet is empty
+            go to ClosePinView
+        history back
+        stop
+    end
     if HistorySheet is `cluster`
     begin
         set the style `display` of ClusterOverlay to `none`
@@ -1303,20 +1312,21 @@ RestoreHistory:
         set the style `display` of DuplicateOverlay to `none`
         stop
     end
-    put property `pin` of HistoryState into HistoryPin
     if HistoryPin is empty go to ClosePinView
     put HistoryPin into Selected
     go to LoadSelected
-!! @hash c1e6e321
+!! @hash a230ddf5
 !!!
 !! Leave the pin and bring the map back.
 !!
-!! The browser's own Back button is handled by `RestoreHistory`; this label is the Close button, which asks history to step back and lets the same handler do the cleanup.
+!! The browser's own Back button is handled by `RestoreHistory` and walks one history entry at a time. This label is the Close button; it sets the map target and lets `RestoreHistory` skip all the pin and sheet entries above the base entry.
 ClosePin:
+    set CloseToMap
     history back
     stop
 
 ClosePinView:
+    clear CloseToMap
     clear Selected
     clear Mine
     gosub ClearStory
@@ -1328,7 +1338,7 @@ ClosePinView:
     gosub HideFooter
     show Map
     stop
-!! @hash 47dcf48a
+!! @hash 7cf9eee4
 !!!
 !! Handle a tap on a marker.
 !!

@@ -1,6 +1,8 @@
-# Complete pin field reference
+# Close returns directly to the map
 
-**Action:** no deployment or restart; reopen `docs/import-pins.md`. No API change.
+**Action:** deploy the UI and hard-refresh; the service-worker cache is `hotm-shell-v62`. No API change.
 
-- The field table now covers every create, update and returned pin field except `id` and `user_id`, with Create/Update/Returned columns. The examples show `source` and `sources`.
-- Added tables for source links, typed story-row fields (including legacy field names), preview response fields, the update-only field list, and the database columns that are not part of the import response.
+- Close now sets a map-return flag and lets the history handler skip every pin and sheet entry until the base map entry, then closes. Browser Back still steps through pin history one entry at a time.
+- Show on map uses the same Close path, so it also returns to the map.
+- The user guide explains the difference between Close and the browser Back button.
+- Checks: all scripts compile; browser tests covered Close from a real pin, Close across nested pin and cluster history entries, Show on map, Close after reopening, and browser Back stepping through the pins.

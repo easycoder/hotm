@@ -7,7 +7,7 @@
  *
  * Bump CACHE when the shell changes so old copies are discarded.
  */
-const CACHE = 'hotm-shell-v61';
+const CACHE = 'hotm-shell-v62';
 const RUNTIME_CACHE = 'hotm-runtime-v1';
 const RUNTIME_URL = 'https://allspeak.ai/dist/allspeak.js';
 
