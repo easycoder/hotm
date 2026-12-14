@@ -1,6 +1,6 @@
-!! Pin-viewer renderer. Owns the story title, byline, sources, warning and story text.
+!! Pin-viewer renderer. Owns the story title, byline, sources, warning, story text and copy button.
 !!
-!! The parent fetches the pin and sends `{mode, pin, t, tagline, error}`. This module paints the reader half of StoryPanel; the footer, editor and row editor stay in the parent until the editor slice. A message gets a small status reply so the parent can wait for the paint.
+!! The parent fetches the pin and sends `{mode, pin, t, tagline, error}`. This module paints the reader half of StoryPanel; the footer, editor and messages now live in their own modules. A message gets a small status reply so the parent can wait for the paint.
 
     script HotmViewer
 
@@ -103,10 +103,11 @@
     create StoryText in StoryBody
     set attribute `id` of StoryText to `story-text`
     set the style of StoryText to `line-height:1.55;max-width:52em`
+    on click CopyIdButton go to CopyPinId
     on message go to Render
     release parent
     stop
-!! @hash 39d65f5b
+!! @hash 6c5cced2
 !!!
 
 !! Paint one mode: show a pin, show loading, show a fetch error, or return to the map tagline.
@@ -308,4 +309,13 @@ ResetStorySource:
     set the style `display` of StoryByline to `none`
     return
 !! @hash 2e18aa08
+!!!
+
+!! Copy the rendered pin's numeric id to the clipboard.
+CopyPinId:
+    if PinIdText is empty stop
+    clipboard copy PinIdText
+    set the content of CopyIdButton to property `copied` of T
+    stop
+!! @hash 336731f0
 !!!

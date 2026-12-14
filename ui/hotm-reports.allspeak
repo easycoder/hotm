@@ -141,18 +141,27 @@ CloseReports:
     stop
 !! @hash 44a02c71
 !!!
-!! Put the decision labels into the fixed cards for the current language.
+!! Put the report words and the decision labels into the fixed controls for the current language.
 ApplyReportLabels:
+    set the content of ReportsTitle to property `reports` of T
+    set the content of ReportsFromLabel to property `from` of T
+    set the content of ReportsToLabel to property `to` of T
+    set the content of ReportsShow to property `show` of T
+    set the content of ReportsClose to property `close` of T
+    set the content of ReportsEmpty to property `noReports` of T
     put 0 into ReportIndex
     while ReportIndex is less than MaxReportCards
     begin
         index ReportPending to ReportIndex
+        set the content of ReportPending to property `reportPending` of T
         index ReportUpheld to ReportIndex
+        set the content of ReportUpheld to property `reportUpheld` of T
         index ReportDismiss to ReportIndex
+        set the content of ReportDismiss to property `reportDismiss` of T
         add 1 to ReportIndex
     end
     return
-!! @hash 5bf47753
+!! @hash eee8c94d
 !!!
 
 !! Fetch reports for the date range, or the latest 100 when the boxes are empty.

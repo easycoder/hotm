@@ -1,32 +1,20 @@
 !! Here On The Map — the browser page: a map above, a story panel below, and an account overlay.
 !!
 !! AllSpeak has no block-local variables, so every element and value this page uses is declared together at the top. The map and its pins come from the `osm` plugin; the account and story controls are ordinary browser elements.
+!!
+!! The session/auth overlay, account overlay, story viewer, admin report viewer, editor, message dialogs, report form and tag filter bar are separate modules loaded once: hotm-session, hotm-account, hotm-viewer, hotm-reports, hotm-editor, hotm-messages, hotm-report-form and hotm-filters. This script builds the page, drives the map and pin flow, and keeps the thin wrappers that refresh the rest of the page after a session command.
 !   hotm-main.allspeak
 
     script HereOnTheMap
 
     div Body
     div Page
-    div FilterChips
     button FilterAll
     button FilterChip
     div MapPanel
     div MapDiv
     div StoryPanel
-    div StoryHeader
     div StoryBody
-    div StoryTitle
-    div StoryByline
-    div StoryIdLine
-    div StorySource
-    span StorySourceLabel
-    div StorySourceList
-    a StorySourceLink
-    a StorySourceFallback
-    span StorySourceText
-    div StoryWarning
-    span StoryId
-    button CopyIdButton
     button ShowOnMapButton
     button MoveButton
     div StoryText
@@ -40,39 +28,11 @@
     div EditTagPicker
     span EditTagPickerLabel
     div EditTagChips
-    button TagPickChip
     div EditPrivateRow
     label EditPrivateLabel
     input EditTitle
     input EditPrivate
     div EditorRows
-    div RowCard
-    button RowHead
-    span RowKind
-    span RowSummary
-    span RowChevron
-    div RowPanel
-    span RowStyleLabel
-    select RowStyle
-    option StyleOption
-    textarea RowText
-    div RowImageArea
-    span RowImageLabel
-    input RowFile
-    span RowUrlLabel
-    input RowUrl
-    img RowPreview
-    span RowAltLabel
-    input RowAltInput
-    span RowWidthLabel
-    select RowWidthSelect
-    option WidthOption
-    div RowActions
-    button RowUp
-    button RowDown
-    button RowDelete
-    span RowStatus
-    span RowHelp
     button AddRowButton
     div EditorMessage
     button CloseButton
@@ -92,8 +52,6 @@
     span PinLegendMineLabel
     span PinLegendOtherLabel
     select LangSelect
-    span AccountName
-    span AccountHandle
     button AccountButton
     div ClusterOverlay
     div ClusterPanel
@@ -109,150 +67,10 @@
     button DuplicateAdd
     button DuplicateReplace
     button DuplicateCancel
-    div AuthOverlay
-    div AuthPanel
-    div AuthTitle
-    div AuthMessage
-    div AuthEmailRow
-    label AuthEmailLabel
-    input AuthEmail
-    div AuthUsernameRow
-    label AuthUsernameLabel
-    input AuthUsername
-    div AuthNameRow
-    label AuthNameLabel
-    input AuthName
-    div AuthPasswordRow
-    label AuthPasswordLabel
-    input AuthPassword
-    button AuthPasswordToggle
-    div AuthPassword2Row
-    label AuthPassword2Label
-    input AuthPassword2
-    a AuthSwitch
-    a AuthForgotLink
     button AuthLogin
-    button AuthRegister
-    button AuthSendReset
-    button AuthResetSubmit
-    button AuthClose
-    div MessageOverlay
-    div MessagePanel
-    div MessageTitle
-    div MessageHint
-    textarea MessageInput
-    div MessageFeedback
-    button MessageSend
-    button MessageClose
-    div AccountOverlay
-    div AccountTitle
-    div AccountUsageLabel
-    div AccountUsageText
-    div AccountUsageHint
-    div AccountApiLabel
-    div AccountApiHint
-    label AccountTokenNameLabel
-    input AccountTokenName
-    button AccountTokenCreate
-    div AccountTokenFeedback
-    div AccountTokenSecretWrap
-    div AccountTokenSecretLabel
-    div AccountTokenSecret
-    button AccountTokenCopy
-    div AccountTokenList
-    div AccountTokenEmpty
-    div AccountTokenRow
-    div AccountTokenInfo
-    button AccountTokenRevoke
-    label AccountNameLabel
-    div AccountNameHint
-    input AccountNameInput
-    button AccountNameSave
-    div AccountNameFeedback
-    label AccountUsernameLabel
-    input AccountUsernameInput
-    button AccountUsernameSave
-    div AccountUsernameFeedback
-    div AccountEmailCurrentLabel
-    div AccountEmailCurrent
-    label AccountEmailNewLabel
-    input AccountEmailNew
-    label AccountEmailPasswordLabel
-    input AccountEmailPassword
-    button AccountEmailSave
-    div AccountEmailFeedback
-    label AccountPasswordCurrentLabel
-    input AccountPasswordCurrent
-    label AccountPasswordNewLabel
-    input AccountPasswordNew
-    label AccountPasswordNew2Label
-    input AccountPasswordNew2
-    button AccountPasswordSave
-    div AccountPasswordFeedback
-    button AccountClose
     button AccountDetailsButton
-    button MessagesButton
     button ReportsButton
-    div InboxOverlay
-    div InboxTitle
-    div InboxList
-    div InboxEmpty
-    button InboxClose
-    div ThreadOverlay
-    div ThreadTitle
-    div ThreadMeta
-    div ThreadList
-    button ThreadShowAll
-    button ThreadReply
-    button ThreadClose
-    div ReportsOverlay
-    div ReportsTitle
-    label ReportsFromLabel
-    input ReportsFrom
-    label ReportsToLabel
-    input ReportsTo
-    button ReportsShow
-    div ReportsFeedback
-    div ReportsList
-    div ReportsEmpty
-    button ReportsClose
-    div ReportCard
-    div ReportMeta
-    div ReportReason
-    div ReportStatus
-    div ReportActions
-    button ReportPending
-    button ReportUpheld
-    button ReportDismiss
-    div InboxCard
-    div InboxMeta
-    div InboxBody
-    button InboxOpen
-    div ThreadMessage
-    div ThreadMessageMeta
-    div ThreadText
-    div PinMessageOverlay
-    div PinMessageTitle
-    div PinMessageHint
-    textarea PinMessageInput
-    div PinMessageFeedback
-    button PinMessageSend
-    button PinMessageCancel
-    div ReplyOverlay
-    div ReplyTitle
-    div ReplyHint
-    textarea ReplyInput
-    div ReplyFeedback
-    button ReplySend
-    button ReplyCancel
     button ReportButton
-    div ReportOverlay
-    div ReportTitle
-    div ReportHint
-    textarea ReportReasonInput
-    div ReportFeedback
-    button ReportSend
-    button ReportCancel
     osm Map
     marker Marker
     marker MoveMarker
@@ -268,30 +86,15 @@
     variable Lang
     variable T
     variable UserLang
-    variable FilterTags
-    variable FilterCount
-    variable FilterIndex
     variable PopularTags
     variable PopularCount
-    variable ChipCount
-    variable ChipTags
-    variable SelectedList
-    variable SelectedJson
-    variable SelectedCount
-    variable MaxFilterChips
-    variable TagUrl
-    variable TagRow
-    variable TagName
-    variable TagWanted
     variable SelectedTags
     variable SendTags
     variable TagEnd
-    variable PinTags
     variable TagText
     variable TagList
     variable TagOutput
     variable TagNumber
-    variable TagPickIndex
     variable Prompt
     variable Default
     variable Api
@@ -364,42 +167,11 @@
     variable Seed
     variable Limit
     variable LoggedIn
-    variable Me
-    variable User
-    variable UserName
-    variable UserEmail
-    variable UsernameText
     variable NewName
     variable NewEmail
     variable CurrentPassword
     variable NewPassword
     variable NewPassword2
-    variable InboxData
-    variable InboxThreads
-    variable InboxUnread
-    variable ThreadData
-    variable ThreadMessages
-    variable ThreadCount
-    variable ThreadIndex
-    variable ThreadRow
-    variable ThreadId
-    variable ThreadOther
-    variable ThreadUnread
-    variable ThreadHasMore
-    variable Stamp
-    variable Month
-    variable Day
-    variable Hour
-    variable Minute
-    variable TimeText
-    variable InboxCount
-    variable InboxIndex
-    variable InboxRow
-    variable MaxInboxCards
-    variable PinMessageText
-    variable ReplyThreadId
-    variable ReplyName
-    variable ReplyText
     variable Usage
     variable UsedBytes
     variable LimitBytes
@@ -413,21 +185,6 @@
     variable LimitMB
     variable PhotoWord
     variable IsAdmin
-    variable AdminSource
-    variable ReportText
-    variable ReportRows
-    variable ReportRow
-    variable ReportCount
-    variable ReportIndex
-    variable ReportId
-    variable ReportAction
-    variable ReportData
-    variable ReportsPath
-    variable ReportStatusText
-    variable ReportDate
-    variable ReportFromText
-    variable ReportToText
-    variable MaxReportCards
     variable Payload
     variable Success
     variable Mine
@@ -435,6 +192,11 @@
     module AccountModule
     module ViewerModule
     module ReportsModule
+    module EditorModule
+    module MessagesModule
+    module ReportFormModule
+    module FiltersModule
+    module SessionModule
     variable AccountModuleSrc
     variable ViewerModuleSrc
     variable ViewerMsg
@@ -443,21 +205,28 @@
     variable ReportsModuleSrc
     variable ReportsMsg
     variable ReportsResult
+    variable EditorModuleSrc
+    variable EditorCommand
+    variable EditorReply
+    variable EditorBuild
+    variable MessagesModuleSrc
+    variable MessagesCommand
+    variable MessagesReply
+    variable ReportFormModuleSrc
+    variable ReportFormCommand
+    variable ReportFormReply
+    variable FiltersModuleSrc
+    variable FilterCommand
+    variable FilterReply
+    variable FilterClick
+    variable SessionModuleSrc
+    variable SessionCommand
+    variable SessionReply
+    variable AuthRequestMode
+    variable AuthRequestNotice
     variable AccountMsg
     variable AccountResult
-    variable AuthMode
-    variable Args
-    variable Arg
-    variable Token
-    variable Email
-    variable Email2
-    variable Name
-    variable Password
-    variable Password2
-    variable AuthNotice
     variable StoryHTML
-    variable ContactBody
-    variable ContactSending
     variable ApiTokens
     variable ApiToken
     variable ApiTokenIndex
@@ -470,61 +239,12 @@
     variable ApiTokenResult
     variable Created
 
-    variable MaxRows
-    variable RowCount
-    variable OpenRow
-    variable RowIndex
-    variable OtherIndex
-    variable NextRow
-    variable OptionIndex
-    variable OptionSlot
-    variable StyleText
-    variable WidthText
-    variable StyleName
-    variable Summary
-    variable RowStyleKey
-    variable RowMarkdown
-    variable RowSrc
-    variable RowSrcValue
-    variable RawRowUrl
-    variable UrlSchemeOk
-    variable DriveStart
-    variable DriveMarker
-    variable DriveRest
-    variable DriveSlash
-    variable DriveQuery
-    variable DriveFileId
-    variable RowAlt
-    variable RowWidth
-    variable NewStyle
-    variable NewWidth
-    variable NewFormat
-    variable NewLayout
     variable RowsPayload
-    variable RowPayload
-    variable EditorNotice
     variable Uploading
     variable LinkPath
     variable LinkStart
     variable LinkText
     variable PinText
-    variable ImageUrl
-    variable TempStyle
-    variable TempMarkdown
-    variable TempSrc
-    variable TempAlt
-    variable TempWidth
-    variable StyleIndex
-    variable WidthIndex
-    variable PinRows
-    variable PinRow
-    variable RowFormat
-    variable RowLayout
-    variable RowValue
-    variable RowTextValue
-    variable RowAltValue
-    variable RowWidthValue
-    variable PinIdText
     variable PinLatitude
     variable PinLongitude
     variable PinZoom
@@ -538,8 +258,7 @@
     variable MoveOldZoom
     variable MoveZoomText
     variable MoveZoomValue
-    variable UploadRow
-!! @hash 4b76b6bd
+!! @hash b2c9b303
 !!!
 !! Build the page from the Webson layout and remember the elements the script drives.
 !!
@@ -561,12 +280,8 @@
     attach PinLegendOtherLabel to `pin-legend-others`
     attach LangSelect to `lang-select`
     attach FilterAll to `filter-all`
-    attach FilterChips to `filter-chips`
     attach StoryPanel to `story-panel`
-    attach StoryHeader to `story-header`
     attach StoryBody to `story-body`
-    attach AccountName to `account-name`
-    attach AccountHandle to `account-handle`
     attach AccountButton to `account-button`
     attach ClusterOverlay to `cluster-overlay`
     attach ClusterPanel to `cluster-panel`
@@ -581,153 +296,26 @@
     attach DuplicateAdd to `duplicate-add`
     attach DuplicateReplace to `duplicate-replace`
     attach DuplicateCancel to `duplicate-cancel`
-    attach AuthOverlay to `auth-overlay`
-    attach AuthPanel to `auth-panel`
-    attach AuthTitle to `auth-title`
-    attach AuthMessage to `auth-message`
-    attach AuthEmailRow to `auth-email-row`
-    attach AuthEmailLabel to `auth-email-label`
-    attach AuthEmail to `auth-email`
-    attach AuthUsernameRow to `auth-username-row`
-    attach AuthUsernameLabel to `auth-username-label`
-    attach AuthUsername to `auth-username`
-    attach AuthNameRow to `auth-name-row`
-    attach AuthNameLabel to `auth-name-label`
-    attach AuthName to `auth-name`
-    attach AuthPasswordRow to `auth-password-row`
-    attach AuthPasswordLabel to `auth-password-label`
-    attach AuthPassword to `auth-password`
-    attach AuthPasswordToggle to `auth-password-toggle`
-    attach AuthPassword2Row to `auth-password2-row`
-    attach AuthPassword2Label to `auth-password2-label`
-    attach AuthPassword2 to `auth-password2`
-    attach AuthSwitch to `auth-switch`
-    attach AuthForgotLink to `auth-forgot-link`
     attach AuthLogin to `auth-login`
-    attach AuthRegister to `auth-register`
-    attach AuthSendReset to `auth-send-reset`
-    attach AuthResetSubmit to `auth-reset-submit`
-    attach AuthClose to `auth-close`
-    attach MessageOverlay to `message-overlay`
-    attach MessagePanel to `message-panel`
-    attach MessageTitle to `message-title`
-    attach MessageHint to `message-hint`
-    attach MessageInput to `message-input`
-    attach MessageFeedback to `message-feedback`
-    attach MessageSend to `message-send`
-    attach MessageClose to `message-close`
-    attach AccountOverlay to `account-overlay`
-    attach AccountTitle to `account-title`
-    attach AccountUsageLabel to `account-usage-label`
-    attach AccountUsageText to `account-usage-text`
-    attach AccountUsageHint to `account-usage-hint`
-    attach AccountApiLabel to `account-api-label`
-    attach AccountApiHint to `account-api-hint`
-    attach AccountTokenNameLabel to `account-token-name-label`
-    attach AccountTokenName to `account-token-name`
-    attach AccountTokenCreate to `account-token-create`
-    attach AccountTokenFeedback to `account-token-feedback`
-    attach AccountTokenSecretWrap to `account-token-secret-wrap`
-    attach AccountTokenSecretLabel to `account-token-secret-label`
-    attach AccountTokenSecret to `account-token-secret`
-    attach AccountTokenCopy to `account-token-copy`
-    attach AccountTokenList to `account-token-list`
-    attach AccountTokenEmpty to `account-token-empty`
-    attach AccountNameLabel to `account-name-label`
-    attach AccountNameHint to `account-name-hint`
-    attach AccountNameInput to `account-name-input`
-    attach AccountNameSave to `account-name-save`
-    attach AccountNameFeedback to `account-name-feedback`
-    attach AccountUsernameLabel to `account-username-label`
-    attach AccountUsernameInput to `account-username-input`
-    attach AccountUsernameSave to `account-username-save`
-    attach AccountUsernameFeedback to `account-username-feedback`
-    attach AccountEmailCurrentLabel to `account-email-current-label`
-    attach AccountEmailCurrent to `account-email-current`
-    attach AccountEmailNewLabel to `account-email-new-label`
-    attach AccountEmailNew to `account-email-new`
-    attach AccountEmailPasswordLabel to `account-email-password-label`
-    attach AccountEmailPassword to `account-email-password`
-    attach AccountEmailSave to `account-email-save`
-    attach AccountEmailFeedback to `account-email-feedback`
-    attach AccountPasswordCurrentLabel to `account-password-current-label`
-    attach AccountPasswordCurrent to `account-password-current`
-    attach AccountPasswordNewLabel to `account-password-new-label`
-    attach AccountPasswordNew to `account-password-new`
-    attach AccountPasswordNew2Label to `account-password-new2-label`
-    attach AccountPasswordNew2 to `account-password-new2`
-    attach AccountPasswordSave to `account-password-save`
-    attach AccountPasswordFeedback to `account-password-feedback`
-    attach AccountClose to `account-close`
     attach AccountDetailsButton to `account-details-button`
-    attach MessagesButton to `messages-button`
     attach ReportsButton to `reports-button`
-    attach ReportsOverlay to `reports-overlay`
-    attach ReportsTitle to `reports-title`
-    attach ReportsFromLabel to `reports-from-label`
-    attach ReportsToLabel to `reports-to-label`
-    attach ReportsFrom to `reports-from`
-    attach ReportsTo to `reports-to`
-    attach ReportsShow to `reports-show`
-    attach ReportsFeedback to `reports-feedback`
-    attach ReportsList to `reports-list`
-    attach ReportsEmpty to `reports-empty`
-    attach ReportsClose to `reports-close`
-    attach ReportOverlay to `report-overlay`
-    attach ReportTitle to `report-title`
-    attach ReportHint to `report-hint`
-    attach ReportReasonInput to `report-reason`
-    attach ReportFeedback to `report-feedback`
-    attach ReportSend to `report-send`
-    attach ReportCancel to `report-cancel`
-    attach InboxOverlay to `inbox-overlay`
-    attach InboxTitle to `inbox-title`
-    attach InboxList to `inbox-list`
-    attach InboxClose to `inbox-close`
-    attach InboxEmpty to `inbox-empty`
-    attach ThreadOverlay to `thread-overlay`
-    attach ThreadTitle to `thread-title`
-    attach ThreadMeta to `thread-meta`
-    attach ThreadList to `thread-list`
-    attach ThreadShowAll to `thread-show-all`
-    attach ThreadReply to `thread-reply`
-    attach ThreadClose to `thread-close`
-    attach ReplyOverlay to `reply-overlay`
-    attach ReplyTitle to `reply-title`
-    attach ReplyHint to `reply-hint`
-    attach ReplyInput to `reply-input`
-    attach ReplyFeedback to `reply-feedback`
-    attach ReplySend to `reply-send`
-    attach ReplyCancel to `reply-cancel`
-    attach PinMessageOverlay to `pin-message-overlay`
-    attach PinMessageTitle to `pin-message-title`
-    attach PinMessageHint to `pin-message-hint`
-    attach PinMessageInput to `pin-message-input`
-    attach PinMessageFeedback to `pin-message-feedback`
-    attach PinMessageSend to `pin-message-send`
-    attach PinMessageCancel to `pin-message-cancel`
-!! @hash b24a9adc
+!! @hash 18c95cfe
 !!!
-!! Load the Account module once; it parks on `on message`.
-    rest get AccountModuleSrc from `hotm-account.allspeak?v=1` on failure stop
+!! Load the Account, Viewer and Reports modules once; each parks on `on message`.
+    rest get AccountModuleSrc from `hotm-account.allspeak?v=2` on failure stop
     run AccountModuleSrc as AccountModule
-    rest get ViewerModuleSrc from `hotm-viewer.allspeak?v=1` on failure stop
+    rest get ViewerModuleSrc from `hotm-viewer.allspeak?v=2` on failure stop
     run ViewerModuleSrc as ViewerModule
-    rest get ReportsModuleSrc from `hotm-reports.allspeak?v=1` on failure stop
+    rest get ReportsModuleSrc from `hotm-reports.allspeak?v=2` on failure stop
     run ReportsModuleSrc as ReportsModule
     attach StoryText to `story-text`
-    attach CopyIdButton to `copy-pin-id`
-!! @hash 7b901ee3
+!! @hash fcbef52d
 !!!
 !! Read the API address from the deployment's own `config.json`.
 !!
 !! The UI and the API are different origins, so the address cannot be relative. A missing config falls back to the local service rather than leaving the page with no data.
     put `http://localhost:8000` into Api
     put 40 into Limit
-    put 60 into MaxRows
-    put 0 into RowCount
-    put -1 into OpenRow
-    clear Uploading
     rest get Config from `config.json` on failure put `` into Config
     if Config is not empty
     begin
@@ -736,7 +324,7 @@
         put property `limit` of Config into Limit
         if Limit is empty put 40 into Limit
     end
-!! @hash e744caa2
+!! @hash e7e93216
 !! @verified e744caa2
 !!!
 !! Load the interface text for the chosen language.
@@ -766,34 +354,26 @@
 !! @hash 03dce094
 !! @verified 3423488a
 !!!
-!! Build the tag filter and the editor's popular-tag list.
+!! Load the session module after the language strings and account-bar elements exist.
 !!
-!! The selection is a comma-delimited string — `,a,b,` — so it can be compared, stored and sent as the `tags` query without parsing. The filter bar has a fixed set of slots, created once so their click handlers survive; the viewport scan fills them later. The editor's picker uses the global popularity list, which does not move with the map.
-    put `,` into SelectedTags
-    get SelectedTags from storage as `hotm.tags`
-    if SelectedTags is empty put `,` into SelectedTags
-    put 60 into MaxFilterChips
-    set the elements of FilterChip to MaxFilterChips
-    put 0 into FilterIndex
-    while FilterIndex is less than MaxFilterChips
-    begin
-        index FilterChip to FilterIndex
-        create FilterChip in FilterChips
-        set the style `display` of FilterChip to `none`
-        add 1 to FilterIndex
-    end
+!! It owns the auth overlay, the account bar and the session checks. The parent keeps the sign-in and account buttons whose clicks need the map or messages to react, and the language preference that is applied after sign-in.
+    rest get SessionModuleSrc from `hotm-session.allspeak?v=1` on failure stop
+    run SessionModuleSrc with T and Api and LoggedIn and IsAdmin and UserLang and Lang and AccountButton and AccountDetailsButton and ReportsButton and AuthLogin as SessionModule
+!! @hash 151ae820
+!!!
+!! Fetch the editor's popular-tag list and load the filter module.
+!!
+!! The editor's picker uses the global popularity list, which does not move with the map. The filter module owns the tag bar, its chips and the selected-tag string; the viewport scan refreshes its chips later.
     set Success
     rest get PopularTags from Api cat `/tags?limit=20` on failure clear Success
     if Success
     begin
         put the json count of PopularTags into PopularCount
         if PopularCount is greater than 20 put 20 into PopularCount
-        put PopularTags into FilterTags
-        put PopularCount into FilterCount
-        gosub FillFilterChips
     end
-    gosub StyleAllFilter
-!! @hash 1bf2083f
+    rest get FiltersModuleSrc from `hotm-filters.allspeak?v=1` on failure stop
+    run FiltersModuleSrc with T and Api and SelectedTags and PopularTags and PopularCount and North and South and East and West and ZoomLevel and FilterChip and FilterAll as FiltersModule
+!! @hash 7755e30c
 !! @verified 1bf2083f
 !!!
 !! Create the map and put it above the story panel.
@@ -834,7 +414,7 @@
 !!!
 !! Build the story panel's read, edit, delete and message controls.
 !!
-!! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The guide and message buttons sit with the story, while the action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen.
+!! The title sits in its own fixed strip at the top of the panel, directly under the map, so a long story scrolls beneath it instead of carrying the title away. The guide and message buttons sit with the story, while the action row and the edit form are hidden until the reader selects a pin they own. The private checkbox lives in the edit form, so a pin can be made invisible to other readers without a separate screen. The editor module is loaded once the form exists and shares these controls with this script, so changes inside the form stay in the module without a message per keystroke. The messages module is loaded once its buttons exist; it owns the contact dialog and the inbox, and shares its live state with this script. The report-form module is loaded with the footer controls and owns the report dialog.
     create HelpButton in StoryBody
     set attribute `id` of HelpButton to `help-button`
     set attribute `class` of HelpButton to `story-help`
@@ -842,7 +422,6 @@
     create MessageButton in StoryBody
     set attribute `id` of MessageButton to `message-button`
     set attribute `class` of MessageButton to `story-message`
-    set the content of MessageButton to property `messageButton` of T
 
     create StoryActions in StoryPanel
     set attribute `id` of StoryActions to `story-actions`
@@ -859,11 +438,9 @@
     create MessageOwnerButton in StoryActions
     set attribute `id` of MessageOwnerButton to `message-owner`
     set attribute `class` of MessageOwnerButton to `story-footer-secondary`
-    set the content of MessageOwnerButton to property `message` of T
     create ReportButton in StoryActions
     set attribute `id` of ReportButton to `report-button`
     set attribute `class` of ReportButton to `story-footer-secondary`
-    set the content of ReportButton to property `report` of T
     create ManageWrap in StoryActions
     set attribute `id` of ManageWrap to `manage-wrap`
     set attribute `class` of ManageWrap to `manage-wrap`
@@ -946,17 +523,18 @@
     set attribute `id` of EditorMessage to `editor-message`
     set attribute `class` of EditorMessage to `story-edit-message`
     set the style `display` of EditorMessage to `none`
-    gosub BuildTagPicker
-    gosub BuildRowEditor
-    gosub BuildInboxCards
+    rest get EditorModuleSrc from `hotm-editor.allspeak?v=1` on failure stop
+    run EditorModuleSrc with T and Api and EditorPin and Title and Private and PopularTags and PopularCount and Uploading and ManageOpen and Page and StoryText and EditForm and HelpButton and MessageButton and EditTitle and EditPrivate and EditTags and EditTagPicker and EditTagChips and EditorRows and AddRowButton and EditorMessage and StoryActions and CloseButton and ShowOnMapButton and MessageOwnerButton and ReportButton and ManageWrap and ManageMenu and ManageBackdrop and EditButton and DeleteButton and SaveButton and CancelButton as EditorModule
+    rest get MessagesModuleSrc from `hotm-messages.allspeak?v=1` on failure stop
+    run MessagesModuleSrc with T and Api and LoggedIn and Selected and Author and Mine as MessagesModule
+    rest get ReportFormModuleSrc from `hotm-report-form.allspeak?v=1` on failure stop
+    run ReportFormModuleSrc with T and Api and Selected and Mine as ReportFormModule
     gosub BuildClusterRows
-!! @hash 13887692
+!! @hash 2d925fe1
 !!!
-!! Put the account, sign-in and message words into the chosen language.
+!! Put the remaining interface words into the chosen language.
 !!
-!! These elements come from the layout with English defaults; this is where they take the chosen language. The dynamic titles and messages are replaced again whenever the overlay changes mode.
-    set the content of AccountButton to property `login` of T
-    set the content of FilterAll to property `all` of T
+!! These elements come from the layout with English defaults; this is where they take the chosen language. The session module sets the account bar and auth form words; the account and report-form modules set the words for their own dialogs, the messages module sets its overlays, and the filter module sets the All label.
     set the content of PinLegendMineLabel to property `yours` of T
     set the content of PinLegendOtherLabel to property `others` of T
     set the content of ClusterClose to property `close` of T
@@ -965,93 +543,16 @@
     set the content of DuplicateAdd to property `addAnother` of T
     set the content of DuplicateReplace to property `replaceContent` of T
     set the content of DuplicateCancel to property `cancel` of T
-    set the content of AuthTitle to property `signInTitle` of T
-    set the content of AuthEmailLabel to property `email` of T
-    set the content of AuthUsernameLabel to property `username` of T
-    set attribute `placeholder` of AuthUsername to property `usernamePlaceholder` of T
-    set the content of AuthNameLabel to property `displayName` of T
-    set the content of AuthPasswordLabel to property `password` of T
-    set the content of AuthPassword2Label to property `passwordAgain` of T
-    set the content of AuthLogin to property `signIn` of T
-    set the content of AuthRegister to property `createAccount` of T
-    set the content of AuthSendReset to property `sendReset` of T
-    set the content of AuthResetSubmit to property `setPassword` of T
-    set the content of AuthClose to property `close` of T
-    set the content of AuthSwitch to property `createAccountLink` of T
-    set the content of AuthForgotLink to property `forgotPassword` of T
-    set the content of MessageTitle to property `messageTitle` of T
-    set the content of MessageHint to property `messageHint` of T
-    set the content of MessageSend to property `messageSend` of T
-    set the content of MessageClose to property `close` of T
-    set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
-    set the content of AccountDetailsButton to property `accountButton` of T
-    set the content of AccountTitle to property `accountTitle` of T
-    set the content of AccountUsageLabel to property `imageStorage` of T
-    set the content of AccountUsageText to ``
-    set the content of AccountUsageHint to property `storageFree` of T
-    set the content of AccountApiLabel to property `apiTokens` of T
-    set the content of AccountApiHint to property `apiTokensHint` of T
-    set the content of AccountTokenNameLabel to property `tokenName` of T
-    set attribute `placeholder` of AccountTokenName to property `tokenNamePlaceholder` of T
-    set the content of AccountTokenCreate to property `createToken` of T
-    set the content of AccountTokenSecretLabel to property `tokenNew` of T
-    set the content of AccountTokenCopy to property `tokenCopy` of T
-    set the content of AccountTokenEmpty to property `tokenNoTokens` of T
-    set the content of AccountNameLabel to property `displayName` of T
-    set the content of AccountNameHint to property `displayNameHint` of T
-    set the content of AccountNameSave to property `saveName` of T
-    set the content of AccountUsernameLabel to property `username` of T
-    set the content of AccountEmailCurrentLabel to property `accountEmailCurrent` of T
-    set the content of AccountEmailNewLabel to property `accountEmailNew` of T
-    set the content of AccountEmailPasswordLabel to property `currentPassword` of T
-    set the content of AccountPasswordCurrentLabel to property `currentPassword` of T
-    set the content of AccountPasswordNewLabel to property `newPassword` of T
-    set the content of AccountPasswordNew2Label to property `passwordAgain` of T
-    set the content of AccountUsernameSave to property `saveUsername` of T
-    set the content of AccountEmailSave to property `sendEmailConfirmation` of T
-    set the content of AccountPasswordSave to property `savePassword` of T
-    set the content of AccountClose to property `close` of T
-    set the content of MessagesButton to property `messages` of T
     set the content of MoveHint to property `moveHint` of T
     set the content of MoveZoomLabel to property `zoom` of T
     set the content of MoveDone to property `done` of T
     set the content of MoveCancel to property `cancel` of T
     set the content of ReportsButton to property `reports` of T
-    set the content of ReportsTitle to property `reports` of T
-    set the content of ReportsFromLabel to property `from` of T
-    set the content of ReportsToLabel to property `to` of T
-    set the content of ReportsShow to property `show` of T
-    set the content of ReportsClose to property `close` of T
-    set the content of ReportsEmpty to property `noReports` of T
-    set the content of ReportButton to property `report` of T
-    set the content of ReportTitle to property `reportTitle` of T
-    set the content of ReportHint to property `reportHint` of T
-    set attribute `placeholder` of ReportReasonInput to property `reportPlaceholder` of T
-    set the content of ReportSend to property `reportSend` of T
-    set the content of ReportCancel to property `cancel` of T
-    set the content of InboxTitle to property `messages` of T
-    set the content of InboxClose to property `close` of T
-    set the content of PinMessageTitle to property `message` of T
-    set the content of PinMessageHint to property `messageFor` of T
-    set the content of PinMessageSend to property `messageSend` of T
-    set the content of PinMessageCancel to property `cancel` of T
-    set attribute `placeholder` of PinMessageInput to property `messagePlaceholder` of T
-    set the content of InboxEmpty to property `noMessages` of T
-    set the content of ReplyTitle to property `reply` of T
-    set the content of ReplyHint to property `replyTo` of T
-    set the content of ReplySend to property `messageSend` of T
-    set the content of ReplyCancel to property `cancel` of T
-    set attribute `placeholder` of ReplyInput to property `messagePlaceholder` of T
-    set the content of ThreadTitle to property `conversation` of T
-    set the content of ThreadMeta to ``
-    set the content of ThreadShowAll to property `showAll` of T
-    set the content of ThreadReply to property `reply` of T
-    set the content of ThreadClose to property `close` of T
-!! @hash c2f8dcc5
+!! @hash 60188cdd
 !!!
-!! Wire every button and map event before anything is shown.
+!! Wire the parent's buttons and map events before anything is shown.
 !!
-!! A click on the map creates a pin when signed in and opens the account panel when not. Moving and zooming update the banner's readout, remember the zoom, and ask for a new pin set; a marker opens its story. The message button opens the contact panel, and returning to the tab re-checks the session, so a verification completed in another tab signs this one in.
+!! A click on the map creates a pin when signed in and opens the account panel when not. Moving and zooming update the banner's readout, remember the zoom, and ask for a new pin set; a marker opens its story. The message button opens the contact panel, and returning to the tab re-checks the session, so a verification completed in another tab signs this one in. The editor's row and tag controls register their own handlers in the editor module, beside the elements they belong to. The messages module wires its own contact, inbox and pin-dialog controls; the parent keeps the auth gate for the pin-owner button. The reports viewer wires its own overlay controls in its module; the parent's Reports button opens it and waits. The report form wires its own send and cancel buttons, and the parent keeps the Report button's sign-in gate. The session module wires the auth overlay's close, switch, password and registration controls; the parent keeps AuthLogin and AccountButton because a successful session change refreshes the map and messages. The filter chips keep their click handlers here because a click ends by asking the pins to rescan.
     on move Map go to MapMoved
     on zoom Map go to MapMoved
     on click Marker go to TapMarker
@@ -1069,29 +570,10 @@
         if LoggedIn go to DoLogout
         go to OpenAuth
     end
-    on click AuthClose go to CloseAuth
     on click AuthLogin go to DoLogin
-    on click AuthPasswordToggle go to TogglePassword
-    on click AuthRegister go to DoRegister
-    on click AuthSendReset go to DoForgot
-    on click AuthResetSubmit go to DoReset
-    on click AuthSwitch go to SwitchAuth
-    on click AuthForgotLink go to ForgotAuth
     on click HelpButton go to OpenManual
-    on click MessageButton go to OpenMessage
-    on click MessageClose go to CloseMessage
-    on click MessageSend go to SendMessage
-    on click MessagesButton go to OpenInbox
-    on click InboxClose go to CloseInbox
-    on click InboxOpen go to OpenThread
-    on click ThreadShowAll go to ShowAllThread
-    on click ThreadReply go to OpenReply
-    on click ThreadClose go to CloseThread
-    on click ReplySend go to SendReply
-    on click ReplyCancel go to CloseReply
     on click ReportsButton go to OpenReports
     on click ReportButton go to OpenReport
-    on click CopyIdButton go to CopyPinId
     on click ManageButton go to ToggleManage
     on click ManageBackdrop go to CloseManageMenu
     on click ManageCopyLocation go to CopyLocation
@@ -1099,28 +581,13 @@
     on click MoveDone go to FinishMove
     on click MoveCancel go to CancelMove
     on click ShowOnMapButton go to ShowPinOnMap
-    on click ReportSend go to SendReport
-    on click ReportCancel go to CloseReport
     on click MessageOwnerButton go to OpenPinMessage
-    on click PinMessageSend go to SendPinMessage
-    on click PinMessageCancel go to ClosePinMessage
     on click AccountDetailsButton go to OpenAccountDetails
     on click CloseButton go to ClosePin
     on click EditButton go to StartEditFromManage
     on click DeleteButton go to DeleteFromManage
     on click SaveButton go to SavePin
     on click CancelButton go to CancelEdit
-    on click RowHead go to ToggleRow
-    on change RowStyle go to StyleChanged
-    on change RowWidthSelect go to WidthChanged
-    on change RowFile go to ImageChosen
-    on change RowUrl go to UseRowUrl
-    on click RowUp go to MoveRowUp
-    on click RowDown go to MoveRowDown
-    on click RowDelete go to DeleteRow
-    on click AddRowButton go to AddRow
-    on click TagPickChip go to ToggleTagPick
-    on change EditTags go to EditTagsChanged
     on click document go to HandleLinkClick
     on click MoreButton go to ShufflePins
     on click FilterAll go to ClearTags
@@ -1128,89 +595,55 @@
     on change LangSelect go to ChangeLanguage
     on resume go to ResumeCheck
     on browser back go to RestoreHistory
-!! @hash bfab15bd
+!! @hash c205e2cd
 !!!
-!! Start the page: handle links, check the session, then fetch the first pins.
+!! Start the page by handing auth links and the session check to the session module.
 !!
-!! The link handler is forked because it may open the account overlay and stop on its own thread; the map must still load behind it.
-    fork to HandleUrl
+!! The session module can open the auth overlay for a reset or email link, so the map starts once it replies; this script then refreshes the account's language and inbox.
     go to AuthCheck
+!! @hash 369647c3
+!!!
 
+!! Check the session, refresh the account's language and inbox, then fetch the first pins.
+!!
+!! The session module owns the auth overlay and the account bar; this wrapper keeps the effects that belong to the map and the messages module.
 AuthCheck:
-    put `` into Me
-    rest get Me from Api cat `/auth/me` on failure put `` into Me
-    if Me is not empty
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `start`
+    send SessionCommand to SessionModule and assign reply to SessionReply
+    if property `logged_in` of SessionReply is `yes`
     begin
-        set LoggedIn
-        put property `name` of Me into Name
-        put property `username` of Me into UserName
-        put property `email` of Me into UserEmail
-        set the content of AccountName to Name
-        set the style `display` of AccountName to `inline`
-        set the content of AccountHandle to `@` cat UserName
-        set the style `display` of AccountHandle to `inline`
-        set the style `display` of AccountDetailsButton to `inline-block`
-        set the content of AccountButton to property `logout` of T
-        gosub ApplyAdminState with Me
-        put property `lang` of Me into UserLang
         gosub AdoptAccountLanguage
         gosub RefreshInbox
     end
     fork to ScanPins
     stop
-!! @hash ec7e750f
-!! @verified ec7e750f
+!! @hash 60256c14
 !!!
-!! Show the Reports button only to an administrator.
-!!
-!! The server still enforces admin-only reports; this only saves ordinary accounts from seeing a button they cannot use.
-ApplyAdminState:
-    put parameter 0 into AdminSource
-    if property `is_admin` of AdminSource
-    begin
-        set IsAdmin
-        set the style `display` of ReportsButton to `inline-block`
-    end
-    else
-    begin
-        clear IsAdmin
-        set the style `display` of ReportsButton to `none`
-    end
-    return
-!! @hash 353d401f
-!!!
+
 !! Notice a sign-in that happened in the verification tab.
 !!
-!! The emailed link opens its own tab. Opening it signs the browser in through the shared session cookie, so when this tab becomes visible again the account is already there. `resume` is that moment: refresh the bar, close the overlay and rescan, because the account can now see its own private pins.
+!! The emailed link opens its own tab. Opening it signs the browser in through the shared session cookie, so when this tab becomes visible again the account is already there. The session module checks the shared session; this wrapper refreshes the inbox and rescan the view.
 ResumeCheck:
-    if LoggedIn
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `resume`
+    send SessionCommand to SessionModule and assign reply to SessionReply
+    if property `state` of SessionReply is `already`
     begin
         gosub RefreshInbox
         stop
     end
-    put `` into Me
-    rest get Me from Api cat `/auth/me` on failure stop
-    if Me is empty stop
-    set LoggedIn
-    put property `name` of Me into Name
-    put property `username` of Me into UserName
-    put property `email` of Me into UserEmail
-    set the content of AccountName to Name
-    set the style `display` of AccountName to `inline`
-    set the content of AccountHandle to `@` cat UserName
-    set the style `display` of AccountHandle to `inline`
-    set the style `display` of AccountDetailsButton to `inline-block`
-    set the content of AccountButton to property `logout` of T
-    gosub ApplyAdminState with Me
-    set the style `display` of AuthOverlay to `none`
-    put property `lang` of Me into UserLang
-    gosub AdoptAccountLanguage
-    gosub RefreshInbox
-    go to QueueScan
+    if property `state` of SessionReply is `signed-in`
+    begin
+        gosub AdoptAccountLanguage
+        gosub RefreshInbox
+        go to QueueScan
+        stop
+    end
     stop
-!! @hash 14c76b02
-!! @verified 14c76b02
+!! @hash c5060c72
 !!!
+
 !! Switch the interface language and reload.
 !!
 !! The chosen code is kept in browser storage and the page is reloaded, which is simpler and safer than re-setting every string in place: the script reads the language once, at startup, and never has to carry two sets of text.
@@ -1242,116 +675,27 @@ AdoptAccountLanguage:
 !! @hash 1ec8274b
 !! @verified 1ec8274b
 !!!
-!! Toggle one tag chip in the filter bar.
+!! Toggle or clear the tag filters through the filter module, then rescan the pins.
 !!
-!! The chip's tag and the selected string are compared as `,tag,` so a tag cannot match part of another. Every change is stored and the pins are rescanned.
+!! The clicked chip's index comes from the parent's event cursor; the module owns the selected set and paints the chips.
 ToggleTag:
-    put property `tag` of FilterChip into TagName
-    put `,` cat TagName cat `,` into TagWanted
-    if SelectedTags includes TagWanted
-        replace TagWanted with `,` in SelectedTags
-    else
-        put SelectedTags cat TagName cat `,` into SelectedTags
-    put SelectedTags into storage as `hotm.tags`
-    gosub StyleTagChip
-    gosub StyleAllFilter
+    put the index of FilterChip into FilterClick
+    put `` into FilterCommand
+    set property `action` of FilterCommand to `toggle`
+    set property `index` of FilterCommand to FilterClick
+    send FilterCommand to FiltersModule and assign reply to FilterReply
     go to QueueScan
     stop
-!! @hash 09bfa72c
-!! @verified 09bfa72c
-!!!
-!! Clear every tag filter.
+
 ClearTags:
-    put `,` into SelectedTags
-    put SelectedTags into storage as `hotm.tags`
-    put 0 into FilterIndex
-    while FilterIndex is less than ChipCount
-    begin
-        index FilterChip to FilterIndex
-        put property `tag` of FilterChip into TagName
-        gosub StyleTagChip
-        add 1 to FilterIndex
-    end
-    gosub StyleAllFilter
+    put `` into FilterCommand
+    set property `action` of FilterCommand to `clear`
+    send FilterCommand to FiltersModule and assign reply to FilterReply
     go to QueueScan
     stop
-!! @hash 2d567a43
-!! @verified 2d567a43
+!! @hash 72bfc60c
 !!!
-!! Paint one tag chip for its selected state.
-StyleTagChip:
-    set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
-    put `,` cat TagName cat `,` into TagWanted
-    if SelectedTags includes TagWanted
-        set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
-    return
-!! @hash 8c657178
-!! @verified 8c657178
-!!!
-!! Paint the All chip; it is dark only when no tag is selected.
-StyleAllFilter:
-    set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
-    if SelectedTags is `,`
-        set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
-    return
-!! @hash d6133026
-!! @verified d6133026
-!!!
-!! Fill the fixed filter slots from the viewport tags.
-!!
-!! The top tags take the first slots; selected tags from an earlier view are appended so an active filter never loses its chip. `ChipTags` is a `,tag,` membership string that stops a tag appearing twice. Unused slots are hidden, and `ChipCount` is how many are visible for the All button's loop.
-FillFilterChips:
-    put `,` into ChipTags
-    put 0 into FilterIndex
-    while FilterIndex is less than FilterCount
-    begin
-        index FilterChip to FilterIndex
-        put element FilterIndex of FilterTags into TagRow
-        put property `name` of TagRow into TagName
-        set the content of FilterChip to TagName
-        set property `tag` of FilterChip to TagName
-        gosub StyleTagChip
-        put ChipTags cat TagName cat `,` into ChipTags
-        add 1 to FilterIndex
-    end
-    put SelectedTags into SelectedList
-    split SelectedList on `,`
-    join SelectedList as json into SelectedJson
-    put the json count of SelectedJson into SelectedCount
-    put 0 into Index
-    while Index is less than SelectedCount
-    begin
-        put element Index of SelectedJson into TagName
-        if TagName is not empty
-        begin
-            put `,` cat TagName cat `,` into TagWanted
-            if ChipTags includes TagWanted put `` into TagName
-            if TagName is not empty
-            begin
-                if FilterIndex is less than MaxFilterChips
-                begin
-                    index FilterChip to FilterIndex
-                    set the content of FilterChip to TagName
-                    set property `tag` of FilterChip to TagName
-                    gosub StyleTagChip
-                    put ChipTags cat TagName cat `,` into ChipTags
-                    add 1 to FilterIndex
-                end
-            end
-        end
-        add 1 to Index
-    end
-    put FilterIndex into ChipCount
-    while FilterIndex is less than MaxFilterChips
-    begin
-        index FilterChip to FilterIndex
-        set the style `display` of FilterChip to `none`
-        add 1 to FilterIndex
-    end
-    gosub StyleAllFilter
-    return
-!! @hash d96ca5c8
-!!!
+
 !! Remember the map view, in storage and on the map itself.
 !!
 !! The centre and the fractional zoom are written to browser storage so the next launch opens where this one was left, and they are also copied onto the map's own record because `show Map` restores that record rather than the view on screen. Every departure from the map uses this one routine.
@@ -1416,7 +760,7 @@ FormatZoom:
 !!!
 !! Ask the viewer module to paint a pin, a loading state, a fetch error or the map tagline.
 !!
-!! The parent still owns the fetched Pin and the editor; the viewer module owns the title, byline, sources, warning and story text.
+!! The parent still owns the fetched Pin and the editor's open/save wrappers; the viewer module owns the title, byline, sources, warning, story text and copy-id button.
 RenderStory:
     put `` into ViewerMsg
     set property `mode` of ViewerMsg to `show`
@@ -1491,44 +835,6 @@ ClampCoordinate:
 !! @hash ec4b39e9
 !! @verified ec4b39e9
 !!!
-!! Verification, reset and email-change links arrive as `?verify=…`, `?reset=…` or `?email=…`.
-!!
-!! The token is stripped from the query and handed to the matching action. An ordinary visit has no `arg`, so the handler simply returns.
-HandleUrl:
-    json parse url the location as Args
-    put property `arg` of Args into Arg
-    if Arg is empty stop
-
-    put Arg into Token
-    replace `verify=` with `` in Token
-    if Token is not Arg
-    begin
-        put `verify` into AuthMode
-        set the style `display` of AuthOverlay to `flex`
-        go to DoVerify
-    end
-
-    put Arg into Token
-    replace `reset=` with `` in Token
-    if Token is not Arg
-    begin
-        put `reset` into AuthMode
-        set the style `display` of AuthOverlay to `flex`
-        go to SetAuthMode
-    end
-
-    put Arg into Token
-    replace `email=` with `` in Token
-    if Token is not Arg
-    begin
-        put `email` into AuthMode
-        set the style `display` of AuthOverlay to `flex`
-        go to DoEmailChange
-    end
-    stop
-!! @hash 539a2c2c
-!! @verified 539a2c2c
-!!!
 !! Follow a link to another pin.
 !!
 !! Markdown `[the mill](pin:42)` is rendered as `?pin=42`, which the browser reports as the document path.
@@ -1561,212 +867,53 @@ HandleLinkClick:
 
 !! @hash 65c938d0
 !!!
-!! Show the account overlay in the requested mode.
+!! Open the sign-in overlay through the session module.
 !!
-!! One form serves sign-in, registration, forgotten password, reset, the verification message and the email-change result. Each mode decides which rows and buttons are visible, so the markup stays small.
+!! The session module owns the form and its words; this wrapper is the entry point for the account button and the "sign in first" paths.
 OpenAuth:
-    put `login` into AuthMode
-    put `` into AuthNotice
-    set the content of AuthEmail to ``
-    set the content of AuthUsername to ``
-    set the content of AuthPassword to ``
-    gosub ResetPasswordVisibility
-    set the style `display` of AuthOverlay to `flex`
-    go to SetAuthMode
-!! @hash 82901e25
-!!!
-!! Show or hide the password field's text.
-TogglePassword:
-    if attribute `type` of AuthPassword is `password`
-    begin
-        set attribute `type` of AuthPassword to `text`
-        set the content of AuthPasswordToggle to `🙈`
-        set attribute `aria-label` of AuthPasswordToggle to property `hidePassword` of T
-        set attribute `title` of AuthPasswordToggle to property `hidePassword` of T
-    end
-    else
-    begin
-        set attribute `type` of AuthPassword to `password`
-        set the content of AuthPasswordToggle to `👁`
-        set attribute `aria-label` of AuthPasswordToggle to property `showPassword` of T
-        set attribute `title` of AuthPasswordToggle to property `showPassword` of T
-    end
+    put `login` into AuthRequestMode
+    put `` into AuthRequestNotice
+    gosub RequestAuth
     stop
-!! @hash 729a2892
+!! @hash 341d21e3
 !!!
-!! Put the password back to hidden whenever the form opens or changes mode.
-ResetPasswordVisibility:
-    set attribute `type` of AuthPassword to `password`
-    set the content of AuthPasswordToggle to `👁`
-    set attribute `aria-label` of AuthPasswordToggle to property `showPassword` of T
-    set attribute `title` of AuthPasswordToggle to property `showPassword` of T
+
+!! Ask the session module to open the auth overlay in the requested mode.
+RequestAuth:
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `open`
+    set property `mode` of SessionCommand to AuthRequestMode
+    set property `notice` of SessionCommand to AuthRequestNotice
+    send SessionCommand to SessionModule and assign reply to SessionReply
     return
-!! @hash 99252a4e
+!! @hash a36286dd
 !!!
-!! Close the auth overlay.
-CloseAuth:
-    set the style `display` of AuthOverlay to `none`
-    stop
 
-SwitchAuth:
-    if AuthMode is `login` put `register` into AuthMode
-    else put `login` into AuthMode
-    put `` into AuthNotice
-    go to SetAuthMode
-
-ForgotAuth:
-    put `forgot` into AuthMode
-    put `` into AuthNotice
-    go to SetAuthMode
-
-SetAuthMode:
-    gosub ResetPasswordVisibility
-    set the content of AuthMessage to AuthNotice
-    put `` into AuthNotice
-    set the content of AuthClose to property `close` of T
-    set the style `display` of AuthEmailRow to `flex`
-    set the style `display` of AuthPasswordRow to `flex`
-    set the style `display` of AuthUsernameRow to `none`
-    set the style `display` of AuthNameRow to `none`
-    set the style `display` of AuthPassword2Row to `none`
-    set the style `display` of AuthLogin to `inline-block`
-    set the style `display` of AuthRegister to `none`
-    set the style `display` of AuthSendReset to `none`
-    set the style `display` of AuthResetSubmit to `none`
-    set the style `display` of AuthSwitch to `inline`
-    set the style `display` of AuthForgotLink to `inline`
-    set attribute `autocomplete` of AuthPassword to `current-password`
-
-    if AuthMode is `login`
-    begin
-        set the content of AuthTitle to property `signInTitle` of T
-        set the content of AuthSwitch to property `createAccountLink` of T
-        set the content of AuthForgotLink to property `forgotPassword` of T
-    end
-    else if AuthMode is `register`
-    begin
-        set the content of AuthTitle to property `createTitle` of T
-        set the style `display` of AuthUsernameRow to `flex`
-        set the style `display` of AuthNameRow to `flex`
-        set the style `display` of AuthPassword2Row to `flex`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthRegister to `inline-block`
-        set the style `display` of AuthForgotLink to `none`
-        set the content of AuthSwitch to property `backToSignIn` of T
-        set attribute `autocomplete` of AuthPassword to `new-password`
-    end
-    else if AuthMode is `forgot`
-    begin
-        set the content of AuthTitle to property `resetTitle` of T
-        set the style `display` of AuthPasswordRow to `none`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthSendReset to `inline-block`
-        set the style `display` of AuthForgotLink to `none`
-        set the content of AuthSwitch to property `backToSignIn` of T
-    end
-    else if AuthMode is `reset`
-    begin
-        set the content of AuthTitle to property `newPasswordTitle` of T
-        set the style `display` of AuthEmailRow to `none`
-        set the style `display` of AuthPassword2Row to `flex`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthResetSubmit to `inline-block`
-        set the style `display` of AuthSwitch to `none`
-        set the style `display` of AuthForgotLink to `none`
-        set attribute `autocomplete` of AuthPassword to `new-password`
-    end
-    else if AuthMode is `verify`
-    begin
-        set the content of AuthTitle to property `checkEmailTitle` of T
-        set the style `display` of AuthEmailRow to `none`
-        set the style `display` of AuthPasswordRow to `none`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthSwitch to `inline`
-        set the content of AuthSwitch to property `alreadyVerified` of T
-        set the style `display` of AuthForgotLink to `none`
-    end
-    else if AuthMode is `done`
-    begin
-        set the content of AuthTitle to property `verifiedTitle` of T
-        set the style `display` of AuthEmailRow to `none`
-        set the style `display` of AuthPasswordRow to `none`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthSwitch to `none`
-        set the style `display` of AuthForgotLink to `none`
-        set the content of AuthClose to property `continue` of T
-    end
-    else if AuthMode is `email`
-    begin
-        set the content of AuthTitle to property `emailChangedTitle` of T
-        set the style `display` of AuthEmailRow to `none`
-        set the style `display` of AuthPasswordRow to `none`
-        set the style `display` of AuthLogin to `none`
-        set the style `display` of AuthSwitch to `none`
-        set the style `display` of AuthForgotLink to `none`
-        set the content of AuthClose to property `continue` of T
-    end
-    stop
-!! @hash 4caca36e
-!! @verified 4caca36e
-!!!
-!! Sign in with the email and password in the form.
+!! Sign in through the session module, then refresh the map and inbox.
 !!
-!! The cookie returned by the API is sent automatically by later `rest` calls. A successful sign-in hides the overlay and rescans, because the account may now have private or empty-story pins that were not visible before.
+!! The module handles the form and the account bar. A successful sign-in can reveal private pins and changes the inbox, so those refreshes stay here.
 DoLogin:
-    put the content of AuthEmail into Email
-    put the content of AuthPassword into Password
-    if Email is empty or Password is empty
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `login`
+    send SessionCommand to SessionModule and assign reply to SessionReply
+    if property `signed_in` of SessionReply is `yes`
     begin
-        set the content of AuthMessage to property `enterEmailPassword` of T
-        stop
+        gosub AdoptAccountLanguage
+        gosub RefreshInbox
+        go to QueueScan
     end
-    put `` into Payload
-    set property `email` of Payload to Email
-    set property `password` of Payload to Password
-    put `` into User
-    set Success
-    rest post Payload to Api cat `/auth/login` giving User on failure clear Success
-    if not Success
-    begin
-        set the content of AuthMessage to property `wrongCredentials` of T
-        stop
-    end
-    set LoggedIn
-    put property `name` of User into Name
-    put property `username` of User into UserName
-    put property `email` of User into UserEmail
-    set the content of AccountName to Name
-    set the style `display` of AccountName to `inline`
-    set the content of AccountHandle to `@` cat UserName
-    set the style `display` of AccountHandle to `inline`
-    set the style `display` of AccountDetailsButton to `inline-block`
-    set the content of AccountButton to property `logout` of T
-    gosub ApplyAdminState with User
-    set the style `display` of AuthOverlay to `none`
-    put property `lang` of User into UserLang
-    gosub AdoptAccountLanguage
-    gosub RefreshInbox
-    go to QueueScan
     stop
+!! @hash 1dfebaa9
+!!!
 
+!! Sign out through the session module, then clear the signed-in view and rescan.
+!!
+!! The module ends the session and clears the account bar. This wrapper closes the messages, story and editor controls that no longer belong to this reader.
 DoLogout:
-    set Success
-    rest post to Api cat `/auth/logout` on failure clear Success
-    clear LoggedIn
-    clear IsAdmin
-    clear UserName
-    set the style `display` of ReportsButton to `none`
-    set the style `display` of ReportsOverlay to `none`
-    set the content of AccountName to ``
-    set the style `display` of AccountName to `none`
-    set the content of AccountHandle to ``
-    set the style `display` of AccountHandle to `none`
-    set the style `display` of AccountDetailsButton to `none`
-    set the style `display` of MessagesButton to `none`
-    set the style `display` of InboxOverlay to `none`
-    clear InboxUnread
-    clear InboxThreads
-    set the content of AccountButton to property `login` of T
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `logout`
+    send SessionCommand to SessionModule and assign reply to SessionReply
+    gosub ClearMessages
     gosub ClearStory
     gosub HideFooter
     set the style `display` of EditForm to `none`
@@ -1778,1063 +925,9 @@ DoLogout:
     show Map
     go to QueueScan
     stop
-!! @hash 1ee8f64f
+!! @hash 98fe736a
 !!!
-!! Register a new account, or claim a legacy one with the same email.
-!!
-!! Registration always ends at the "check your email" state; the pin data is not touched until the address is verified. The API sends the link, and the UI never sees the token.
-DoRegister:
-    put the content of AuthEmail into Email
-    put the content of AuthUsername into UsernameText
-    put trim UsernameText into UsernameText
-    put lowercase UsernameText into UsernameText
-    put the content of AuthName into Name
-    put the content of AuthPassword into Password
-    put the content of AuthPassword2 into Password2
-    if Email is empty or UsernameText is empty or Name is empty or Password is empty
-    begin
-        set the content of AuthMessage to property `fillFields` of T
-        stop
-    end
-    if the length of UsernameText is less than 3 or the length of UsernameText is greater than 24
-    begin
-        set the content of AuthMessage to property `usernameInvalid` of T
-        stop
-    end
-    if the length of Password is less than 8
-    begin
-        set the content of AuthMessage to property `passwordShort` of T
-        stop
-    end
-    if Password is not Password2
-    begin
-        set the content of AuthMessage to property `passwordMismatch` of T
-        stop
-    end
-    put `` into Payload
-    set property `email` of Payload to Email
-    set property `name` of Payload to Name
-    set property `username` of Payload to UsernameText
-    set property `password` of Payload to Password
-    set property `lang` of Payload to Lang
-    set Success
-    rest post Payload to Api cat `/auth/register` on failure clear Success
-    if not Success
-    begin
-        set the content of AuthMessage to property `registrationFailed` of T
-        stop
-    end
-    put `verify` into AuthMode
-    put property `checkEmailNotice` of T into AuthNotice
-    go to SetAuthMode
-    stop
 
-DoForgot:
-    put the content of AuthEmail into Email
-    if Email is empty
-    begin
-        set the content of AuthMessage to property `enterResetEmail` of T
-        stop
-    end
-    put `` into Payload
-    set property `email` of Payload to Email
-    set Success
-    rest post Payload to Api cat `/auth/forgot` on failure clear Success
-    put `verify` into AuthMode
-    put property `resetSentNotice` of T into AuthNotice
-    go to SetAuthMode
-    stop
-
-DoReset:
-    put the content of AuthPassword into Password
-    put the content of AuthPassword2 into Password2
-    if the length of Password is less than 8
-    begin
-        set the content of AuthMessage to property `passwordShort` of T
-        stop
-    end
-    if Password is not Password2
-    begin
-        set the content of AuthMessage to property `passwordMismatch` of T
-        stop
-    end
-    put `` into Payload
-    set property `token` of Payload to Token
-    set property `password` of Payload to Password
-    set Success
-    rest post Payload to Api cat `/auth/reset` on failure clear Success
-    if not Success
-    begin
-        set the content of AuthMessage to property `invalidLinkNotice` of T
-        stop
-    end
-    put `login` into AuthMode
-    put property `passwordChangedNotice` of T into AuthNotice
-    go to SetAuthMode
-    stop
-
-DoVerify:
-    put `` into Payload
-    set property `token` of Payload to Token
-    set Success
-    rest post Payload to Api cat `/auth/verify` giving User on failure clear Success
-    if not Success
-    begin
-        put `login` into AuthMode
-        put property `invalidLinkNotice` of T into AuthNotice
-        go to SetAuthMode
-        stop
-    end
-    put property `email` of User into Email
-    put `` into Me
-    rest get Me from Api cat `/auth/me` on failure put `` into Me
-    put `done` into AuthMode
-    if Me is empty
-    begin
-        put property `verifiedNotice` of T into AuthNotice
-        go to SetAuthMode
-        stop
-    end
-    set LoggedIn
-    put property `name` of Me into Name
-    put property `username` of Me into UserName
-    put property `email` of Me into UserEmail
-    set the content of AccountName to Name
-    set the style `display` of AccountName to `inline`
-    set the content of AccountHandle to `@` cat UserName
-    set the style `display` of AccountHandle to `inline`
-    set the style `display` of AccountDetailsButton to `inline-block`
-    set the content of AccountButton to property `logout` of T
-    gosub ApplyAdminState with Me
-    gosub RefreshInbox
-    put property `email` of Me into Email2
-    if Email2 is Email
-        put property `verifiedSignedIn` of T into AuthNotice
-    else
-        put property `verifiedStillA` of T cat Name cat property `verifiedStillB` of T into AuthNotice
-    go to SetAuthMode
-    stop
-!! @hash 2f6ba15f
-!! @verified 2f6ba15f
-!!!
-!! Confirm a change of email address from the link sent to the new address.
-!!
-!! The token is the proof that the new address was reached; this endpoint changes the account and marks the new address verified. The confirmation is shown in the same overlay as verification, so the reader can close it and carry on.
-DoEmailChange:
-    put `` into Payload
-    set property `token` of Payload to Token
-    set Success
-    rest post Payload to Api cat `/auth/email/confirm` giving User on failure clear Success
-    if not Success
-    begin
-        put `login` into AuthMode
-        put property `invalidLinkNotice` of T into AuthNotice
-        go to SetAuthMode
-        stop
-    end
-    put property `email` of User into UserEmail
-    put `email` into AuthMode
-    put property `emailChangedNotice` of T into AuthNotice
-    go to SetAuthMode
-    stop
-!! @hash 6f1f2b86
-!!!
-!! Build the popular-tag chooser under the Tags field.
-!!
-!! The list is the same one the filter bar uses: the twenty tags carried by the most pins. A chip adds or removes its tag in the text field, so a reader can tap rather than type; a new tag is still typed into the field.
-BuildTagPicker:
-    if PopularCount is empty or PopularCount is 0
-    begin
-        set the style `display` of EditTagPicker to `none`
-        return
-    end
-    set the elements of TagPickChip to PopularCount
-    put 0 into Index
-    while Index is less than PopularCount
-    begin
-        index TagPickChip to Index
-        put element Index of PopularTags into TagRow
-        put property `name` of TagRow into TagName
-        create TagPickChip in EditTagChips
-        set attribute `class` of TagPickChip to `tag-pick-chip`
-        set the content of TagPickChip to TagName
-        set property `tag` of TagPickChip to TagName
-        add 1 to Index
-    end
-    return
-
-!! @hash f0957c35
-!!!
-!! Mark the chips that are already in the Tags field.
-StyleTagPicker:
-    if PopularCount is empty or PopularCount is 0 return
-    put the content of EditTags into TagText
-    replace `, ` with `,` in TagText
-    put `,` cat TagText cat `,` into TagList
-    put 0 into Index
-    while Index is less than PopularCount
-    begin
-        index TagPickChip to Index
-        put property `tag` of TagPickChip into TagName
-        put `,` cat TagName cat `,` into TagWanted
-        if TagList includes TagWanted
-            set attribute `class` of TagPickChip to `tag-pick-chip tag-pick-on`
-        else
-            set attribute `class` of TagPickChip to `tag-pick-chip`
-        add 1 to Index
-    end
-    return
-
-!! @hash ff546409
-!!!
-!! Add or remove one popular tag, leaving room for a typed new one.
-ToggleTagPick:
-    put the index of TagPickChip into TagPickIndex
-    index TagPickChip to TagPickIndex
-    put property `tag` of TagPickChip into TagName
-    put the content of EditTags into TagText
-    replace `, ` with `,` in TagText
-    put `,` cat TagText cat `,` into TagList
-    put `,` cat TagName cat `,` into TagWanted
-    if TagList includes TagWanted
-    begin
-        replace TagWanted with `,` in TagList
-        put TagList into TagText
-        if left 1 of TagText is `,` put from 1 to the length of TagText of TagText into TagText
-        if TagText is not empty
-        begin
-            put the length of TagText into Finish
-            subtract 1 from Finish
-            if right 1 of TagText is `,` put left Finish of TagText into TagText
-        end
-    end
-    else
-    begin
-        if TagText is empty
-            put TagName into TagText
-        else
-            put TagText cat `,` cat TagName into TagText
-    end
-    replace `,` with `, ` in TagText
-    set the content of EditTags to TagText
-    set the content of EditorMessage to ``
-    set the style `display` of EditorMessage to `none`
-    gosub StyleTagPicker
-    stop
-
-!! @hash 6c5321ac
-!!!
-!! A typed tag changes the chips' selected state.
-EditTagsChanged:
-    gosub StyleTagPicker
-    stop
-
-!! @hash c5faba31
-!!!
-!! Build the row editor once, at startup.
-!!
-!! A row is a fixed set of elements built on demand: a header that opens and closes it, a style chooser, a Markdown box, an image box and its controls.
-!!
-!! Creating sixty of them up front keeps the code free of nested dynamic creation later; a row that is not in use is simply hidden. The option lists are built once per row because a `<select>` owns its options.
-BuildRowEditor:
-    set the elements of RowCard to MaxRows
-    set the elements of RowHead to MaxRows
-    set the elements of RowKind to MaxRows
-    set the elements of RowSummary to MaxRows
-    set the elements of RowChevron to MaxRows
-    set the elements of RowPanel to MaxRows
-    set the elements of RowStyleLabel to MaxRows
-    set the elements of RowStyle to MaxRows
-    set the elements of RowText to MaxRows
-    set the elements of RowImageArea to MaxRows
-    set the elements of RowImageLabel to MaxRows
-    set the elements of RowFile to MaxRows
-    set the elements of RowUrlLabel to MaxRows
-    set the elements of RowUrl to MaxRows
-    set the elements of RowPreview to MaxRows
-    set the elements of RowAltLabel to MaxRows
-    set the elements of RowAltInput to MaxRows
-    set the elements of RowWidthLabel to MaxRows
-    set the elements of RowWidthSelect to MaxRows
-    set the elements of RowActions to MaxRows
-    set the elements of RowUp to MaxRows
-    set the elements of RowDown to MaxRows
-    set the elements of RowDelete to MaxRows
-    set the elements of RowStatus to MaxRows
-    set the elements of RowHelp to MaxRows
-    set the elements of RowStyleKey to MaxRows
-    set the elements of RowMarkdown to MaxRows
-    set the elements of RowSrc to MaxRows
-    set the elements of RowAlt to MaxRows
-    set the elements of RowWidth to MaxRows
-    put MaxRows into OptionSlot
-    multiply OptionSlot by 8
-    set the elements of StyleOption to OptionSlot
-    put MaxRows into OptionSlot
-    multiply OptionSlot by 7
-    set the elements of WidthOption to OptionSlot
-    put 0 into RowIndex
-    while RowIndex is less than MaxRows
-    begin
-        index RowCard to RowIndex
-        create RowCard in EditorRows
-        set attribute `class` of RowCard to `story-edit-row`
-        set the style `display` of RowCard to `none`
-
-        index RowHead to RowIndex
-        create RowHead in RowCard
-        set attribute `class` of RowHead to `story-edit-head`
-        set attribute `type` of RowHead to `button`
-        index RowKind to RowIndex
-        create RowKind in RowHead
-        set attribute `class` of RowKind to `story-edit-kind`
-        index RowSummary to RowIndex
-        create RowSummary in RowHead
-        set attribute `class` of RowSummary to `story-edit-summary`
-        index RowChevron to RowIndex
-        create RowChevron in RowHead
-        set attribute `class` of RowChevron to `story-edit-chevron`
-        set the content of RowChevron to `▸`
-
-        index RowPanel to RowIndex
-        create RowPanel in RowCard
-        set attribute `class` of RowPanel to `story-edit-panel`
-        set the style `display` of RowPanel to `none`
-
-        index RowStyleLabel to RowIndex
-        create RowStyleLabel in RowPanel
-        set attribute `class` of RowStyleLabel to `story-edit-label`
-        set the content of RowStyleLabel to property `styleLabel` of T
-        index RowStyle to RowIndex
-        create RowStyle in RowPanel
-        set attribute `class` of RowStyle to `story-edit-style`
-        put 0 into OptionIndex
-        while OptionIndex is less than 8
-        begin
-            put RowIndex into OptionSlot
-            multiply OptionSlot by 8
-            add OptionIndex to OptionSlot
-            index StyleOption to OptionSlot
-            create StyleOption in RowStyle
-            gosub SetStyleOption
-            add 1 to OptionIndex
-        end
-
-        index RowText to RowIndex
-        create RowText in RowPanel
-        set attribute `class` of RowText to `story-edit-text`
-        set attribute `rows` of RowText to `4`
-
-        index RowImageArea to RowIndex
-        create RowImageArea in RowPanel
-        set attribute `class` of RowImageArea to `story-edit-image`
-        set the style `display` of RowImageArea to `none`
-        index RowImageLabel to RowIndex
-        create RowImageLabel in RowImageArea
-        set attribute `class` of RowImageLabel to `story-edit-label`
-        set the content of RowImageLabel to property `imageLabel` of T
-        index RowFile to RowIndex
-        create RowFile in RowImageArea
-        set attribute `class` of RowFile to `story-edit-file`
-        set attribute `type` of RowFile to `file`
-        set attribute `accept` of RowFile to `image/*`
-        index RowUrlLabel to RowIndex
-        create RowUrlLabel in RowImageArea
-        set attribute `class` of RowUrlLabel to `story-edit-label`
-        set the content of RowUrlLabel to property `imageUrlLabel` of T
-        index RowUrl to RowIndex
-        create RowUrl in RowImageArea
-        set attribute `class` of RowUrl to `story-edit-url`
-        set attribute `type` of RowUrl to `text`
-        set attribute `placeholder` of RowUrl to property `imageUrlPlaceholder` of T
-        index RowPreview to RowIndex
-        create RowPreview in RowImageArea
-        set attribute `class` of RowPreview to `story-edit-preview`
-        set the style `display` of RowPreview to `none`
-        index RowAltLabel to RowIndex
-        create RowAltLabel in RowImageArea
-        set attribute `class` of RowAltLabel to `story-edit-label`
-        set the content of RowAltLabel to property `altLabel` of T
-        index RowAltInput to RowIndex
-        create RowAltInput in RowImageArea
-        set attribute `class` of RowAltInput to `story-edit-alt`
-        set attribute `type` of RowAltInput to `text`
-        set attribute `placeholder` of RowAltInput to property `altPlaceholder` of T
-        index RowWidthLabel to RowIndex
-        create RowWidthLabel in RowImageArea
-        set attribute `class` of RowWidthLabel to `story-edit-label`
-        set the content of RowWidthLabel to property `widthLabel` of T
-        index RowWidthSelect to RowIndex
-        create RowWidthSelect in RowImageArea
-        set attribute `class` of RowWidthSelect to `story-edit-width`
-        put 0 into OptionIndex
-        while OptionIndex is less than 7
-        begin
-            put RowIndex into OptionSlot
-            multiply OptionSlot by 7
-            add OptionIndex to OptionSlot
-            index WidthOption to OptionSlot
-            create WidthOption in RowWidthSelect
-            gosub SetWidthOption
-            add 1 to OptionIndex
-        end
-
-        index RowActions to RowIndex
-        create RowActions in RowPanel
-        set attribute `class` of RowActions to `story-edit-actions`
-        index RowUp to RowIndex
-        create RowUp in RowActions
-        set attribute `class` of RowUp to `story-edit-action`
-        set the content of RowUp to property `moveUp` of T
-        index RowDown to RowIndex
-        create RowDown in RowActions
-        set attribute `class` of RowDown to `story-edit-action`
-        set the content of RowDown to property `moveDown` of T
-        index RowDelete to RowIndex
-        create RowDelete in RowActions
-        set attribute `class` of RowDelete to `story-edit-action story-edit-remove`
-        set the content of RowDelete to property `deleteRow` of T
-        index RowStatus to RowIndex
-        create RowStatus in RowActions
-        set attribute `class` of RowStatus to `story-edit-status`
-
-        index RowHelp to RowIndex
-        create RowHelp in RowPanel
-        set attribute `class` of RowHelp to `story-edit-help`
-        set the content of RowHelp to property `linkHelp` of T
-
-        add 1 to RowIndex
-    end
-    return
-
-!! @hash 6b1af0ab
-!!!
-!! Name one option in a row's style chooser.
-SetStyleOption:
-    if OptionIndex is 0
-    begin
-        put `heading1` into StyleText
-        put property `styleHeading1` of T into StyleName
-    end
-    else if OptionIndex is 1
-    begin
-        put `heading2` into StyleText
-        put property `styleHeading2` of T into StyleName
-    end
-    else if OptionIndex is 2
-    begin
-        put `heading3` into StyleText
-        put property `styleHeading3` of T into StyleName
-    end
-    else if OptionIndex is 3
-    begin
-        put `text` into StyleText
-        put property `styleText` of T into StyleName
-    end
-    else if OptionIndex is 4
-    begin
-        put `image-full` into StyleText
-        put property `styleImageFull` of T into StyleName
-    end
-    else if OptionIndex is 5
-    begin
-        put `image-left` into StyleText
-        put property `styleImageLeft` of T into StyleName
-    end
-    else if OptionIndex is 6
-    begin
-        put `image-right` into StyleText
-        put property `styleImageRight` of T into StyleName
-    end
-    else
-    begin
-        put `image-center` into StyleText
-        put property `styleImageCenter` of T into StyleName
-    end
-    set attribute `value` of StyleOption to StyleText
-    set the content of StyleOption to StyleName
-    return
-
-!! @hash 6549a389
-!!!
-!! Name one option in a row's width chooser.
-SetWidthOption:
-    if OptionIndex is 0 put `25` into WidthText
-    else if OptionIndex is 1 put `33` into WidthText
-    else if OptionIndex is 2 put `40` into WidthText
-    else if OptionIndex is 3 put `50` into WidthText
-    else if OptionIndex is 4 put `66` into WidthText
-    else if OptionIndex is 5 put `75` into WidthText
-    else put `100` into WidthText
-    set attribute `value` of WidthOption to WidthText
-    set the content of WidthOption to WidthText cat `%`
-    return
-
-!! @hash 8914a11f
-!!!
-!! Copy the stored rows into the editor's arrays.
-LoadEditorRows:
-    put 0 into RowCount
-    put -1 into OpenRow
-    put property `rows` of EditorPin into PinRows
-    put the json count of PinRows into Count
-    put 0 into Index
-    while Index is less than Count
-    begin
-        put element Index of PinRows into PinRow
-        put property `format` of PinRow into RowFormat
-        if RowFormat is `null` or RowFormat is `undefined` put `text` into RowFormat
-        if RowFormat is `image`
-        begin
-            put property `layout` of PinRow into RowLayout
-            if RowLayout is `null` or RowLayout is `undefined` or RowLayout is empty put `full` into RowLayout
-            put `image-` cat RowLayout into StyleText
-            put property `markdown` of PinRow into RowTextValue
-            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
-            put property `src` of PinRow into RowSrcValue
-            if RowSrcValue is `null` or RowSrcValue is `undefined` put `` into RowSrcValue
-            put property `alt` of PinRow into RowAltValue
-            if RowAltValue is `null` or RowAltValue is `undefined` put `` into RowAltValue
-            put property `width` of PinRow into RowWidthValue
-            if RowWidthValue is `null` or RowWidthValue is `undefined` or RowWidthValue is empty put `50` into RowWidthValue
-        end
-        else if RowFormat is `text`
-        begin
-            put `text` into StyleText
-            put property `markdown` of PinRow into RowTextValue
-            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
-            put `` into RowSrcValue
-            put `` into RowAltValue
-            put `50` into RowWidthValue
-        end
-        else
-        begin
-            put RowFormat into StyleText
-            if StyleText is `heading` put `heading2` into StyleText
-            put property `text` of PinRow into RowTextValue
-            if RowTextValue is `null` or RowTextValue is `undefined` put `` into RowTextValue
-            put `` into RowSrcValue
-            put `` into RowAltValue
-            put `50` into RowWidthValue
-        end
-        index RowStyleKey to Index
-        put StyleText into RowStyleKey
-        index RowMarkdown to Index
-        put RowTextValue into RowMarkdown
-        index RowSrc to Index
-        put RowSrcValue into RowSrc
-        index RowAlt to Index
-        put RowAltValue into RowAlt
-        index RowWidth to Index
-        put `` cat RowWidthValue into RowWidth
-        add 1 to Index
-    end
-    put Count into RowCount
-    if RowCount is 0
-    begin
-        index RowStyleKey to 0
-        put `text` into RowStyleKey
-        index RowMarkdown to 0
-        put `` into RowMarkdown
-        index RowSrc to 0
-        put `` into RowSrc
-        index RowAlt to 0
-        put `` into RowAlt
-        index RowWidth to 0
-        put `50` into RowWidth
-        put 1 into RowCount
-    end
-    if RowCount is greater than 0 put 0 into OpenRow
-    gosub RenderRows
-    return
-
-!! @hash ff808c7c
-!!!
-!! Read every row's controls into the arrays.
-CollectRows:
-    put 0 into Index
-    while Index is less than RowCount
-    begin
-        index RowStyleKey to Index
-        index RowStyle to Index
-        put RowStyle into RowStyleKey
-        index RowMarkdown to Index
-        index RowText to Index
-        put RowText into RowMarkdown
-        index RowSrc to Index
-        index RowUrl to Index
-        put the content of RowUrl into RawRowUrl
-        put trim RawRowUrl into RawRowUrl
-        put RawRowUrl into RowSrc
-        index RowAlt to Index
-        index RowAltInput to Index
-        put RowAltInput into RowAlt
-        index RowWidth to Index
-        index RowWidthSelect to Index
-        put RowWidthSelect into RowWidth
-        add 1 to Index
-    end
-    return
-
-!! @hash 4d84d649
-!!!
-!! Fill every visible row from the arrays.
-RenderRows:
-    put 0 into Index
-    while Index is less than MaxRows
-    begin
-        index RowCard to Index
-        if Index is less than RowCount
-        begin
-            set the style `display` of RowCard to `block`
-            index RowStyleKey to Index
-            put RowStyleKey into StyleText
-            gosub RowStyleName
-            index RowKind to Index
-            set the content of RowKind to StyleName
-            gosub RowSummaryText
-            index RowSummary to Index
-            set the content of RowSummary to Summary
-            index RowChevron to Index
-            if Index is OpenRow
-                set the content of RowChevron to `▾`
-            else
-                set the content of RowChevron to `▸`
-            index RowPanel to Index
-            if Index is OpenRow
-                set the style `display` of RowPanel to `block`
-            else
-                set the style `display` of RowPanel to `none`
-            index RowStyle to Index
-            set the default of RowStyle to StyleText
-            index RowText to Index
-            index RowMarkdown to Index
-            set the content of RowText to RowMarkdown
-            index RowImageArea to Index
-            index RowWidthLabel to Index
-            index RowWidthSelect to Index
-            if StyleText is `text`
-            begin
-                set the style `display` of RowText to `block`
-                set the style `display` of RowImageArea to `none`
-                set attribute `placeholder` of RowText to property `textPlaceholder` of T
-            end
-            else if StyleText is `heading1` or StyleText is `heading2` or StyleText is `heading3`
-            begin
-                set the style `display` of RowText to `block`
-                set the style `display` of RowImageArea to `none`
-                set attribute `placeholder` of RowText to property `headingPlaceholder` of T
-            end
-            else
-            begin
-                set the style `display` of RowImageArea to `block`
-                if StyleText is `image-left` or StyleText is `image-right`
-                begin
-                    set the style `display` of RowText to `block`
-                    set attribute `placeholder` of RowText to property `sideTextPlaceholder` of T
-                end
-                else
-                    set the style `display` of RowText to `none`
-                if StyleText is `image-full`
-                begin
-                    set the style `display` of RowWidthSelect to `none`
-                    set the style `display` of RowWidthLabel to `none`
-                end
-                else
-                begin
-                    set the style `display` of RowWidthSelect to `inline-block`
-                    set the style `display` of RowWidthLabel to `inline`
-                end
-            end
-            index RowSrc to Index
-            put RowSrc into RowSrcValue
-            index RowUrl to Index
-            set the content of RowUrl to RowSrcValue
-            index RowPreview to Index
-            if RowSrcValue is empty
-                set the style `display` of RowPreview to `none`
-            else
-            begin
-                set attribute `src` of RowPreview to RowSrcValue
-                set the style `display` of RowPreview to `block`
-            end
-            index RowAlt to Index
-            put RowAlt into RowAltValue
-            index RowAltInput to Index
-            set the content of RowAltInput to RowAltValue
-            index RowWidth to Index
-            put RowWidth into RowWidthValue
-            if RowWidthValue is empty put `50` into RowWidthValue
-            index RowWidthSelect to Index
-            set the default of RowWidthSelect to RowWidthValue
-        end
-        else
-            set the style `display` of RowCard to `none`
-        add 1 to Index
-    end
-    return
-
-!! @hash e4e7b75e
-!!!
-!! Turn a style key into the words shown on the row's header.
-RowStyleName:
-    if StyleText is `heading1` put property `styleHeading1` of T into StyleName
-    else if StyleText is `heading2` put property `styleHeading2` of T into StyleName
-    else if StyleText is `heading3` put property `styleHeading3` of T into StyleName
-    else if StyleText is `text` put property `styleText` of T into StyleName
-    else if StyleText is `image-full` put property `styleImageFull` of T into StyleName
-    else if StyleText is `image-left` put property `styleImageLeft` of T into StyleName
-    else if StyleText is `image-right` put property `styleImageRight` of T into StyleName
-    else put property `styleImageCenter` of T into StyleName
-    return
-
-!! @hash b92e1d83
-!!!
-!! A short line for the collapsed row: its words, or the image's description.
-RowSummaryText:
-    put `` into Summary
-    if StyleText is `image-full` or StyleText is `image-left` or StyleText is `image-right` or StyleText is `image-center`
-    begin
-        index RowAlt to Index
-        put RowAlt into Summary
-        if Summary is empty put property `imageWord` of T into Summary
-    end
-    else
-    begin
-        index RowMarkdown to Index
-        put RowMarkdown into Summary
-        if Summary is empty
-            put property `emptyRow` of T into Summary
-        else
-            put left 80 of Summary into Summary
-    end
-    return
-
-!! @hash e898eb4d
-!!!
-!! Fold or unfold one row; only one is open at a time.
-ToggleRow:
-    gosub CollectRows
-    put the index of RowHead into RowIndex
-    if OpenRow is RowIndex
-        put -1 into OpenRow
-    else
-        put RowIndex into OpenRow
-    gosub RenderRows
-    stop
-
-!! @hash 231879e2
-!!!
-!! The style chooser changed; put sensible image defaults in place.
-StyleChanged:
-    gosub CollectRows
-    put the index of RowStyle into RowIndex
-    index RowStyleKey to RowIndex
-    put RowStyleKey into NewStyle
-    if NewStyle includes `image`
-    begin
-        index RowSrc to RowIndex
-        put RowSrc into RowSrcValue
-        if RowSrcValue is empty
-        begin
-            index RowWidth to RowIndex
-            if NewStyle is `image-center`
-                put `50` into RowWidth
-            else if NewStyle is `image-full`
-                put `100` into RowWidth
-            else
-                put `40` into RowWidth
-        end
-    end
-    gosub RenderRows
-    stop
-
-!! @hash 34dce161
-!!!
-!! The width chooser changed; collect it so the next render keeps it.
-WidthChanged:
-    gosub CollectRows
-    gosub RenderRows
-    stop
-
-!! @hash 918f4741
-!!!
-!! Add an empty text row after the last one and open it.
-AddRow:
-    gosub CollectRows
-    if RowCount is not less than MaxRows
-    begin
-        set the content of EditorMessage to property `rowLimit` of T
-        set the style `display` of EditorMessage to `block`
-        stop
-    end
-    index RowStyleKey to RowCount
-    put `text` into RowStyleKey
-    index RowMarkdown to RowCount
-    put `` into RowMarkdown
-    index RowSrc to RowCount
-    put `` into RowSrc
-    index RowAlt to RowCount
-    put `` into RowAlt
-    index RowWidth to RowCount
-    put `50` into RowWidth
-    put RowCount into OpenRow
-    add 1 to RowCount
-    set the content of EditorMessage to ``
-    set the style `display` of EditorMessage to `none`
-    gosub RenderRows
-    stop
-
-!! @hash 9bb5f778
-!!!
-!! Copy the row at `NextRow` into the slot at `RowIndex`.
-CopyRowData:
-    index RowStyleKey to NextRow
-    put RowStyleKey into TempStyle
-    index RowStyleKey to RowIndex
-    put TempStyle into RowStyleKey
-    index RowMarkdown to NextRow
-    put RowMarkdown into TempMarkdown
-    index RowMarkdown to RowIndex
-    put TempMarkdown into RowMarkdown
-    index RowSrc to NextRow
-    put RowSrc into TempSrc
-    index RowSrc to RowIndex
-    put TempSrc into RowSrc
-    index RowAlt to NextRow
-    put RowAlt into TempAlt
-    index RowAlt to RowIndex
-    put TempAlt into RowAlt
-    index RowWidth to NextRow
-    put RowWidth into TempWidth
-    index RowWidth to RowIndex
-    put TempWidth into RowWidth
-    return
-
-!! @hash 4143c832
-!!!
-!! Swap the rows at `RowIndex` and `OtherIndex`.
-SwapRowData:
-    index RowStyleKey to RowIndex
-    put RowStyleKey into TempStyle
-    index RowStyleKey to OtherIndex
-    put RowStyleKey into StyleText
-    index RowStyleKey to RowIndex
-    put StyleText into RowStyleKey
-    index RowStyleKey to OtherIndex
-    put TempStyle into RowStyleKey
-    index RowMarkdown to RowIndex
-    put RowMarkdown into TempMarkdown
-    index RowMarkdown to OtherIndex
-    put RowMarkdown into RowValue
-    index RowMarkdown to RowIndex
-    put RowValue into RowMarkdown
-    index RowMarkdown to OtherIndex
-    put TempMarkdown into RowMarkdown
-    index RowSrc to RowIndex
-    put RowSrc into TempSrc
-    index RowSrc to OtherIndex
-    put RowSrc into ImageUrl
-    index RowSrc to RowIndex
-    put ImageUrl into RowSrc
-    index RowSrc to OtherIndex
-    put TempSrc into RowSrc
-    index RowAlt to RowIndex
-    put RowAlt into TempAlt
-    index RowAlt to OtherIndex
-    put RowAlt into RowAltValue
-    index RowAlt to RowIndex
-    put RowAltValue into RowAlt
-    index RowAlt to OtherIndex
-    put TempAlt into RowAlt
-    index RowWidth to RowIndex
-    put RowWidth into TempWidth
-    index RowWidth to OtherIndex
-    put RowWidth into RowWidthValue
-    index RowWidth to RowIndex
-    put RowWidthValue into RowWidth
-    index RowWidth to OtherIndex
-    put TempWidth into RowWidth
-    return
-
-!! @hash b1441e5e
-!!!
-!! Remove one row and close the gap.
-DeleteRow:
-    gosub CollectRows
-    put the index of RowDelete into RowIndex
-    put RowIndex into Index
-    put RowCount into Finish
-    subtract 1 from Finish
-    while Index is less than Finish
-    begin
-        put Index into RowIndex
-        add 1 to Index giving NextRow
-        gosub CopyRowData
-        add 1 to Index
-    end
-    subtract 1 from RowCount
-    if RowCount is 0
-        put -1 into OpenRow
-    else
-    begin
-        if OpenRow is not less than RowCount
-        begin
-            put RowCount into OpenRow
-            subtract 1 from OpenRow
-        end
-    end
-    gosub RenderRows
-    stop
-
-!! @hash fe4f6bfe
-!!!
-!! Move the open row up one place.
-MoveRowUp:
-    gosub CollectRows
-    put the index of RowUp into RowIndex
-    if RowIndex is 0 stop
-    put RowIndex into OtherIndex
-    subtract 1 from OtherIndex
-    gosub SwapRowData
-    put OtherIndex into OpenRow
-    gosub RenderRows
-    stop
-
-!! @hash ec1d2805
-!!!
-!! Move the open row down one place.
-MoveRowDown:
-    gosub CollectRows
-    put the index of RowDown into RowIndex
-    put RowCount into OtherIndex
-    subtract 1 from OtherIndex
-    if RowIndex is not less than OtherIndex stop
-    put RowIndex into OtherIndex
-    add 1 to OtherIndex
-    gosub SwapRowData
-    put OtherIndex into OpenRow
-    gosub RenderRows
-    stop
-
-!! @hash 6f1c797a
-!!!
-!! Turn a Google Drive share page into its direct thumbnail address.
-!!
-!! `/file/d/<id>/...`, `/open?id=<id>` and query `id=<id>` forms are recognised. The helper leaves `ImageUrl` alone unless it finds an ID, and sets `DriveFileId` so callers can tell whether conversion happened. Google can change or block thumbnail addresses; the manual covers that limit.
-NormaliseImageUrl:
-    put `` into DriveFileId
-    put -1 into DriveStart
-    put position of `/file/d/` in ImageUrl into DriveMarker
-    if DriveMarker is greater than -1
-    begin
-        put DriveMarker into DriveStart
-        add 8 to DriveStart
-    end
-    else
-    begin
-        put position of `id=` in ImageUrl into DriveMarker
-        if DriveMarker is greater than -1
-        begin
-            put DriveMarker into DriveStart
-            add 3 to DriveStart
-        end
-    end
-    if DriveStart is less than 0 return
-    put from DriveStart of ImageUrl into DriveRest
-    put position of `/` in DriveRest into DriveSlash
-    put position of `?` in DriveRest into DriveQuery
-    if DriveSlash is less than 0 put length of DriveRest into DriveSlash
-    if DriveQuery is greater than -1 and DriveQuery is less than DriveSlash put DriveQuery into DriveSlash
-    put left DriveSlash of DriveRest into DriveFileId
-    if length of DriveFileId is less than 10
-    begin
-        put `` into DriveFileId
-        return
-    end
-    put `https://drive.google.com/thumbnail?id=` cat DriveFileId cat `&sz=w2000` into ImageUrl
-    return
-!! @hash 41145eed
-!!!
-!! A picture was chosen in one row: upload it and show it.
-!! Use a remote image link for a row.
-!!
-!! Only http(s) URLs are accepted; the bytes stay at the source and are not counted against the account's image storage.
-UseRowUrl:
-    put the index of RowUrl into RowIndex
-    index RowUrl to RowIndex
-    put the content of RowUrl into ImageUrl
-    put trim ImageUrl into ImageUrl
-    if ImageUrl includes `photos.google.com/` or ImageUrl includes `photos.app.goo.gl/` or ImageUrl includes `goo.gl/photos/`
-    begin
-        index RowStatus to RowIndex
-        set the content of RowStatus to property `imageUrlPhotos` of T
-        set the style `display` of RowStatus to `inline`
-        stop
-    end
-    if ImageUrl includes `drive.google.com/file/` or ImageUrl includes `drive.google.com/open?id=`
-    begin
-        gosub NormaliseImageUrl
-        if DriveFileId is empty
-        begin
-            index RowStatus to RowIndex
-            set the content of RowStatus to property `imageUrlPage` of T
-            set the style `display` of RowStatus to `inline`
-            stop
-        end
-        set the content of RowUrl to ImageUrl
-    end
-    if ImageUrl starts with `http://` or ImageUrl starts with `https://`
-    begin
-        index RowSrc to RowIndex
-        put ImageUrl into RowSrc
-        index RowPreview to RowIndex
-        set attribute `src` of RowPreview to ImageUrl
-        set the style `display` of RowPreview to `block`
-        index RowStatus to RowIndex
-        set the content of RowStatus to ``
-        stop
-    end
-    index RowStatus to RowIndex
-    set the content of RowStatus to property `imageUrlInvalid` of T
-    set the style `display` of RowStatus to `inline`
-    stop
-!! @hash 70c993c2
-!!!
-!! Upload the chosen image and preview the result.
-ImageChosen:
-    put the index of RowFile into RowIndex
-    put RowIndex into UploadRow
-    index RowStatus to UploadRow
-    set the content of RowStatus to property `uploading` of T
-    set the style `display` of RowStatus to `inline`
-    set Uploading
-    index RowSrc to UploadRow
-    put Api cat `/media` into Url
-    upload file RowFile to Url giving RowSrc on failure go to UploadFailed
-    index RowSrc to UploadRow
-    put RowSrc into ImageUrl
-    index RowUrl to UploadRow
-    set the content of RowUrl to ImageUrl
-    index RowPreview to UploadRow
-    set attribute `src` of RowPreview to ImageUrl
-    set the style `display` of RowPreview to `block`
-    index RowStatus to UploadRow
-    set the content of RowStatus to ``
-    clear Uploading
-    gosub CollectRows
-    gosub RenderRows
-    stop
-
-UploadFailed:
-    clear Uploading
-    index RowStatus to UploadRow
-    set the content of RowStatus to property `uploadFailed` of T cat `: ` cat the error
-    set the style `display` of RowStatus to `inline`
-    stop
-
-!! @hash d5fcf170
-!!!
 !! Footer buttons for reading and editing.
 !!
 !! The footer sits below the scrolling story, so Close, Edit and Delete stay put while the story moves. In the editor the same strip carries Save and Cancel instead.
@@ -2892,25 +985,6 @@ ShowReadFooter:
 
 !! @hash e60d0f1e
 !!!
-!! The editor's footer: Save and Cancel, with the reading actions out of the way.
-ShowEditFooter:
-    set the style `display` of StoryActions to `flex`
-    set the style `display` of CloseButton to `none`
-    set the style `display` of ShowOnMapButton to `none`
-    set the style `display` of MessageOwnerButton to `none`
-    set the style `display` of ReportButton to `none`
-    set the style `display` of ManageWrap to `none`
-    set the style `display` of ManageMenu to `none`
-    set the style `display` of ManageBackdrop to `none`
-    clear ManageOpen
-    set the style `display` of EditButton to `none`
-    set the style `display` of DeleteButton to `none`
-    set the style `display` of SaveButton to `inline-block`
-    set the style `display` of CancelButton to `inline-block`
-    return
-
-!! @hash 4e598862
-!!!
 !! No pin is open, so there is no footer.
 HideFooter:
     set the style `display` of StoryActions to `none`
@@ -2929,73 +1003,9 @@ OpenManual:
 
 !! @hash d4a8d9e1
 !!!
-!! Open the message panel with a clean status line, the right privacy hint and any draft.
-OpenMessage:
-    set the content of MessageFeedback to ``
-    if LoggedIn
-        set the content of MessageHint to property `messageHintSignedIn` of T
-    else
-        set the content of MessageHint to property `messageHint` of T
-    set the style `color` of MessageFeedback to `#a12222`
-    set the style `display` of MessageSend to `inline-block`
-    set the content of MessageSend to property `messageSend` of T
-    set the style `display` of MessageOverlay to `flex`
-    stop
-!! @hash 77536a79
-!!!
-!! Close the message panel without losing what is in it, in case the reader reopens it.
-CloseMessage:
-    set the style `display` of MessageOverlay to `none`
-    stop
-!! @hash 0b4bf3be
-!!!
-!! Send the message to the map's owner and report what happened.
+!! Open the account dialog through its module, then pass any identity change to the session module.
 !!
-!! The text is trimmed first, so spaces alone are not a message. The Send button steps aside while the request is in flight, and a failure leaves the text in place for another try. A future pin message can add a pin id to the same payload.
-SendMessage:
-    if ContactSending stop
-    put the content of MessageInput into ContactBody
-    put trim ContactBody into ContactBody
-    if ContactBody is empty
-    begin
-        set the content of MessageFeedback to property `messageEmpty` of T
-        set the style `color` of MessageFeedback to `#a12222`
-        stop
-    end
-    if the length of ContactBody is greater than 2000
-    begin
-        set the content of MessageFeedback to property `messageTooLong` of T
-        set the style `color` of MessageFeedback to `#a12222`
-        stop
-    end
-    set ContactSending
-    set the style `display` of MessageSend to `none`
-    set the content of MessageFeedback to property `messageSending` of T
-    set the style `color` of MessageFeedback to `#5b574f`
-    put `` into Payload
-    set property `message` of Payload to ContactBody
-    rest post Payload to Api cat `/messages` on failure go to MessageFailed
-    clear ContactSending
-    set the content of MessageFeedback to property `messageThanks` of T
-    set the style `color` of MessageFeedback to `#2f6b2f`
-    set the content of MessageInput to ``
-    set the style `display` of MessageSend to `none`
-    stop
-
-MessageFailed:
-    clear ContactSending
-    if the error includes `429`
-        set the content of MessageFeedback to property `messageWait` of T
-    else
-        set the content of MessageFeedback to property `messageFailed` of T
-    set the style `color` of MessageFeedback to `#a12222`
-    set the style `display` of MessageSend to `inline-block`
-    stop
-!! @hash 8d7ca2bd
-!!!
-!! Open the account dialog through its module, then keep the account bar in step.
-!!
-!! The module owns the overlay and its API calls; the parent supplies the API address and strings, and receives the current identity when the dialog closes.
+!! The account module owns the overlay and its API calls; the session module owns the account bar and the shared identity.
 OpenAccountDetails:
     if not LoggedIn stop
     put `` into AccountMsg
@@ -3003,656 +1013,83 @@ OpenAccountDetails:
     set property `t` of AccountMsg to T
     send AccountMsg to AccountModule and assign reply to AccountResult
     if AccountResult is empty stop
-    if property `name` of AccountResult is not empty
-        put property `name` of AccountResult into Name
-    if property `username` of AccountResult is not empty
-        put property `username` of AccountResult into UserName
-    if property `email` of AccountResult is not empty
-        put property `email` of AccountResult into UserEmail
-    set the content of AccountName to Name
-    set the style `display` of AccountName to `inline`
-    set the content of AccountHandle to `@` cat UserName
-    set the style `display` of AccountHandle to `inline`
+    put `` into SessionCommand
+    set property `action` of SessionCommand to `profile`
+    set property `name` of SessionCommand to property `name` of AccountResult
+    set property `username` of SessionCommand to property `username` of AccountResult
+    set property `email` of SessionCommand to property `email` of AccountResult
+    send SessionCommand to SessionModule and assign reply to SessionReply
     stop
-!! @hash 087a3ab1
+!! @hash f479607f
 !!!
-!! Build the fixed inbox cards once, before their click handlers are wired.
+!! Open the admin-only Reports viewer through its module.
 !!
-!! Each card keeps its elements for the life of the page; opening the inbox only fills and hides them. That keeps the Reply buttons' handlers attached across refreshes.
-!! Open Messages through its module.
-!! Refresh the Messages button count without opening the dialog.
-BuildInboxCards:
-    put 50 into MaxInboxCards
-    set the elements of InboxCard to MaxInboxCards
-    set the elements of InboxMeta to MaxInboxCards
-    set the elements of InboxBody to MaxInboxCards
-    set the elements of InboxOpen to MaxInboxCards
-    put 0 into InboxIndex
-    while InboxIndex is less than MaxInboxCards
-    begin
-        index InboxCard to InboxIndex
-        create InboxCard in InboxList
-        set attribute `class` of InboxCard to `inbox-card`
-        set the style `display` of InboxCard to `none`
-        index InboxMeta to InboxIndex
-        create InboxMeta in InboxCard
-        set attribute `class` of InboxMeta to `inbox-meta`
-        index InboxBody to InboxIndex
-        create InboxBody in InboxCard
-        set attribute `class` of InboxBody to `inbox-body`
-        index InboxOpen to InboxIndex
-        create InboxOpen in InboxCard
-        set attribute `class` of InboxOpen to `inbox-open`
-        set the content of InboxOpen to property `view` of T
-        add 1 to InboxIndex
-    end
-    return
-!! @hash 544600c5
-!!!
-!! Build the fixed report cards once, before their action handlers are wired.
-!!
-!! Each card is reused as the admin changes the date range; the three decision buttons keep their handlers because the card is never rebuilt.
-BuildReportCards:
-    put 100 into MaxReportCards
-    set the elements of ReportCard to MaxReportCards
-    set the elements of ReportMeta to MaxReportCards
-    set the elements of ReportReason to MaxReportCards
-    set the elements of ReportStatus to MaxReportCards
-    set the elements of ReportActions to MaxReportCards
-    set the elements of ReportPending to MaxReportCards
-    set the elements of ReportUpheld to MaxReportCards
-    set the elements of ReportDismiss to MaxReportCards
-    put 0 into ReportIndex
-    while ReportIndex is less than MaxReportCards
-    begin
-        index ReportCard to ReportIndex
-        create ReportCard in ReportsList
-        set attribute `class` of ReportCard to `report-card`
-        set the style `display` of ReportCard to `none`
-        index ReportMeta to ReportIndex
-        create ReportMeta in ReportCard
-        set attribute `class` of ReportMeta to `report-meta`
-        index ReportReason to ReportIndex
-        create ReportReason in ReportCard
-        set attribute `class` of ReportReason to `report-reason`
-        index ReportStatus to ReportIndex
-        create ReportStatus in ReportCard
-        set attribute `class` of ReportStatus to `report-status`
-        index ReportActions to ReportIndex
-        create ReportActions in ReportCard
-        set attribute `class` of ReportActions to `report-actions`
-        index ReportPending to ReportIndex
-        create ReportPending in ReportActions
-        set attribute `class` of ReportPending to `report-action`
-        set the content of ReportPending to property `reportPending` of T
-        index ReportUpheld to ReportIndex
-        create ReportUpheld in ReportActions
-        set attribute `class` of ReportUpheld to `report-action`
-        set the content of ReportUpheld to property `reportUpheld` of T
-        index ReportDismiss to ReportIndex
-        create ReportDismiss in ReportActions
-        set attribute `class` of ReportDismiss to `report-action`
-        set the content of ReportDismiss to property `reportDismiss` of T
-        add 1 to ReportIndex
-    end
-    return
-!! @hash c0733f97
-!!!
-!! Open the admin-only Reports viewer.
+!! The module owns the overlay and its handlers; this wrapper waits until the viewer closes, preserving the event-handler shape of the button.
 OpenReports:
     if not IsAdmin stop
-    set the content of ReportsFeedback to ``
-    set the style `display` of ReportsOverlay to `flex`
-    gosub LoadReports
+    put `` into ReportsMsg
+    set property `api` of ReportsMsg to Api
+    set property `t` of ReportsMsg to T
+    send ReportsMsg to ReportsModule and assign reply to ReportsResult
     stop
-!! @hash eb509384
+!! @hash 059b74cb
 !!!
-!! Close the Reports viewer.
-CloseReports:
-    set the style `display` of ReportsOverlay to `none`
-    stop
-!! @hash 06fab80e
-!!!
-!! Fetch reports for the date range, or the latest 100 when the boxes are empty.
-LoadReports:
-    put the content of ReportsFrom into ReportFromText
-    put the content of ReportsTo into ReportToText
-    put `/reports?start=` cat ReportFromText cat `&end=` cat ReportToText into ReportsPath
-    set Success
-    rest get ReportData from Api cat ReportsPath on failure clear Success
-    if not Success
-    begin
-        set the content of ReportsFeedback to property `reportActionFailed` of T
-        set the style `color` of ReportsFeedback to `#a12222`
-        return
-    end
-    put ReportData into ReportRows
-    set the content of ReportsFeedback to ``
-    gosub FillReports
-    return
-!! @hash 505d2977
-!!!
-!! Fill the fixed cards with the reports just fetched.
-FillReports:
-    put the json count of ReportRows into ReportCount
-    if ReportCount is 0
-        set the style `display` of ReportsEmpty to `block`
-    else
-        set the style `display` of ReportsEmpty to `none`
-    put 0 into ReportIndex
-    while ReportIndex is less than MaxReportCards
-    begin
-        index ReportCard to ReportIndex
-        if ReportIndex is less than ReportCount
-        begin
-            set the style `display` of ReportCard to `block`
-            put element ReportIndex of ReportRows into ReportRow
-            index ReportMeta to ReportIndex
-            set the content of ReportMeta to property `meta_html` of ReportRow
-            index ReportReason to ReportIndex
-            set the content of ReportReason to property `reason_html` of ReportRow
-            if property `status` of ReportRow is `open`
-                put property `reportStatusOpen` of T into ReportStatusText
-            else if property `status` of ReportRow is `pending`
-                put property `reportStatusPending` of T into ReportStatusText
-            else if property `status` of ReportRow is `upheld`
-                put property `reportStatusUpheld` of T into ReportStatusText
-            else
-                put property `reportStatusDismissed` of T into ReportStatusText
-            put property `created_at` of ReportRow into ReportDate
-            put left 10 of ReportDate into ReportDate
-            index ReportStatus to ReportIndex
-            set the content of ReportStatus to ReportStatusText cat ` — ` cat ReportDate
-            index ReportPending to ReportIndex
-            index ReportUpheld to ReportIndex
-            index ReportDismiss to ReportIndex
-            if property `status` of ReportRow is `open`
-            begin
-                set the style `display` of ReportPending to `inline-block`
-                set the style `display` of ReportUpheld to `inline-block`
-                set the style `display` of ReportDismiss to `inline-block`
-            end
-            else if property `status` of ReportRow is `pending`
-            begin
-                set the style `display` of ReportPending to `none`
-                set the style `display` of ReportUpheld to `inline-block`
-                set the style `display` of ReportDismiss to `inline-block`
-            end
-            else
-            begin
-                set the style `display` of ReportPending to `none`
-                set the style `display` of ReportUpheld to `none`
-                set the style `display` of ReportDismiss to `none`
-            end
-        end
-        else
-            set the style `display` of ReportCard to `none`
-        add 1 to ReportIndex
-    end
-    return
-!! @hash bd25f216
-!!!
-!! Remember which report a decision button belongs to.
-SelectReport:
-    if ReportIndex is less than ReportCount
-    begin
-        put element ReportIndex of ReportRows into ReportRow
-        put property `id` of ReportRow into ReportId
-    end
-    return
-!! @hash 6ddbf9ff
-!!!
-!! Apply the chosen decision and refresh the list.
-DoReportAction:
-    if ReportId is empty return
-    put `` into Payload
-    set property `action` of Payload to ReportAction
-    set Success
-    rest post Payload to Api cat `/reports/` cat ReportId cat `/action` on failure clear Success
-    if not Success
-    begin
-        set the content of ReportsFeedback to property `reportActionFailed` of T
-        set the style `color` of ReportsFeedback to `#a12222`
-        return
-    end
-    set the content of ReportsFeedback to property `reportUpdated` of T
-    set the style `color` of ReportsFeedback to `#2f6b2f`
-    gosub LoadReports
-    return
-!! @hash 3486222f
-!!!
-!! Suspend a reported pin pending investigation.
-ApplyPending:
-    put the index of ReportPending into ReportIndex
-    gosub SelectReport
-    put `pending` into ReportAction
-    gosub DoReportAction
-    stop
-!! @hash c8916513
-!!!
-!! Uphold the complaint and suspend the pin.
-ApplyUpheld:
-    put the index of ReportUpheld into ReportIndex
-    gosub SelectReport
-    put `upheld` into ReportAction
-    gosub DoReportAction
-    stop
-!! @hash b214b76b
-!!!
-!! Dismiss the complaint and restore the pin if this report suspended it.
-ApplyDismiss:
-    put the index of ReportDismiss into ReportIndex
-    gosub SelectReport
-    put `dismiss` into ReportAction
-    gosub DoReportAction
-    stop
-!! @hash f0c0e525
-!!!
-!! Fetch the signed-in reader's messages and update the notification count.
+
+!! Fetch the reader's messages and clear the inbox at sign-out through the module.
 !!
-!! The inbox response carries the messages and the unread count. A failed request leaves the previous count in place but keeps the button usable; opening the inbox fetches again.
+!! These wrappers keep the auth callers and the logout path as ordinary gosub calls; the module owns the inbox, its count and its overlays.
 RefreshInbox:
-    if not LoggedIn
-    begin
-        put 0 into InboxUnread
-        set the style `display` of MessagesButton to `none`
-        return
-    end
-    set Success
-    rest get InboxData from Api cat `/messages` on failure clear Success
-    if not Success
-    begin
-        set the style `display` of MessagesButton to `inline-block`
-        set the content of MessagesButton to property `messages` of T
-        return
-    end
-    put property `unread` of InboxData into InboxUnread
-    if InboxUnread is empty put 0 into InboxUnread
-    put property `threads` of InboxData into InboxThreads
-    gosub ShowInboxButton
+    put `` into MessagesCommand
+    set property `action` of MessagesCommand to `refresh`
+    send MessagesCommand to MessagesModule and assign reply to MessagesReply
     return
-!! @hash 190f5ad3
-!!!
-!! Show the unread count on the Messages button.
-ShowInboxButton:
-    if not LoggedIn return
-    set the style `display` of MessagesButton to `inline-block`
-    if InboxUnread is 0
-        set the content of MessagesButton to property `messages` of T
-    else
-        set the content of MessagesButton to property `messages` of T cat ` (` cat InboxUnread cat `)`
+
+ClearMessages:
+    put `` into MessagesCommand
+    set property `action` of MessagesCommand to `clear`
+    send MessagesCommand to MessagesModule and assign reply to MessagesReply
     return
-!! @hash 352f0fea
+!! @hash 7b1c0979
 !!!
-!! Open the inbox, refresh the thread list, and mark the unread messages read.
-!!
-!! Opening the reader is the reader's act of seeing the list, so the button count clears here. Opening a conversation still marks that thread read again.
-OpenInbox:
-    if not LoggedIn stop
-    set the style `display` of InboxOverlay to `flex`
-    gosub RefreshInbox
-    gosub FillInbox
-    if InboxUnread is greater than 0
-    begin
-        set Success
-        rest post to Api cat `/messages/read` on failure clear Success
-        if Success
-        begin
-            put 0 into InboxUnread
-            gosub ShowInboxButton
-        end
-    end
-    stop
-!! @hash 44a97ef1
-!!!
-!! Close the inbox.
-CloseInbox:
-    set the style `display` of InboxOverlay to `none`
-    stop
-!! @hash 05b73a88
-!!!
-!! Fill the inbox with one card per conversation.
-!!
-!! Each card carries the other display name and pin title as safe HTML, plus the latest message as a preview. The buttons open the conversation; the chain itself is drawn in the thread panel.
-FillInbox:
-    put the json count of InboxThreads into InboxCount
-    if InboxCount is 0
-        set the style `display` of InboxEmpty to `block`
-    else
-        set the style `display` of InboxEmpty to `none`
-    put 0 into InboxIndex
-    while InboxIndex is less than MaxInboxCards
-    begin
-        index InboxCard to InboxIndex
-        if InboxIndex is less than InboxCount
-        begin
-            set the style `display` of InboxCard to `block`
-            put element InboxIndex of InboxThreads into InboxRow
-            index InboxMeta to InboxIndex
-            set the content of InboxMeta to property `meta_html` of InboxRow
-            index InboxBody to InboxIndex
-            set the content of InboxBody to property `preview_html` of InboxRow
-            index InboxOpen to InboxIndex
-            set the style `display` of InboxOpen to `inline-block`
-        end
-        else
-            set the style `display` of InboxCard to `none`
-        add 1 to InboxIndex
-    end
-    return
-!! @hash c29ec92f
-!!!
-!! Open a conversation from the inbox.
-!!
-!! The summary carries the newest four messages; opening the thread marks its unread messages read and takes their count off the Messages button.
-OpenThread:
-    put the index of InboxOpen into InboxIndex
-    if InboxIndex is less than InboxCount
-    begin
-        put element InboxIndex of InboxThreads into ThreadData
-        put property `thread_id` of ThreadData into ThreadId
-        put property `other_name` of ThreadData into ThreadOther
-        put property `unread` of ThreadData into ThreadUnread
-        if ThreadUnread is empty put 0 into ThreadUnread
-        gosub ShowThread
-        set the style `display` of ThreadOverlay to `flex`
-        if ThreadUnread is greater than 0
-        begin
-            set Success
-            rest post to Api cat `/messages/threads/` cat ThreadId cat `/read` on failure clear Success
-            if Success
-            begin
-                subtract ThreadUnread from InboxUnread
-                if InboxUnread is less than 0 put 0 into InboxUnread
-                set property `unread` of ThreadData to 0
-                gosub ShowInboxButton
-            end
-        end
-    end
-    stop
-!! @hash bd60c827
-!!!
-!! Draw the messages already in ThreadData.
-!!
-!! The four from the summary are the newest; Show all replaces ThreadData with the full thread and draws that instead. Each message carries escaped meta and body HTML from the API.
-ShowThread:
-    set the content of ThreadTitle to property `conversation` of T
-    set the content of ThreadMeta to property `meta_html` of ThreadData
-    put property `messages` of ThreadData into ThreadMessages
-    put property `has_more` of ThreadData into ThreadHasMore
-    put the json count of ThreadMessages into ThreadCount
-    set the content of ThreadList to ``
-    if ThreadCount is 0
-    begin
-        set the content of ThreadList to property `noMessages` of T
-        set the style `display` of ThreadShowAll to `none`
-        return
-    end
-    set the elements of ThreadMessage to ThreadCount
-    set the elements of ThreadMessageMeta to ThreadCount
-    set the elements of ThreadText to ThreadCount
-    put 0 into ThreadIndex
-    while ThreadIndex is less than ThreadCount
-    begin
-        put element ThreadIndex of ThreadMessages into ThreadRow
-        index ThreadMessage to ThreadIndex
-        create ThreadMessage in ThreadList
-        if property `mine` of ThreadRow
-            set attribute `class` of ThreadMessage to `thread-message thread-mine`
-        else
-            set attribute `class` of ThreadMessage to `thread-message`
-        index ThreadMessageMeta to ThreadIndex
-        create ThreadMessageMeta in ThreadMessage
-        set attribute `class` of ThreadMessageMeta to `thread-meta`
-        put property `timestamp` of ThreadRow into Stamp
-        put the year of Stamp into TimeText
-        put the month of Stamp into Month
-        add 1 to Month
-        if Month is less than 10 put `0` cat Month into Month
-        put the day number of Stamp into Day
-        if Day is less than 10 put `0` cat Day into Day
-        put the hour of Stamp into Hour
-        if Hour is less than 10 put `0` cat Hour into Hour
-        put the minute of Stamp into Minute
-        if Minute is less than 10 put `0` cat Minute into Minute
-        put TimeText cat `-` cat Month cat `-` cat Day cat ` ` cat Hour cat `:` cat Minute into TimeText
-        set the content of ThreadMessageMeta to property `meta_html` of ThreadRow cat ` <span class="thread-time">` cat TimeText cat `</span>`
-        index ThreadText to ThreadIndex
-        create ThreadText in ThreadMessage
-        set attribute `class` of ThreadText to `thread-text`
-        set the content of ThreadText to property `body_html` of ThreadRow
-        add 1 to ThreadIndex
-    end
-    if ThreadHasMore
-        set the style `display` of ThreadShowAll to `inline-block`
-    else
-        set the style `display` of ThreadShowAll to `none`
-    return
-!! @hash b9626214
-!!!
-!! Replace the newest four with the full conversation.
-ShowAllThread:
-    if ThreadId is empty stop
-    set Success
-    rest get ThreadData from Api cat `/messages/threads/` cat ThreadId on failure clear Success
-    if not Success return
-    gosub ShowThread
-    stop
-!! @hash 2ed1fdd4
-!!!
-!! Close the conversation and return to the inbox.
-CloseThread:
-    set the style `display` of ThreadOverlay to `none`
-    stop
-!! @hash 5ccee427
-!!!
-!! Open a reply to the conversation's other participant.
-!!
-!! The other name comes from the thread summary; no username or email is needed.
-OpenReply:
-    if ThreadId is empty stop
-    set ReplyThreadId to ThreadId
-    set ReplyName to ThreadOther
-    set the content of ReplyTitle to property `reply` of T
-    set the content of ReplyHint to property `replyTo` of T cat ReplyName
-    set the content of ReplyInput to ``
-    set the content of ReplyFeedback to ``
-    set the style `color` of ReplyFeedback to `#a12222`
-    set the style `display` of ReplySend to `inline-block`
-    set the content of ReplyCancel to property `cancel` of T
-    set the style `display` of ReplyOverlay to `flex`
-    stop
-!! @hash 41fdfdee
-!!!
-!! Close the reply dialog.
-CloseReply:
-    set the style `display` of ReplyOverlay to `none`
-    stop
-!! @hash 7982cafc
-!!!
-!! Send the reply to the original sender.
-!!
-!! The API ties the reply to the original message, so it goes to the person who sent that one, not to the pin owner by guesswork.
-SendReply:
-    put the content of ReplyInput into ReplyText
-    put trim ReplyText into ReplyText
-    if ReplyText is empty
-    begin
-        set the content of ReplyFeedback to property `messageEmpty` of T
-        set the style `color` of ReplyFeedback to `#a12222`
-        stop
-    end
-    if the length of ReplyText is greater than 2000
-    begin
-        set the content of ReplyFeedback to property `messageTooLong` of T
-        set the style `color` of ReplyFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `message` of Payload to ReplyText
-    set Success
-    rest post Payload to Api cat `/messages/threads/` cat ReplyThreadId cat `/reply` on failure clear Success
-    if not Success
-    begin
-        set the content of ReplyFeedback to property `messageFailed` of T
-        set the style `color` of ReplyFeedback to `#a12222`
-        stop
-    end
-    set the content of ReplyFeedback to property `messageSent` of T
-    set the style `color` of ReplyFeedback to `#2f6b2f`
-    set the content of ReplyInput to ``
-    set the content of ReplyCancel to property `close` of T
-    gosub ShowAllThread
-    stop
-!! @hash 44289bc3
-!!!
+
 !! Open the report dialog, inviting a signed-out reader to register first.
 !!
-!! Reporting needs an account so the admin can answer the reporter through the normal internal messages.
+!! Reporting needs an account so the admin can answer the reporter through the internal messages. The dialog itself lives in the report-form module; this wrapper keeps the sign-in gate and the selected-pin check.
 OpenReport:
     if Selected is empty stop
     if not LoggedIn
     begin
-        put `register` into AuthMode
-        put property `reportToSignIn` of T into AuthNotice
-        set the content of AuthEmail to ``
-        set the content of AuthUsername to ``
-        set the content of AuthName to ``
-        set the content of AuthPassword to ``
-        set the content of AuthPassword2 to ``
-        set the style `display` of AuthOverlay to `flex`
-        go to SetAuthMode
+        put `register` into AuthRequestMode
+        put property `reportToSignIn` of T into AuthRequestNotice
+        gosub RequestAuth
         stop
     end
-    if Mine stop
-    set the content of ReportTitle to property `reportTitle` of T
-    set the content of ReportHint to property `reportHint` of T
-    set the content of ReportReasonInput to ``
-    set the content of ReportFeedback to ``
-    set the style `color` of ReportFeedback to `#a12222`
-    set the content of ReportSend to property `reportSend` of T
-    set the content of ReportCancel to property `cancel` of T
-    set the style `display` of ReportOverlay to `flex`
+    put `` into ReportFormCommand
+    set property `action` of ReportFormCommand to `open`
+    send ReportFormCommand to ReportFormModule and assign reply to ReportFormReply
     stop
-!! @hash a19cf1ee
+!! @hash a509c82a
 !!!
-!! Close the report dialog.
-CloseReport:
-    set the style `display` of ReportOverlay to `none`
-    stop
-!! @hash 71cc02e5
-!!!
-!! Send the complaint to the admin.
-!!
-!! The API stores the report, emails the admin, and shows it in the admin's Reports viewer; success leaves the dialog open with Close.
-SendReport:
-    put the content of ReportReasonInput into ReportText
-    put trim ReportText into ReportText
-    if ReportText is empty
-    begin
-        set the content of ReportFeedback to property `reportEmpty` of T
-        set the style `color` of ReportFeedback to `#a12222`
-        stop
-    end
-    if the length of ReportText is greater than 2000
-    begin
-        set the content of ReportFeedback to property `reportTooLong` of T
-        set the style `color` of ReportFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `pin_id` of Payload to Selected
-    set property `reason` of Payload to ReportText
-    set Success
-    rest post Payload to Api cat `/reports` on failure clear Success
-    if not Success
-    begin
-        set the content of ReportFeedback to property `reportFailed` of T
-        set the style `color` of ReportFeedback to `#a12222`
-        stop
-    end
-    set the content of ReportFeedback to property `reportSent` of T
-    set the style `color` of ReportFeedback to `#2f6b2f`
-    set the content of ReportReasonInput to ``
-    set the content of ReportCancel to property `close` of T
-    stop
-!! @hash 438f30be
-!!!
+
 !! Open the message dialog for the pin's owner.
 !!
-!! A signed-out reader is invited to register; the pin dialog waits until they have an account and are signed in. The recipient is the pin's display name, never a username or email.
-
-!! Open the report dialog for the selected pin.
+!! A signed-out reader is invited to register; the signed-in dialog itself lives in the messages module. The recipient is the pin's display name, never a username or email.
 OpenPinMessage:
     if Selected is empty stop
     if not LoggedIn
     begin
-        put `register` into AuthMode
-        put property `registerToMessage` of T into AuthNotice
-        set the content of AuthEmail to ``
-        set the content of AuthUsername to ``
-        set the content of AuthName to ``
-        set the content of AuthPassword to ``
-        set the content of AuthPassword2 to ``
-        set the style `display` of AuthOverlay to `flex`
-        go to SetAuthMode
+        put `register` into AuthRequestMode
+        put property `registerToMessage` of T into AuthRequestNotice
+        gosub RequestAuth
         stop
     end
-    if Mine stop
-    if Author is empty stop
-    set the content of PinMessageHint to property `messageFor` of T cat Author
-    set the content of PinMessageTitle to property `message` of T
-    set the content of PinMessageInput to ``
-    set the content of PinMessageFeedback to ``
-    set the style `color` of PinMessageFeedback to `#a12222`
-    set the style `display` of PinMessageSend to `inline-block`
-    set the content of PinMessageCancel to property `cancel` of T
-    set the style `display` of PinMessageOverlay to `flex`
+    put `` into MessagesCommand
+    set property `action` of MessagesCommand to `pin`
+    send MessagesCommand to MessagesModule and assign reply to MessagesReply
     stop
-!! @hash 984eed38
+!! @hash e6fd8e75
 !!!
-!! Close the pin message dialog.
-ClosePinMessage:
-    set the style `display` of PinMessageOverlay to `none`
-    stop
-!! @hash ebab9af7
-!!!
-!! Send the message to the pin's owner.
-!!
-!! The API resolves the owner from the pin id and stores the message for the in-app inbox; no email is sent. Success clears the box and leaves the dialog open for a second message or Cancel.
-SendPinMessage:
-    put the content of PinMessageInput into PinMessageText
-    put trim PinMessageText into PinMessageText
-    if PinMessageText is empty
-    begin
-        set the content of PinMessageFeedback to property `messageEmpty` of T
-        set the style `color` of PinMessageFeedback to `#a12222`
-        stop
-    end
-    if the length of PinMessageText is greater than 2000
-    begin
-        set the content of PinMessageFeedback to property `messageTooLong` of T
-        set the style `color` of PinMessageFeedback to `#a12222`
-        stop
-    end
-    put `` into Payload
-    set property `pin_id` of Payload to Selected
-    set property `message` of Payload to PinMessageText
-    set Success
-    rest post Payload to Api cat `/messages` on failure clear Success
-    if not Success
-    begin
-        set the content of PinMessageFeedback to property `messageFailed` of T
-        set the style `color` of PinMessageFeedback to `#a12222`
-        stop
-    end
-    set the content of PinMessageFeedback to property `messageSent` of T
-    set the style `color` of PinMessageFeedback to `#2f6b2f`
-    set the content of PinMessageInput to ``
-    set the content of PinMessageCancel to property `close` of T
-    stop
-!! @hash 7b7d6876
-!!!
+
 !! Enter the single-pin move view.
 !!
 !! The map is centred on the pin at its present zoom, all other markers are removed, and the Done/Cancel bar appears below the map. Taps on the map are intercepted by `NewPin` and move the one marker.
@@ -3726,7 +1163,6 @@ FinishMove:
     remove attribute `class` of Page
     clear Selected
     clear Mine
-    clear PinIdText
     clear Suspended
     clear CanEdit
     gosub ClearStory
@@ -3740,7 +1176,7 @@ FinishMove:
     update Map
     fork to ScanPins
     stop
-!! @hash dab3607d
+!! @hash 05f178cf
 !!!
 !! Leave the move view without saving, restoring the map's previous centre.
 CancelMove:
@@ -3753,7 +1189,6 @@ CancelMove:
     update Map
     clear Selected
     clear Mine
-    clear PinIdText
     gosub ClearStory
     set the style `display` of EditForm to `none`
     set the content of EditorMessage to ``
@@ -3761,7 +1196,7 @@ CancelMove:
     show Map
     fork to ScanPins
     stop
-!! @hash f431e0b7
+!! @hash f08508a2
 !!!
 !! Close the story and centre the map on the pin without changing its zoom.
 ShowPinOnMap:
@@ -3770,14 +1205,6 @@ ShowPinOnMap:
     set the longitude of Map to PinLongitude
     go to ClosePin
 !! @hash 6033ebe7
-!!!
-!! Copy the selected pin's numeric id to the clipboard.
-CopyPinId:
-    if PinIdText is empty stop
-    clipboard copy PinIdText
-    set the content of CopyIdButton to property `copied` of T
-    stop
-!! @hash 336731f0
 !!!
 !! Toggle the Manage menu from its single footer button.
 ToggleManage:
@@ -3892,7 +1319,6 @@ ClosePin:
 ClosePinView:
     clear Selected
     clear Mine
-    clear PinIdText
     gosub ClearStory
     set the style `display` of EditForm to `none`
     set the content of EditorMessage to ``
@@ -3902,7 +1328,7 @@ ClosePinView:
     gosub HideFooter
     show Map
     stop
-!! @hash f9f23f33
+!! @hash 47dcf48a
 !!!
 !! Handle a tap on a marker.
 !!
@@ -3988,7 +1414,6 @@ LoadSelected:
     put property `zoom` of Pin into PinZoom
     put property `suspended` of Pin into Suspended
     put property `can_edit` of Pin into CanEdit
-    put Selected into PinIdText
     gosub RenderStory
     gosub ShowReadFooter
     if EditAfterLoad
@@ -3997,43 +1422,18 @@ LoadSelected:
         go to StartEdit
     end
     stop
-!! @hash 3f5ec773
+!! @hash 701de656
 !!!
-!! Open the editor for the selected pin.
+!! Open, cancel and save the editor through the editor module.
 !!
-!! The map view is saved before the editor takes over the panel, so closing it returns to the same place. Each stored row is copied into the editor's own arrays, so typing is not written back to the pin until Save is pressed.
-!!
-!! The private checkbox and tags reflect the record; `OpenRow` starts on the first row so the shape of the story is visible at once.
+!! The parent still saves the pin and owns the view: opening saves the map view and waits for the module to fill the shared form; saving asks the module to collect and validate the rows, then posts the result. Cancel and the final hiding of the form stay here because they restore the reader.
 StartEdit:
     if not LoggedIn stop
     if not CanEdit stop
     gosub SaveMapView
-    set the style `display` of HelpButton to `none`
-    set the style `display` of MessageButton to `none`
-    set the content of EditTitle to Title
-    if Private
-        set attribute `checked` of EditPrivate
-    else
-        remove attribute `checked` of EditPrivate
-    put `` into TagText
-    put property `tags` of EditorPin into PinTags
-    put the json count of PinTags into Count
-    put 0 into Index
-    while Index is less than Count
-    begin
-        if TagText is not empty put TagText cat `, ` into TagText
-        put TagText cat element Index of PinTags into TagText
-        add 1 to Index
-    end
-    set the content of EditTags to TagText
-    gosub StyleTagPicker
-    set attribute `class` of Page to `viewing editing`
-    gosub ShowEditFooter
-    gosub LoadEditorRows
-    set the content of EditorMessage to ``
-    set the style `display` of EditorMessage to `none`
-    set the style `display` of StoryText to `none`
-    set the style `display` of EditForm to `block`
+    put `` into EditorCommand
+    set property `action` of EditorCommand to `open`
+    send EditorCommand to EditorModule and assign reply to EditorReply
     stop
 
 CancelEdit:
@@ -4075,8 +1475,11 @@ SavePin:
         set the style `display` of EditorMessage to `block`
         stop
     end
-    gosub CollectRows
-    gosub BuildRows
+    put `` into EditorCommand
+    set property `action` of EditorCommand to `build`
+    send EditorCommand to EditorModule and assign reply to EditorBuild
+    if property `ok` of EditorBuild is `no` stop
+    put property `rows` of EditorBuild into RowsPayload
     if the json count of RowsPayload is 0
     begin
         set the content of EditorMessage to property `noContent` of T
@@ -4117,179 +1520,13 @@ SavePin:
     gosub ShowReadFooter
     go to QueueScan
     stop
-!! @hash 99e2a805
+!! @hash a5adf189
 !!!
 
-!! Build the typed rows from the editor arrays.
-BuildRows:
-    set RowsPayload to array
-    put 0 into Index
-    while Index is less than RowCount
-    begin
-        index RowStyleKey to Index
-        put RowStyleKey into NewStyle
-        index RowMarkdown to Index
-        put RowMarkdown into RowTextValue
-        index RowSrc to Index
-        put RowSrc into Url
-        index RowAlt to Index
-        put RowAlt into RowAltValue
-        index RowWidth to Index
-        put RowWidth into RowWidthValue
-        put the value of RowWidthValue into NewWidth
-        put `` into RowPayload
-        if NewStyle is `text`
-        begin
-            if RowTextValue is not empty
-            begin
-                set property `format` of RowPayload to `text`
-                set property `markdown` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-        end
-        else if NewStyle is `heading1`
-        begin
-            if RowTextValue is not empty
-            begin
-                set property `format` of RowPayload to `heading1`
-                set property `text` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-        end
-        else if NewStyle is `heading2`
-        begin
-            if RowTextValue is not empty
-            begin
-                set property `format` of RowPayload to `heading2`
-                set property `text` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-        end
-        else if NewStyle is `heading3`
-        begin
-            if RowTextValue is not empty
-            begin
-                set property `format` of RowPayload to `heading3`
-                set property `text` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-        end
-        else
-        begin
-            put NewStyle into NewLayout
-            replace `image-` with `` in NewLayout
-            index RowUrl to Index
-            put the content of RowUrl into RawRowUrl
-            put trim RawRowUrl into RawRowUrl
-            if RawRowUrl includes `photos.google.com/` or RawRowUrl includes `photos.app.goo.gl/` or RawRowUrl includes `goo.gl/photos/`
-            begin
-                set the content of EditorMessage to property `imageUrlPhotos` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-            end
-            if RawRowUrl includes `drive.google.com/file/` or RawRowUrl includes `drive.google.com/open?id=`
-            begin
-                put RawRowUrl into ImageUrl
-                gosub NormaliseImageUrl
-                if DriveFileId is not empty
-                begin
-                    put ImageUrl into RawRowUrl
-                    put ImageUrl into Url
-                    index RowSrc to Index
-                    put Url into RowSrc
-                    set the content of RowUrl to ImageUrl
-                end
-            end
-            if RawRowUrl is not empty
-            begin
-                if RawRowUrl includes `drive.google.com/file/` or RawRowUrl includes `drive.google.com/open?id=`
-                begin
-                    set the content of EditorMessage to property `imageUrlPage` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-                if RawRowUrl starts with `http://` or RawRowUrl starts with `https://`
-                    put 0 into UrlSchemeOk
-                else
-                begin
-                    set the content of EditorMessage to property `imageUrlInvalid` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-            end
-            if Url is not empty
-            begin
-                if Url includes `photos.google.com/` or Url includes `photos.app.goo.gl/` or Url includes `goo.gl/photos/`
-                begin
-                    set the content of EditorMessage to property `imageUrlPhotos` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-                if Url includes `drive.google.com/file/` or Url includes `drive.google.com/open?id=`
-                begin
-                    set the content of EditorMessage to property `imageUrlPage` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-                if Url starts with `http://` or Url starts with `https://`
-                    put 0 into UrlSchemeOk
-                else
-                begin
-                    set the content of EditorMessage to property `imageUrlInvalid` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-            end
-            if Url is empty and RawRowUrl is not empty
-            begin
-                if RawRowUrl starts with `http://` or RawRowUrl starts with `https://`
-                begin
-                    put RawRowUrl into Url
-                    index RowSrc to Index
-                    put Url into RowSrc
-                end
-                else
-                begin
-                    set the content of EditorMessage to property `imageUrlInvalid` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-                end
-            end
-            if Url is empty and RowAltValue is not empty
-            begin
-                set the content of EditorMessage to property `imageUrlInvalid` of T
-            set the style `display` of EditorMessage to `block`
-            stop
-            end
-            if Url is not empty
-            begin
-                set property `format` of RowPayload to `image`
-                set property `layout` of RowPayload to NewLayout
-                set property `src` of RowPayload to Url
-                set property `alt` of RowPayload to RowAltValue
-                set property `width` of RowPayload to NewWidth
-                if NewLayout is `left` and RowTextValue is not empty
-                    set property `markdown` of RowPayload to RowTextValue
-                if NewLayout is `right` and RowTextValue is not empty
-                    set property `markdown` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-            else if RowTextValue is not empty
-            begin
-                set property `format` of RowPayload to `text`
-                set property `markdown` of RowPayload to RowTextValue
-                json add RowPayload to RowsPayload
-            end
-        end
-        add 1 to Index
-    end
-    return
-!! @hash 6f9a38ed
-!!!
 
 !! Delete the selected pin after confirmation.
 !!
-!! The API call and the return to the map stay here; the editor's save path uses BuildRows above.
+!! The API call and the return to the map stay here; the editor's rows are built in its module and arrive as the save payload.
 DeletePin:
     if not LoggedIn stop
     if not CanEdit stop
@@ -4305,7 +1542,6 @@ DeletePin:
             stop
         end
         gosub HideFooter
-        clear PinIdText
         clear PinZoom
         clear Suspended
         clear CanEdit
@@ -4321,7 +1557,7 @@ DeletePin:
         go to QueueScan
     end
     stop
-!! @hash 2f15c3ad
+!! @hash 3bb51735
 !!!
 !! Build the fixed rows for the cluster picker once.
 !!
@@ -4541,24 +1777,17 @@ CreatePinNow:
 !! @hash e5856d55
 !! @verified 4917f874
 !!!
-!! Fetch the tags for the current viewport and refill the filter chips.
+!! Fetch the viewport tags for the filter bar through the module.
 !!
-!! The counts use the same viewport and zoom as the pin scan, before the 40-pin sample, so every offered tag has at least one pin the filter can reach. A failed request leaves the previous chips in place rather than emptying the bar.
+!! The scan's bounds and zoom are shared live state; the module owns the chips and the selected tags.
 RefreshTags:
-    put Api cat `/tags?north=` cat North into TagUrl
-    put TagUrl cat `&south=` cat South into TagUrl
-    put TagUrl cat `&east=` cat East into TagUrl
-    put TagUrl cat `&west=` cat West into TagUrl
-    put TagUrl cat `&zoom=` cat ZoomLevel cat `&limit=20` into TagUrl
-    set Success
-    rest get FilterTags from TagUrl on failure clear Success
-    if not Success return
-    put the json count of FilterTags into FilterCount
-    if FilterCount is greater than 20 put 20 into FilterCount
-    gosub FillFilterChips
+    put `` into FilterCommand
+    set property `action` of FilterCommand to `refresh`
+    send FilterCommand to FiltersModule and assign reply to FilterReply
     return
-!! @hash 236e804d
+!! @hash 26cd8d83
 !!!
+
 !! Wait for the map to settle, then fetch the pins and the tags for the view.
 !!
 !! Every move resets `Counter`; the loop waits until it has counted down, so a drag produces one request rather than one per animation frame. `Scanning` stops a second scan starting while this one is still in flight.

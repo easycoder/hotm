@@ -1,0 +1,231 @@
+!! Filter-bar module: the tag chips, their selected set and the viewport tag list.
+!!
+!! The parent shares its live map bounds and selected-tag string and keeps the chip click handlers, because a filter change must ask the map to rescan. This module builds the fixed chips, paints their selected state and fetches the tags for the current view.
+!   hotm-filters.allspeak
+
+    script HotmFilters
+
+    import variable T
+        and variable Api
+        and variable SelectedTags
+        and variable PopularTags
+        and variable PopularCount
+        and variable North
+        and variable South
+        and variable East
+        and variable West
+        and variable ZoomLevel
+        and button FilterChip
+        and button FilterAll
+
+    div FilterChips
+
+    variable FilterTags
+    variable FilterCount
+    variable FilterIndex
+    variable ChipTags
+    variable ChipCount
+    variable SelectedList
+    variable SelectedJson
+    variable SelectedCount
+    variable MaxFilterChips
+    variable TagRow
+    variable TagName
+    variable TagWanted
+    variable TagUrl
+    variable Index
+    variable Success
+    variable FilterCommand
+    variable FilterAction
+    variable FilterClick
+!! @hash aa93bbb0
+!!!
+
+!! Build the filter bar and wait for commands from the parent.
+!!
+!! The parent makes the chip elements visible by registering its click handlers after this module has loaded. This module fills them from the popularity list first, then from the viewport tags.
+    attach FilterChips to `filter-chips`
+    put 60 into MaxFilterChips
+    set the elements of FilterChip to MaxFilterChips
+    put 0 into FilterIndex
+    while FilterIndex is less than MaxFilterChips
+    begin
+        index FilterChip to FilterIndex
+        create FilterChip in FilterChips
+        set the style `display` of FilterChip to `none`
+        add 1 to FilterIndex
+    end
+    put `,` into SelectedTags
+    get SelectedTags from storage as `hotm.tags`
+    if SelectedTags is empty put `,` into SelectedTags
+    set the content of FilterAll to property `all` of T
+    if PopularCount is empty or PopularCount is 0
+        gosub StyleAllFilter
+    else
+    begin
+        put PopularTags into FilterTags
+        put PopularCount into FilterCount
+        gosub FillFilterChips
+    end
+    on message go to HandleFilter
+    release parent
+    stop
+!! @hash 5b8f8212
+!!!
+
+!! Answer a filter command from the parent.
+HandleFilter:
+    put the message into FilterCommand
+    put property `action` of FilterCommand into FilterAction
+    if FilterAction is `toggle`
+    begin
+        put property `index` of FilterCommand into FilterClick
+        gosub ToggleTag
+        send `done` to sender
+        stop
+    end
+    if FilterAction is `clear`
+    begin
+        gosub ClearTags
+        send `done` to sender
+        stop
+    end
+    if FilterAction is `refresh`
+    begin
+        gosub RefreshTags
+        send `done` to sender
+        stop
+    end
+    send `unknown` to sender
+    stop
+!! @hash 00ca602c
+!!!
+
+!! Toggle one tag chip in the filter bar.
+!!
+!! The chip's tag and the selected string are compared as `,tag,` so a tag cannot match part of another. Every change is stored and the pins are rescanned.
+ToggleTag:
+    index FilterChip to FilterClick
+    put property `tag` of FilterChip into TagName
+    put `,` cat TagName cat `,` into TagWanted
+    if SelectedTags includes TagWanted
+        replace TagWanted with `,` in SelectedTags
+    else
+        put SelectedTags cat TagName cat `,` into SelectedTags
+    put SelectedTags into storage as `hotm.tags`
+    gosub StyleTagChip
+    gosub StyleAllFilter
+    return
+!! @hash 4659f9f0
+!! @verified 09bfa72c
+!!!
+!! Clear every tag filter.
+ClearTags:
+    put `,` into SelectedTags
+    put SelectedTags into storage as `hotm.tags`
+    put 0 into FilterIndex
+    while FilterIndex is less than ChipCount
+    begin
+        index FilterChip to FilterIndex
+        put property `tag` of FilterChip into TagName
+        gosub StyleTagChip
+        add 1 to FilterIndex
+    end
+    gosub StyleAllFilter
+    return
+!! @hash 392be445
+!! @verified 2d567a43
+!!!
+!! Paint one tag chip for its selected state.
+StyleTagChip:
+    set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
+    put `,` cat TagName cat `,` into TagWanted
+    if SelectedTags includes TagWanted
+        set the style of FilterChip to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
+    return
+!! @hash 8c657178
+!! @verified 8c657178
+!!!
+!! Paint the All chip; it is dark only when no tag is selected.
+StyleAllFilter:
+    set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #c9c3b6;border-radius:12px;background:#fff;color:#1d1d1b;cursor:pointer;font-size:inherit`
+    if SelectedTags is `,`
+        set the style of FilterAll to `padding:0.2em 0.6em;border:1px solid #1d1d1b;border-radius:12px;background:#1d1d1b;color:#fff;cursor:pointer;font-size:inherit`
+    return
+!! @hash d6133026
+!! @verified d6133026
+!!!
+!! Fill the fixed filter slots from the viewport tags.
+!!
+!! The top tags take the first slots; selected tags from an earlier view are appended so an active filter never loses its chip. `ChipTags` is a `,tag,` membership string that stops a tag appearing twice. Unused slots are hidden, and `ChipCount` is how many are visible for the All button's loop.
+FillFilterChips:
+    put `,` into ChipTags
+    put 0 into FilterIndex
+    while FilterIndex is less than FilterCount
+    begin
+        index FilterChip to FilterIndex
+        put element FilterIndex of FilterTags into TagRow
+        put property `name` of TagRow into TagName
+        set the content of FilterChip to TagName
+        set property `tag` of FilterChip to TagName
+        gosub StyleTagChip
+        put ChipTags cat TagName cat `,` into ChipTags
+        add 1 to FilterIndex
+    end
+    put SelectedTags into SelectedList
+    split SelectedList on `,`
+    join SelectedList as json into SelectedJson
+    put the json count of SelectedJson into SelectedCount
+    put 0 into Index
+    while Index is less than SelectedCount
+    begin
+        put element Index of SelectedJson into TagName
+        if TagName is not empty
+        begin
+            put `,` cat TagName cat `,` into TagWanted
+            if ChipTags includes TagWanted put `` into TagName
+            if TagName is not empty
+            begin
+                if FilterIndex is less than MaxFilterChips
+                begin
+                    index FilterChip to FilterIndex
+                    set the content of FilterChip to TagName
+                    set property `tag` of FilterChip to TagName
+                    gosub StyleTagChip
+                    put ChipTags cat TagName cat `,` into ChipTags
+                    add 1 to FilterIndex
+                end
+            end
+        end
+        add 1 to Index
+    end
+    put FilterIndex into ChipCount
+    while FilterIndex is less than MaxFilterChips
+    begin
+        index FilterChip to FilterIndex
+        set the style `display` of FilterChip to `none`
+        add 1 to FilterIndex
+    end
+    gosub StyleAllFilter
+    return
+!! @hash d96ca5c8
+!!!
+
+!! Fetch the tags for the current viewport and refill the filter chips.
+!!
+!! The counts use the same viewport and zoom as the pin scan, before the 40-pin sample, so every offered tag has at least one pin the filter can reach. A failed request leaves the previous chips in place rather than emptying the bar.
+RefreshTags:
+    put Api cat `/tags?north=` cat North into TagUrl
+    put TagUrl cat `&south=` cat South into TagUrl
+    put TagUrl cat `&east=` cat East into TagUrl
+    put TagUrl cat `&west=` cat West into TagUrl
+    put TagUrl cat `&zoom=` cat ZoomLevel cat `&limit=20` into TagUrl
+    set Success
+    rest get FilterTags from TagUrl on failure clear Success
+    if not Success return
+    put the json count of FilterTags into FilterCount
+    if FilterCount is greater than 20 put 20 into FilterCount
+    gosub FillFilterChips
+    return
+!! @hash 236e804d
+!!!

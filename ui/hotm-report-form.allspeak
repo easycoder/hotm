@@ -1,0 +1,126 @@
+!! Report-form module: the single-pin report dialog.
+!!
+!! The parent shares the strings, API address and selected pin, and keeps the sign-in gate because it already owns the auth overlay. This module owns the dialog's elements, its words and its two handlers.
+!   hotm-report-form.allspeak
+
+    script HotmReportForm
+
+    import variable T
+        and variable Api
+        and variable Selected
+        and variable Mine
+
+    button ReportButton
+    div ReportOverlay
+    div ReportTitle
+    div ReportHint
+    textarea ReportReasonInput
+    div ReportFeedback
+    button ReportSend
+    button ReportCancel
+
+    variable ReportText
+    variable Payload
+    variable Success
+    variable ReportFormCommand
+    variable ReportFormAction
+!! @hash 8064ddaa
+!!!
+
+!! Attach the report dialog and put its words in place.
+    attach ReportButton to `report-button`
+    attach ReportOverlay to `report-overlay`
+    attach ReportTitle to `report-title`
+    attach ReportHint to `report-hint`
+    attach ReportReasonInput to `report-reason`
+    attach ReportFeedback to `report-feedback`
+    attach ReportSend to `report-send`
+    attach ReportCancel to `report-cancel`
+    set the content of ReportButton to property `report` of T
+    set the content of ReportTitle to property `reportTitle` of T
+    set the content of ReportHint to property `reportHint` of T
+    set attribute `placeholder` of ReportReasonInput to property `reportPlaceholder` of T
+    set the content of ReportSend to property `reportSend` of T
+    set the content of ReportCancel to property `cancel` of T
+    on click ReportSend go to SendReport
+    on click ReportCancel go to CloseReport
+    on message go to HandleReportForm
+    release parent
+    stop
+!! @hash 0be61213
+!!!
+
+!! Answer the parent's command to show the report dialog.
+HandleReportForm:
+    put the message into ReportFormCommand
+    put property `action` of ReportFormCommand into ReportFormAction
+    if ReportFormAction is `open`
+    begin
+        gosub ShowReport
+        send `done` to sender
+        stop
+    end
+    send `unknown` to sender
+    stop
+!! @hash 7589a6de
+!!!
+
+!! Show the report dialog for a pin owned by someone else.
+!!
+!! The parent has already checked that a pin is selected and that the reader is signed in. The owner cannot report their own pin.
+ShowReport:
+    if Mine return
+    set the content of ReportTitle to property `reportTitle` of T
+    set the content of ReportHint to property `reportHint` of T
+    set the content of ReportReasonInput to ``
+    set the content of ReportFeedback to ``
+    set the style `color` of ReportFeedback to `#a12222`
+    set the content of ReportSend to property `reportSend` of T
+    set the content of ReportCancel to property `cancel` of T
+    set the style `display` of ReportOverlay to `flex`
+    return
+!! @hash 607932f2
+!!!
+
+!! Close the report dialog.
+CloseReport:
+    set the style `display` of ReportOverlay to `none`
+    stop
+!! @hash 71cc02e5
+!!!
+!! Send the complaint to the admin.
+!!
+!! The API stores the report, emails the admin, and shows it in the admin's Reports viewer; success leaves the dialog open with Close.
+SendReport:
+    put the content of ReportReasonInput into ReportText
+    put trim ReportText into ReportText
+    if ReportText is empty
+    begin
+        set the content of ReportFeedback to property `reportEmpty` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    if the length of ReportText is greater than 2000
+    begin
+        set the content of ReportFeedback to property `reportTooLong` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `pin_id` of Payload to Selected
+    set property `reason` of Payload to ReportText
+    set Success
+    rest post Payload to Api cat `/reports` on failure clear Success
+    if not Success
+    begin
+        set the content of ReportFeedback to property `reportFailed` of T
+        set the style `color` of ReportFeedback to `#a12222`
+        stop
+    end
+    set the content of ReportFeedback to property `reportSent` of T
+    set the style `color` of ReportFeedback to `#2f6b2f`
+    set the content of ReportReasonInput to ``
+    set the content of ReportCancel to property `close` of T
+    stop
+!! @hash 438f30be
+!!!

@@ -1,0 +1,635 @@
+!! Messages module: the contact dialog, the inbox, conversations and the pin-owner message dialog.
+!!
+!! The parent shares its live state through `run ... with` (strings, API address, login state and the selected pin), and this module attaches the layout's message elements itself. The parent keeps the registration gate for the pin-owner dialog and the auth-flow refresh wrapper; the module brings the inbox count and the message overlays back in step.
+!   hotm-messages.allspeak
+
+    script HotmMessages
+
+    import variable T
+        and variable Api
+        and variable LoggedIn
+        and variable Selected
+        and variable Author
+        and variable Mine
+
+    button MessageButton
+    button MessageOwnerButton
+    div MessageOverlay
+    div MessageTitle
+    div MessageHint
+    textarea MessageInput
+    div MessageFeedback
+    button MessageSend
+    button MessageClose
+    button MessagesButton
+    div InboxOverlay
+    div InboxTitle
+    div InboxList
+    div InboxEmpty
+    button InboxClose
+    div ThreadOverlay
+    div ThreadTitle
+    div ThreadMeta
+    div ThreadList
+    button ThreadShowAll
+    button ThreadReply
+    button ThreadClose
+    div InboxCard
+    div InboxMeta
+    div InboxBody
+    button InboxOpen
+    div ThreadMessage
+    div ThreadMessageMeta
+    div ThreadText
+    div ReplyOverlay
+    div ReplyTitle
+    div ReplyHint
+    textarea ReplyInput
+    div ReplyFeedback
+    button ReplySend
+    button ReplyCancel
+    div PinMessageOverlay
+    div PinMessageTitle
+    div PinMessageHint
+    textarea PinMessageInput
+    div PinMessageFeedback
+    button PinMessageSend
+    button PinMessageCancel
+
+    variable ContactSending
+    variable ContactBody
+    variable InboxData
+    variable InboxThreads
+    variable InboxUnread
+    variable ThreadData
+    variable ThreadMessages
+    variable ThreadCount
+    variable ThreadIndex
+    variable ThreadRow
+    variable ThreadId
+    variable ThreadOther
+    variable ThreadUnread
+    variable ThreadHasMore
+    variable Stamp
+    variable Month
+    variable Day
+    variable Hour
+    variable Minute
+    variable TimeText
+    variable InboxCount
+    variable InboxIndex
+    variable InboxRow
+    variable MaxInboxCards
+    variable PinMessageText
+    variable ReplyThreadId
+    variable ReplyName
+    variable ReplyText
+    variable Payload
+    variable Success
+    variable MessagesCommand
+    variable MessagesAction
+!! @hash 5689f713
+!!!
+
+!! Attach the message elements, build the inbox cards and wire the module's controls.
+!!
+!! The parent has already created the story buttons and the layout overlays exist; the module takes its own references to them. Its handlers are registered here, beside the elements they drive, so opening the contact panel, inbox, conversation or reply is local to the module.
+    attach MessageButton to `message-button`
+    attach MessageOwnerButton to `message-owner`
+    attach MessageOverlay to `message-overlay`
+    attach MessageTitle to `message-title`
+    attach MessageHint to `message-hint`
+    attach MessageInput to `message-input`
+    attach MessageFeedback to `message-feedback`
+    attach MessageSend to `message-send`
+    attach MessageClose to `message-close`
+    attach MessagesButton to `messages-button`
+    attach InboxOverlay to `inbox-overlay`
+    attach InboxTitle to `inbox-title`
+    attach InboxList to `inbox-list`
+    attach InboxClose to `inbox-close`
+    attach InboxEmpty to `inbox-empty`
+    attach ThreadOverlay to `thread-overlay`
+    attach ThreadTitle to `thread-title`
+    attach ThreadMeta to `thread-meta`
+    attach ThreadList to `thread-list`
+    attach ThreadShowAll to `thread-show-all`
+    attach ThreadReply to `thread-reply`
+    attach ThreadClose to `thread-close`
+    attach ReplyOverlay to `reply-overlay`
+    attach ReplyTitle to `reply-title`
+    attach ReplyHint to `reply-hint`
+    attach ReplyInput to `reply-input`
+    attach ReplyFeedback to `reply-feedback`
+    attach ReplySend to `reply-send`
+    attach ReplyCancel to `reply-cancel`
+    attach PinMessageOverlay to `pin-message-overlay`
+    attach PinMessageTitle to `pin-message-title`
+    attach PinMessageHint to `pin-message-hint`
+    attach PinMessageInput to `pin-message-input`
+    attach PinMessageFeedback to `pin-message-feedback`
+    attach PinMessageSend to `pin-message-send`
+    attach PinMessageCancel to `pin-message-cancel`
+    gosub BuildInboxCards
+    set the content of MessageButton to property `messageButton` of T
+    set the content of MessageOwnerButton to property `message` of T
+    set the content of MessageTitle to property `messageTitle` of T
+    set the content of MessageHint to property `messageHint` of T
+    set the content of MessageSend to property `messageSend` of T
+    set the content of MessageClose to property `close` of T
+    set attribute `placeholder` of MessageInput to property `messagePlaceholder` of T
+    set the content of MessagesButton to property `messages` of T
+    set the content of InboxTitle to property `messages` of T
+    set the content of InboxClose to property `close` of T
+    set the content of PinMessageTitle to property `message` of T
+    set the content of PinMessageHint to property `messageFor` of T
+    set the content of PinMessageSend to property `messageSend` of T
+    set the content of PinMessageCancel to property `cancel` of T
+    set attribute `placeholder` of PinMessageInput to property `messagePlaceholder` of T
+    set the content of InboxEmpty to property `noMessages` of T
+    set the content of ReplyTitle to property `reply` of T
+    set the content of ReplyHint to property `replyTo` of T
+    set the content of ReplySend to property `messageSend` of T
+    set the content of ReplyCancel to property `cancel` of T
+    set attribute `placeholder` of ReplyInput to property `messagePlaceholder` of T
+    set the content of ThreadTitle to property `conversation` of T
+    set the content of ThreadMeta to ``
+    set the content of ThreadShowAll to property `showAll` of T
+    set the content of ThreadReply to property `reply` of T
+    set the content of ThreadClose to property `close` of T
+    on click MessageButton go to OpenMessage
+    on click MessageClose go to CloseMessage
+    on click MessageSend go to SendMessage
+    on click MessagesButton go to OpenInbox
+    on click InboxClose go to CloseInbox
+    on click InboxOpen go to OpenThread
+    on click ThreadShowAll go to ShowAllThread
+    on click ThreadReply go to OpenReply
+    on click ThreadClose go to CloseThread
+    on click ReplySend go to SendReply
+    on click ReplyCancel go to CloseReply
+    on click PinMessageSend go to SendPinMessage
+    on click PinMessageCancel go to ClosePinMessage
+    on message go to HandleMessages
+    release parent
+    stop
+!! @hash e6065b03
+!!!
+
+!! Answer the parent's message commands.
+!!
+!! The auth flows ask for a refresh, logout asks for a clear, and the pin-owner button asks for the pin dialog after the parent has dealt with sign-in. Each command gets a reply so the parent can wait for it as it did at a gosub.
+HandleMessages:
+    put the message into MessagesCommand
+    put property `action` of MessagesCommand into MessagesAction
+    if MessagesAction is `refresh`
+    begin
+        gosub RefreshInbox
+        send `done` to sender
+        stop
+    end
+    if MessagesAction is `clear`
+    begin
+        gosub ClearMessages
+        send `done` to sender
+        stop
+    end
+    if MessagesAction is `pin`
+    begin
+        gosub ShowPinMessage
+        send `done` to sender
+        stop
+    end
+    send `unknown` to sender
+    stop
+!! @hash cca2c466
+!!!
+
+!! Clear the inbox and hide the message button at sign-out.
+ClearMessages:
+    set the style `display` of MessagesButton to `none`
+    set the style `display` of InboxOverlay to `none`
+    set the style `display` of ThreadOverlay to `none`
+    set the style `display` of ReplyOverlay to `none`
+    clear InboxUnread
+    clear InboxThreads
+    return
+!! @hash 15872a1b
+!!!
+
+!! Show the pin-owner dialog after the parent has checked sign-in.
+!!
+!! The parent keeps the registration gate; this routine applies the same ownership checks and fills the shared dialog before showing it.
+ShowPinMessage:
+    if Mine stop
+    if Author is empty stop
+    set the content of PinMessageHint to property `messageFor` of T cat Author
+    set the content of PinMessageTitle to property `message` of T
+    set the content of PinMessageInput to ``
+    set the content of PinMessageFeedback to ``
+    set the style `color` of PinMessageFeedback to `#a12222`
+    set the style `display` of PinMessageSend to `inline-block`
+    set the content of PinMessageCancel to property `cancel` of T
+    set the style `display` of PinMessageOverlay to `flex`
+    return
+!! @hash 9df775d3
+!!!
+
+!! Open the message panel with a clean status line, the right privacy hint and any draft.
+OpenMessage:
+    set the content of MessageFeedback to ``
+    if LoggedIn
+        set the content of MessageHint to property `messageHintSignedIn` of T
+    else
+        set the content of MessageHint to property `messageHint` of T
+    set the style `color` of MessageFeedback to `#a12222`
+    set the style `display` of MessageSend to `inline-block`
+    set the content of MessageSend to property `messageSend` of T
+    set the style `display` of MessageOverlay to `flex`
+    stop
+!! @hash 77536a79
+!!!
+!! Close the message panel without losing what is in it, in case the reader reopens it.
+CloseMessage:
+    set the style `display` of MessageOverlay to `none`
+    stop
+!! @hash 0b4bf3be
+!!!
+!! Send the message to the map's owner and report what happened.
+!!
+!! The text is trimmed first, so spaces alone are not a message. The Send button steps aside while the request is in flight, and a failure leaves the text in place for another try. A future pin message can add a pin id to the same payload.
+SendMessage:
+    if ContactSending stop
+    put the content of MessageInput into ContactBody
+    put trim ContactBody into ContactBody
+    if ContactBody is empty
+    begin
+        set the content of MessageFeedback to property `messageEmpty` of T
+        set the style `color` of MessageFeedback to `#a12222`
+        stop
+    end
+    if the length of ContactBody is greater than 2000
+    begin
+        set the content of MessageFeedback to property `messageTooLong` of T
+        set the style `color` of MessageFeedback to `#a12222`
+        stop
+    end
+    set ContactSending
+    set the style `display` of MessageSend to `none`
+    set the content of MessageFeedback to property `messageSending` of T
+    set the style `color` of MessageFeedback to `#5b574f`
+    put `` into Payload
+    set property `message` of Payload to ContactBody
+    rest post Payload to Api cat `/messages` on failure go to MessageFailed
+    clear ContactSending
+    set the content of MessageFeedback to property `messageThanks` of T
+    set the style `color` of MessageFeedback to `#2f6b2f`
+    set the content of MessageInput to ``
+    set the style `display` of MessageSend to `none`
+    stop
+
+MessageFailed:
+    clear ContactSending
+    if the error includes `429`
+        set the content of MessageFeedback to property `messageWait` of T
+    else
+        set the content of MessageFeedback to property `messageFailed` of T
+    set the style `color` of MessageFeedback to `#a12222`
+    set the style `display` of MessageSend to `inline-block`
+    stop
+!! @hash 8d7ca2bd
+!!!
+
+!! Build the fixed inbox cards once, before their click handlers are wired.
+!!
+!! Each card keeps its elements for the life of the page; opening the inbox only fills and hides them. That keeps the Reply buttons' handlers attached across refreshes.
+BuildInboxCards:
+    put 50 into MaxInboxCards
+    set the elements of InboxCard to MaxInboxCards
+    set the elements of InboxMeta to MaxInboxCards
+    set the elements of InboxBody to MaxInboxCards
+    set the elements of InboxOpen to MaxInboxCards
+    put 0 into InboxIndex
+    while InboxIndex is less than MaxInboxCards
+    begin
+        index InboxCard to InboxIndex
+        create InboxCard in InboxList
+        set attribute `class` of InboxCard to `inbox-card`
+        set the style `display` of InboxCard to `none`
+        index InboxMeta to InboxIndex
+        create InboxMeta in InboxCard
+        set attribute `class` of InboxMeta to `inbox-meta`
+        index InboxBody to InboxIndex
+        create InboxBody in InboxCard
+        set attribute `class` of InboxBody to `inbox-body`
+        index InboxOpen to InboxIndex
+        create InboxOpen in InboxCard
+        set attribute `class` of InboxOpen to `inbox-open`
+        set the content of InboxOpen to property `view` of T
+        add 1 to InboxIndex
+    end
+    return
+!! @hash 544600c5
+!!!
+
+!! Fetch the signed-in reader's messages and update the notification count.
+!!
+!! The inbox response carries the messages and the unread count. A failed request leaves the previous count in place but keeps the button usable; opening the inbox fetches again.
+RefreshInbox:
+    if not LoggedIn
+    begin
+        put 0 into InboxUnread
+        set the style `display` of MessagesButton to `none`
+        return
+    end
+    set Success
+    rest get InboxData from Api cat `/messages` on failure clear Success
+    if not Success
+    begin
+        set the style `display` of MessagesButton to `inline-block`
+        set the content of MessagesButton to property `messages` of T
+        return
+    end
+    put property `unread` of InboxData into InboxUnread
+    if InboxUnread is empty put 0 into InboxUnread
+    put property `threads` of InboxData into InboxThreads
+    gosub ShowInboxButton
+    return
+!! @hash 190f5ad3
+!!!
+!! Show the unread count on the Messages button.
+ShowInboxButton:
+    if not LoggedIn return
+    set the style `display` of MessagesButton to `inline-block`
+    if InboxUnread is 0
+        set the content of MessagesButton to property `messages` of T
+    else
+        set the content of MessagesButton to property `messages` of T cat ` (` cat InboxUnread cat `)`
+    return
+!! @hash 352f0fea
+!!!
+!! Open the inbox, refresh the thread list, and mark the unread messages read.
+!!
+!! Opening the reader is the reader's act of seeing the list, so the button count clears here. Opening a conversation still marks that thread read again.
+OpenInbox:
+    if not LoggedIn stop
+    set the style `display` of InboxOverlay to `flex`
+    gosub RefreshInbox
+    gosub FillInbox
+    if InboxUnread is greater than 0
+    begin
+        set Success
+        rest post to Api cat `/messages/read` on failure clear Success
+        if Success
+        begin
+            put 0 into InboxUnread
+            gosub ShowInboxButton
+        end
+    end
+    stop
+!! @hash 44a97ef1
+!!!
+!! Close the inbox.
+CloseInbox:
+    set the style `display` of InboxOverlay to `none`
+    stop
+!! @hash 05b73a88
+!!!
+!! Fill the inbox with one card per conversation.
+!!
+!! Each card carries the other display name and pin title as safe HTML, plus the latest message as a preview. The buttons open the conversation; the chain itself is drawn in the thread panel.
+FillInbox:
+    put the json count of InboxThreads into InboxCount
+    if InboxCount is 0
+        set the style `display` of InboxEmpty to `block`
+    else
+        set the style `display` of InboxEmpty to `none`
+    put 0 into InboxIndex
+    while InboxIndex is less than MaxInboxCards
+    begin
+        index InboxCard to InboxIndex
+        if InboxIndex is less than InboxCount
+        begin
+            set the style `display` of InboxCard to `block`
+            put element InboxIndex of InboxThreads into InboxRow
+            index InboxMeta to InboxIndex
+            set the content of InboxMeta to property `meta_html` of InboxRow
+            index InboxBody to InboxIndex
+            set the content of InboxBody to property `preview_html` of InboxRow
+            index InboxOpen to InboxIndex
+            set the style `display` of InboxOpen to `inline-block`
+        end
+        else
+            set the style `display` of InboxCard to `none`
+        add 1 to InboxIndex
+    end
+    return
+!! @hash c29ec92f
+!!!
+!! Open a conversation from the inbox.
+!!
+!! The summary carries the newest four messages; opening the thread marks its unread messages read and takes their count off the Messages button.
+OpenThread:
+    put the index of InboxOpen into InboxIndex
+    if InboxIndex is less than InboxCount
+    begin
+        put element InboxIndex of InboxThreads into ThreadData
+        put property `thread_id` of ThreadData into ThreadId
+        put property `other_name` of ThreadData into ThreadOther
+        put property `unread` of ThreadData into ThreadUnread
+        if ThreadUnread is empty put 0 into ThreadUnread
+        gosub ShowThread
+        set the style `display` of ThreadOverlay to `flex`
+        if ThreadUnread is greater than 0
+        begin
+            set Success
+            rest post to Api cat `/messages/threads/` cat ThreadId cat `/read` on failure clear Success
+            if Success
+            begin
+                subtract ThreadUnread from InboxUnread
+                if InboxUnread is less than 0 put 0 into InboxUnread
+                set property `unread` of ThreadData to 0
+                gosub ShowInboxButton
+            end
+        end
+    end
+    stop
+!! @hash bd60c827
+!!!
+!! Draw the messages already in ThreadData.
+!!
+!! The four from the summary are the newest; Show all replaces ThreadData with the full thread and draws that instead. Each message carries escaped meta and body HTML from the API.
+ShowThread:
+    set the content of ThreadTitle to property `conversation` of T
+    set the content of ThreadMeta to property `meta_html` of ThreadData
+    put property `messages` of ThreadData into ThreadMessages
+    put property `has_more` of ThreadData into ThreadHasMore
+    put the json count of ThreadMessages into ThreadCount
+    set the content of ThreadList to ``
+    if ThreadCount is 0
+    begin
+        set the content of ThreadList to property `noMessages` of T
+        set the style `display` of ThreadShowAll to `none`
+        return
+    end
+    set the elements of ThreadMessage to ThreadCount
+    set the elements of ThreadMessageMeta to ThreadCount
+    set the elements of ThreadText to ThreadCount
+    put 0 into ThreadIndex
+    while ThreadIndex is less than ThreadCount
+    begin
+        put element ThreadIndex of ThreadMessages into ThreadRow
+        index ThreadMessage to ThreadIndex
+        create ThreadMessage in ThreadList
+        if property `mine` of ThreadRow
+            set attribute `class` of ThreadMessage to `thread-message thread-mine`
+        else
+            set attribute `class` of ThreadMessage to `thread-message`
+        index ThreadMessageMeta to ThreadIndex
+        create ThreadMessageMeta in ThreadMessage
+        set attribute `class` of ThreadMessageMeta to `thread-meta`
+        put property `timestamp` of ThreadRow into Stamp
+        put the year of Stamp into TimeText
+        put the month of Stamp into Month
+        add 1 to Month
+        if Month is less than 10 put `0` cat Month into Month
+        put the day number of Stamp into Day
+        if Day is less than 10 put `0` cat Day into Day
+        put the hour of Stamp into Hour
+        if Hour is less than 10 put `0` cat Hour into Hour
+        put the minute of Stamp into Minute
+        if Minute is less than 10 put `0` cat Minute into Minute
+        put TimeText cat `-` cat Month cat `-` cat Day cat ` ` cat Hour cat `:` cat Minute into TimeText
+        set the content of ThreadMessageMeta to property `meta_html` of ThreadRow cat ` <span class="thread-time">` cat TimeText cat `</span>`
+        index ThreadText to ThreadIndex
+        create ThreadText in ThreadMessage
+        set attribute `class` of ThreadText to `thread-text`
+        set the content of ThreadText to property `body_html` of ThreadRow
+        add 1 to ThreadIndex
+    end
+    if ThreadHasMore
+        set the style `display` of ThreadShowAll to `inline-block`
+    else
+        set the style `display` of ThreadShowAll to `none`
+    return
+!! @hash b9626214
+!!!
+!! Replace the newest four with the full conversation.
+ShowAllThread:
+    if ThreadId is empty stop
+    set Success
+    rest get ThreadData from Api cat `/messages/threads/` cat ThreadId on failure clear Success
+    if not Success return
+    gosub ShowThread
+    stop
+!! @hash 2ed1fdd4
+!!!
+!! Close the conversation and return to the inbox.
+CloseThread:
+    set the style `display` of ThreadOverlay to `none`
+    stop
+!! @hash 5ccee427
+!!!
+!! Open a reply to the conversation's other participant.
+!!
+!! The other name comes from the thread summary; no username or email is needed.
+OpenReply:
+    if ThreadId is empty stop
+    set ReplyThreadId to ThreadId
+    set ReplyName to ThreadOther
+    set the content of ReplyTitle to property `reply` of T
+    set the content of ReplyHint to property `replyTo` of T cat ReplyName
+    set the content of ReplyInput to ``
+    set the content of ReplyFeedback to ``
+    set the style `color` of ReplyFeedback to `#a12222`
+    set the style `display` of ReplySend to `inline-block`
+    set the content of ReplyCancel to property `cancel` of T
+    set the style `display` of ReplyOverlay to `flex`
+    stop
+!! @hash 41fdfdee
+!!!
+!! Close the reply dialog.
+CloseReply:
+    set the style `display` of ReplyOverlay to `none`
+    stop
+!! @hash 7982cafc
+!!!
+!! Send the reply to the original sender.
+!!
+!! The API ties the reply to the original message, so it goes to the person who sent that one, not to the pin owner by guesswork.
+SendReply:
+    put the content of ReplyInput into ReplyText
+    put trim ReplyText into ReplyText
+    if ReplyText is empty
+    begin
+        set the content of ReplyFeedback to property `messageEmpty` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    if the length of ReplyText is greater than 2000
+    begin
+        set the content of ReplyFeedback to property `messageTooLong` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `message` of Payload to ReplyText
+    set Success
+    rest post Payload to Api cat `/messages/threads/` cat ReplyThreadId cat `/reply` on failure clear Success
+    if not Success
+    begin
+        set the content of ReplyFeedback to property `messageFailed` of T
+        set the style `color` of ReplyFeedback to `#a12222`
+        stop
+    end
+    set the content of ReplyFeedback to property `messageSent` of T
+    set the style `color` of ReplyFeedback to `#2f6b2f`
+    set the content of ReplyInput to ``
+    set the content of ReplyCancel to property `close` of T
+    gosub ShowAllThread
+    stop
+!! @hash 44289bc3
+!!!
+
+!! Close the pin message dialog.
+ClosePinMessage:
+    set the style `display` of PinMessageOverlay to `none`
+    stop
+!! @hash ebab9af7
+!!!
+!! Send the message to the pin's owner.
+!!
+!! The API resolves the owner from the pin id and stores the message for the in-app inbox; no email is sent. Success clears the box and leaves the dialog open for a second message or Cancel.
+SendPinMessage:
+    put the content of PinMessageInput into PinMessageText
+    put trim PinMessageText into PinMessageText
+    if PinMessageText is empty
+    begin
+        set the content of PinMessageFeedback to property `messageEmpty` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    if the length of PinMessageText is greater than 2000
+    begin
+        set the content of PinMessageFeedback to property `messageTooLong` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    put `` into Payload
+    set property `pin_id` of Payload to Selected
+    set property `message` of Payload to PinMessageText
+    set Success
+    rest post Payload to Api cat `/messages` on failure clear Success
+    if not Success
+    begin
+        set the content of PinMessageFeedback to property `messageFailed` of T
+        set the style `color` of PinMessageFeedback to `#a12222`
+        stop
+    end
+    set the content of PinMessageFeedback to property `messageSent` of T
+    set the style `color` of PinMessageFeedback to `#2f6b2f`
+    set the content of PinMessageInput to ``
+    set the content of PinMessageCancel to property `close` of T
+    stop
+!! @hash 7b7d6876
+!!!

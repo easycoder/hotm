@@ -1,6 +1,6 @@
 !! Account-page module. Owns the account overlay, its usage/token panels and the details forms.
 !!
-!! The parent sends `{api, t}` when the account button is pressed and waits for the reply. `HandleOpen` loads `/auth/me`, fills the dialog, loads usage and tokens, then parks until Close sets DoneFlag. The reply carries the current name, username and email so the parent can keep its account bar in step. Auth, messaging and reports stay in the parent.
+!! The parent sends `{api, t}` when the account button is pressed and waits for the reply. `HandleOpen` loads `/auth/me`, fills the dialog, loads usage and tokens, then parks until Close sets DoneFlag. The reply carries the current name, username and email so the parent can pass any change to the session module. This module also owns the dialog's elements and words; the session module owns the auth overlay and account bar.
 
     script HotmAccount
 
@@ -162,6 +162,7 @@ HandleOpen:
     put the message into OpenMsg
     put property `api` of OpenMsg into Api
     put property `t` of OpenMsg into T
+    gosub ApplyAccountLabels
     clear DoneFlag
     put `` into Me
     rest get Me from Api cat `/auth/me` on failure put `` into Me
@@ -207,7 +208,7 @@ HandleOpen:
     set property `email` of Result to UserEmail
     send Result to sender
     stop
-!! @hash 3fa521bd
+!! @hash 0ae17d11
 !!!
 !! Show the account's uploaded-image use against the free allowance.
 !!
@@ -567,4 +568,36 @@ BuildAccountTokenRows:
     end
     return
 !! @hash a9151bfc
+!!!
+
+!! Put the account words into the dialog for the current language.
+ApplyAccountLabels:
+    set the content of AccountTitle to property `accountTitle` of T
+    set the content of AccountUsageLabel to property `imageStorage` of T
+    set the content of AccountUsageText to ``
+    set the content of AccountUsageHint to property `storageFree` of T
+    set the content of AccountApiLabel to property `apiTokens` of T
+    set the content of AccountApiHint to property `apiTokensHint` of T
+    set the content of AccountTokenNameLabel to property `tokenName` of T
+    set attribute `placeholder` of AccountTokenName to property `tokenNamePlaceholder` of T
+    set the content of AccountTokenCreate to property `createToken` of T
+    set the content of AccountTokenSecretLabel to property `tokenNew` of T
+    set the content of AccountTokenCopy to property `tokenCopy` of T
+    set the content of AccountTokenEmpty to property `tokenNoTokens` of T
+    set the content of AccountNameLabel to property `displayName` of T
+    set the content of AccountNameHint to property `displayNameHint` of T
+    set the content of AccountNameSave to property `saveName` of T
+    set the content of AccountUsernameLabel to property `username` of T
+    set the content of AccountEmailCurrentLabel to property `accountEmailCurrent` of T
+    set the content of AccountEmailNewLabel to property `accountEmailNew` of T
+    set the content of AccountEmailPasswordLabel to property `currentPassword` of T
+    set the content of AccountPasswordCurrentLabel to property `currentPassword` of T
+    set the content of AccountPasswordNewLabel to property `newPassword` of T
+    set the content of AccountPasswordNew2Label to property `passwordAgain` of T
+    set the content of AccountUsernameSave to property `saveUsername` of T
+    set the content of AccountEmailSave to property `sendEmailConfirmation` of T
+    set the content of AccountPasswordSave to property `savePassword` of T
+    set the content of AccountClose to property `close` of T
+    return
+!! @hash ae296688
 !!!

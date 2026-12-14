@@ -61,6 +61,10 @@ normal pin fields:
     "zoom": 8,
     "lang": "en",
     "tags": ["mountain", "peak", "france"],
+    "source": "Wikipedia (CC BY-SA 4.0)",
+    "sources": [
+      {"name": "Mont Blanc", "url": "https://en.wikipedia.org/wiki/Mont_Blanc"}
+    ],
     "story": "The highest peak in the Alps, on the French-Italian border."
   },
   {
@@ -70,32 +74,79 @@ normal pin fields:
     "zoom": 8,
     "lang": "en",
     "tags": ["mountain", "peak", "nepal"],
+    "source": "Wikipedia (CC BY-SA 4.0)",
+    "sources": [
+      {"name": "Mount Everest", "url": "https://en.wikipedia.org/wiki/Mount_Everest"}
+    ],
     "story": "The highest point on Earth, in the Himalayas."
   }
 ]
 ```
 
-The fields are:
+The fields below cover every create and update field and every returned field
+except the numeric `id` and the owner's `user_id`. `Create` says whether a create
+requires or accepts the field, `Update` says whether `PATCH` accepts it, and
+`Returned` says whether it is in the `PinDetail` returned by create and update.
+The numeric `id` is returned too; keep it as the identifier for later requests.
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `title` | yes | 1–200 characters after trimming. |
-| `latitude` | yes | Number from −90 to 90. |
-| `longitude` | yes | Number from −180 to 180. |
-| `zoom` | yes | Integer 0–19: the map level at which the pin appears. |
-| `tags` | yes | Array of 1–5 strings, each up to 40 characters. Lower-cased and de-duplicated; a comma-separated string is also accepted. |
-| `source` | no | Plain-text attribution for the content, up to 500 characters. Empty by default; the generated country pins use it for their open-data sources. |
-| `sources` | no | Up to 8 named links: `[{"name": "Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/…"}]`. A comma-separated list of URLs is also accepted. Each link is shown under the pin title. |
-| `story` | no | Markdown text, kept under 50,000 characters. An empty pin is removed after `HOTM_EMPTY_PIN_DAYS` (30 by default); include a story for a real import. |
-| `story_format` | no | `markdown` (default) or `html`. HTML is converted to Markdown blocks; prefer Markdown. |
-| `rows` | no | Typed story blocks, described below. If present, this replaces `story`. |
-| `private` | no | Boolean, default `false`. Only the owner sees a private pin. |
-| `allow_near_duplicate` | no | Boolean, default `false`. Set it when an intentional second pin of yours belongs within `HOTM_PIN_COLLISION_M` of an existing one. |
-| `lang` | no | BCP 47 language tag, default `en`. |
+| Field | Create | Update | Returned | Meaning |
+| --- | --- | --- | --- | --- |
+| `lang` | optional | no | yes | BCP 47 language tag, default `en`; lower-cased and limited to 16 characters. |
+| `latitude` | required | yes | yes | Number from −90 to 90. |
+| `longitude` | required | yes | yes | Number from −180 to 180. |
+| `zoom` | required | yes | yes | Integer 0–19: the map level at which the pin appears. |
+| `title` | required | yes | yes | 1–200 characters after trimming. |
+| `source` | optional | yes | yes | Plain-text attribution, up to 500 characters. Empty by default; the generated country pins use it for their open-data sources. |
+| `sources` | optional | yes | yes | Up to 8 named links, described below; returned as objects. |
+| `story` | optional | yes | yes | Markdown text under 50,000 characters. The response joins the rows back into Markdown. If `rows` is present, `rows` replaces this. |
+| `story_format` | optional | yes | yes | `markdown` (default) or `html`; HTML is converted to Markdown and writes are stored and returned as `markdown`. |
+| `rows` | optional | yes | yes | Typed story blocks, described below. At most 60; replaces `story`. |
+| `private` | optional | yes | yes | Boolean, default `false`. Only the owner sees a private pin. |
+| `allow_near_duplicate` | optional | no | no | Boolean, default `false`. Set it when an intentional second pin of yours belongs within `HOTM_PIN_COLLISION_M` of an existing one. This only affects the create check. |
+| `tags` | required | yes | yes | 1–5 strings, each up to 40 characters. Lower-cased and de-duplicated; a comma-separated string is also accepted. Returned sorted. |
 
-Unknown fields are rejected with `422`; in particular there is no `id`,
-`user_id`, `owner`, `created_at`, `suspended` or `origin` field. The token owner is
-always the pin owner.
+The returned-only fields are:
+
+| Field | Meaning |
+| --- | --- |
+| `author` | Display name of the owner. |
+| `origin` | Read-only source of a newly created pin: `api` for a token-created pin, `ui` for a site-created pin. |
+| `mine` | True when the pin belongs to the credential's account. |
+| `can_edit` | True for the owner; an admin token can edit any pin. |
+| `suspended` | Admin moderation flag; returned, not writable. |
+| `story_html` | Sanitised HTML rendering of the story. |
+
+The database also stores `created_at`, `updated_at` and `legacy_id`; they are
+server-managed and are not accepted in a write or returned by this import
+response.
+
+A pin with no story is removed after `HOTM_EMPTY_PIN_DAYS` (30 days by default);
+include a story for a real import.
+
+`POST /v1/pins` rejects unknown fields with `422`; the write fields above are the
+only accepted names. `PATCH` changes only the fields marked Update. The token
+owner is always the pin owner: there is no `user_id` input. The numeric `id` is
+returned and is the identifier to keep; it is not accepted in the body.
+
+### Source links
+
+`sources` accepts an array of objects, an array of bare URLs, or a comma-separated
+list of URLs. Each object has:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Required, 1–120 characters. A readable label such as `Wikipedia (CC BY-SA 4.0)`. |
+| `url` | Required, `http://` or `https://`, up to 500 characters. |
+
+At most eight links are kept; duplicate URLs are dropped. A bare URL gets a
+readable name from its host. `source` remains a separate single plain-text
+attribution. In the database these are `pins.source` and `pins.sources`; the
+latter is stored as JSON text and returned as a list. Each link is shown under
+the pin title.
+
+Both fields are optional in validation, but a generated import set should carry
+them whenever the content has a source; an attribution that is omitted at import
+cannot be recovered later.
 
 ## Typed story rows
 
@@ -111,14 +162,24 @@ content needs headings or image layouts:
 ]
 ```
 
-- `text` uses `markdown`.
-- `heading1`, `heading2`, `heading3` use `text`.
-- `image` uses `src`, `alt`, `layout` (`full`, `left`, `right` or `center`),
-  optional `width` (10–100), and optional `markdown` for a side caption.
-- A story may have at most 60 rows. Image `src` must start with `/media/`,
-  `http://` or `https://`; `alt` is at most 500 characters.
-- Legacy `fact`, `list` and `link` rows are accepted, but do not use them for a
-  new import.
+Each row is an object with a `format`. The fields are:
+
+| Field | Used by | Meaning |
+| --- | --- | --- |
+| `format` | all | Required. Currently `text`, `heading1`, `heading2`, `heading3` or `image`; legacy values are listed below. |
+| `markdown` | text, image | Required for text; the caption beside a left/right image. |
+| `text` | heading1–heading3 | Heading text; legacy `heading` and `link` labels also use it. |
+| `src` | image | Required image URL; must start with `/media/`, `http://` or `https://`. |
+| `alt` | image | Alternative text, at most 500 characters. |
+| `layout` | image | `full` (default), `left`, `right` or `center`. |
+| `width` | image | Optional percentage, 10–100; the default depends on the layout. |
+| `label` | legacy `fact`, `list` | Label for a legacy fact or list. |
+| `value` | legacy `fact` | Value for a legacy fact. |
+| `url` | legacy `link` | URL for a legacy link. |
+| `items` | legacy `list` | List items; each has `text` and an optional integer `pin`. |
+
+A story may have at most 60 rows. The legacy `heading`, `fact`, `list` and `link`
+formats are still read, but do not use them for a new import.
 
 Coordinates are checked to be within ±90 / ±180, and zoom to 0–19.
 
@@ -135,13 +196,25 @@ python3 tools/import_pins.py peaks.json \
 
 A valid new pin returns `200` with `{"dry_run": true, "valid": true,
 "duplicate": false, "near_duplicate": false, "pin": {...}}`, where `pin` echoes
-the normalised request body. A created pin carries `origin: "api"`; a UI-created
-pin carries `origin: "ui"`. An identical existing pin from the same owner
-returns `duplicate: true` and its `existing_pin_id`. A same-owner pin with
-different details returns `409` with `existing_pin_id`, `existing_title` and
-`distance_m`. A pin owned by someone else never blocks a create. A `422` is a
-field validation error, including an unknown field. Nothing is written in preview mode, so it is safe to run
-repeatedly.
+the normalised request body. The preview response fields are:
+
+| Field | Meaning |
+| --- | --- |
+| `dry_run` | Always true on a successful preview. |
+| `valid` | True when the body passes validation. |
+| `duplicate` | True when an identical pin from the same owner already exists. |
+| `near_duplicate` | False on a successful `/v1` preview; a different near duplicate returns `409`. |
+| `existing_pin_id` | Id of the existing duplicate or conflict pin, when applicable. |
+| `existing_title` | Title of that pin. |
+| `distance_m` | Distance in metres in the `409` conflict body. |
+| `pin` | The normalised create body. |
+
+A created pin carries `origin: "api"`; a UI-created pin carries `origin: "ui"`.
+An identical existing pin from the same owner returns `duplicate: true` and its
+`existing_pin_id`. A same-owner pin with different details returns `409` with
+`existing_pin_id`, `existing_title` and `distance_m`. A pin owned by someone else
+never blocks a create. A `422` is a field validation error, including an unknown
+field. Nothing is written in preview mode, so it is safe to run repeatedly.
 
 Review `peaks-preview.json`. Resolve every `409`/`422` before the real run.
 
@@ -167,6 +240,12 @@ The token route supports updates through `PATCH /v1/pins/{id}` with the same
 account; another account's pin answers 403. An admin token keeps the admin's
 cross-owner override. The session routes (`PATCH /pins/{id}` and
 `POST /pins/{id}/update`) follow the same ownership rule.
+
+`PATCH` accepts the fields marked Update in the table above: `latitude`,
+`longitude`, `zoom`, `title`, `source`, `sources`, `story`, `story_format`,
+`rows`, `private` and `tags`. It has no `lang` or `allow_near_duplicate` field;
+`lang` is set at create. Only the fields sent change. A supplied `tags` array
+must still contain at least one tag.
 
 `tools/update_pin_sources.py` applies attribution to a set of pins. It reads
 the create report (`peaks.json`, for the ids) and the updated payloads
